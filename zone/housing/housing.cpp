@@ -670,6 +670,10 @@ namespace housing {
     if (!housingActive()) {
       return;
     }
+    // A copy whose house is gone sends its occupants out (checkHostedRoot); it has nothing left to show them.
+    if (hostsInterior() && propertiesById({hostedRoot()->id}).empty()) {
+      return;
+    }
     std::set<uint32> existing;
     for (const auto &property : propertiesById(propertyIds)) {
       existing.insert(property.id);

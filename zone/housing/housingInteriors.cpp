@@ -373,6 +373,8 @@ namespace housing {
     if (!hostsInterior() || propertyId != root->id) {
       return;
     }
+    // The occupants of a house that has just left its yard, or is gone, go out by the plot it stood on (Live's disband, AUD-62).
+    const std::optional<Property> lastYard = rootPlot;
     std::optional<Property> yard;
     try {
       auto rows = propertiesById({root->id});
@@ -399,7 +401,16 @@ namespace housing {
       occupants.push_back(client);
     }
     for (Client *client : occupants) {
-      leaveForExitPoint(client);
+      if (yard || !lastYard) {
+        leaveForExitPoint(client);
+        continue;
+      }
+      try {
+        moveToExit(client, *lastYard);
+      }
+      catch (const std::exception &error) {
+        LogError("Housing: [{}] could not leave property [{}] by plot [{}]: {}", client->GetCleanName(), root->id, lastYard->id, error.what());
+      }
     }
   }
 
