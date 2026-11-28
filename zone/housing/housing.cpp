@@ -668,6 +668,7 @@ namespace housing {
 
   // An item that carries a property reached the character from outside housing (a parcel): the client learns it holds the property.
   void onCarriedPropertyReceived(Client *client, uint32 propertyId) {
+    LogHousing("[{}] received the item that carries property [{}]", client->GetCleanName(), propertyId);
     refreshClients({propertyId}, {client->CharacterID()});
   }
 
