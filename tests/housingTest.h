@@ -28,6 +28,7 @@ public:
   HousingTest() {
     TEST_ADD(HousingTest::proratedChargeMatchesLiveCharges);
     TEST_ADD(HousingTest::depositOnExpiredPlotPaysElapsedTimeFromDeposit);
+    TEST_ADD(HousingTest::aChargeTheEscrowCannotCoverFallsShort);
     TEST_ADD(HousingTest::shortChargeTakesWhatIsLeftWithoutExpiring);
     TEST_ADD(HousingTest::aDepositTheOwedTimeSwallowsLeavesTheEscrowEmpty);
     TEST_ADD(HousingTest::chargeFindingEscrowEmptyExpires);
@@ -140,6 +141,26 @@ private:
     auto found = housing::applyCharge({{0, 0.0}}, daily, 100, 100);
     TEST_ASSERT(found.escrowFoundEmpty);
     TEST_ASSERT(found.escrowLeftEmpty);
+  }
+
+  // Live, 2026-11-28: a charge of about 4,000 copper that found 965.98 emptied the escrow and locked the hut without expiring
+  // the plot; the next charge found nothing and expired it (UPK-32).
+  void aChargeTheEscrowCannotCoverFallsShort() {
+    const std::map<uint32, int64> daily{{0, 9100}};
+    auto shortOne = housing::applyCharge({{0, 965.98}}, daily, 100, 37974);
+    TEST_ASSERT(shortOne.escrowFellShort);
+    TEST_ASSERT(shortOne.escrowLeftEmpty);
+    TEST_ASSERT(!shortOne.escrowFoundEmpty);
+    TEST_ASSERT(near(shortOne.taken.at(0), 965.98));
+    auto next = housing::applyCharge(shortOne.balances, daily, 100, 44672);
+    TEST_ASSERT(next.escrowFellShort);
+    TEST_ASSERT(next.escrowFoundEmpty);
+    auto exact = housing::applyCharge({{0, 4550.0}}, daily, 100, 43200);
+    TEST_ASSERT(!exact.escrowFellShort);
+    TEST_ASSERT(exact.escrowLeftEmpty);
+    auto covered = housing::applyCharge({{0, 5000.0}}, daily, 100, 43200);
+    TEST_ASSERT(!covered.escrowFellShort);
+    TEST_ASSERT(!covered.escrowLeftEmpty);
   }
 
   void shortChargeTakesWhatIsLeftWithoutExpiring() {

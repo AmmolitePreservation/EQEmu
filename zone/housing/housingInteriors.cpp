@@ -388,7 +388,8 @@ namespace housing {
     }
     if (yard) {
       rootPlot = yard;
-      if (!root->upkeep_expired_time) {
+      // A house is closed by its own stamp or by its plot's: a hall without upkeep carries none of its own (UPK-31).
+      if (!root->upkeep_expired_time && !yard->upkeep_expired_time) {
         return;
       }
       LogHousing("Property [{}]'s upkeep has expired; its occupants leave", root->id);

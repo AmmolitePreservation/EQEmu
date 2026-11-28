@@ -201,14 +201,10 @@ namespace housing {
       return crateId;
     }
 
-    // The charge that finds the escrow empty stamps the plot, its placed houses and every placed item with an upkeep id with its own
-    // second, and stores those items but houses (UPK-2). Returns the item lists that changed, with the records stored.
-    ListChanges stamp(const PropertyRow &plot, int64 now, std::set<uint32> &stampedHouses) {
-      const PlotContents contents = placedUnder(database, content_db, plot);
-      stampedHouses = contents.placedHouseIds;
-      std::set<uint32> properties{plot.id};
-      properties.insert(contents.placedHouseIds.begin(), contents.placedHouseIds.end());
-      query(database, fmt::format("UPDATE real_estate_properties SET upkeep_expired_time = {} WHERE id IN ({})", now, idList(properties)));
+    // A charge the escrow cannot cover in full locks what carries upkeep, as Live does (UPK-32): a placed house whose item has an
+    // upkeep id is stamped, and every other placed item with one is stamped and stored. What is stamped already keeps its second,
+    // and a house without upkeep is left alone (UPK-31). Returns the item lists that changed, with the records stored.
+    ListChanges lockUpkeepContents(const PlotContents &contents, int64 now, std::set<uint32> &stampedHouses) {
       std::set<uint32> itemIds;
       for (const auto &row : contents.placedItems) {
         itemIds.insert(row.item_id);
@@ -224,19 +220,33 @@ namespace housing {
       const auto deedTypes = definitionTypes(content_db, deedDefinitions);
       std::set<uint32> stampedRows;
       std::set<uint32> storedRows;
+      std::set<uint32> houses;
       ListChanges changedLists;
       for (const auto &row : contents.placedItems) {
         if (upkeepIds.at(row.item_id) <= 0) {
           continue;
         }
-        stampedRows.insert(row.id);
-        changedLists[row.property_id];
+        if (!row.upkeep_expired_at) {
+          stampedRows.insert(row.id);
+          changedLists[row.property_id];
+        }
         const uint32 definitionId = definitionIds.at(row.item_id);
         const uint8 deedType = definitionId ? deedTypes.at(definitionId) : 0;
         if (deedType != guildHallType && deedType != playerHouseType) {
           storedRows.insert(row.id);
           withdrawRow(changedLists, row);
         }
+        else if (row.carried_property_id) {
+          houses.insert(row.carried_property_id);
+        }
+      }
+      if (!houses.empty()) {
+        for (auto row : query(database, fmt::format("SELECT id FROM real_estate_properties WHERE id IN ({}) AND upkeep_expired_time = 0", idList(houses)))) {
+          stampedHouses.insert(Strings::ToUnsignedInt(row[0]));
+        }
+      }
+      if (!stampedHouses.empty()) {
+        query(database, fmt::format("UPDATE real_estate_properties SET upkeep_expired_time = {} WHERE id IN ({})", now, idList(stampedHouses)));
       }
       if (!stampedRows.empty()) {
         query(database, fmt::format("UPDATE real_estate_items SET upkeep_expired_at = {} WHERE id IN ({})", now, idList(stampedRows)));
@@ -267,8 +277,8 @@ namespace housing {
       ListChanges itemListsChanged;
       // The houses and crates that stood under a reclaimed plot: their interiors learn they are no longer in a yard (INT-38).
       std::set<uint32> propertiesUnder;
-      // The placed houses stamped with their plot, whose records go out again with it (AUD-38).
-      std::set<uint32> stampedHouses;
+      // The placed houses a charge stamped or whose plot it stamped: their records go out again and their interiors hear of it (AUD-38).
+      std::set<uint32> housesChanged;
     };
 
     ChargeOutcome chargeProperty(uint32 propertyId, int64 now) {
@@ -310,8 +320,18 @@ namespace housing {
         }
       }
       const UpkeepCharge charge = settleUpkeep(database, content_db, plot, now);
+      const PlotContents contents = placedUnder(database, content_db, plot);
+      if (charge.escrowFellShort) {
+        outcome.itemListsChanged = lockUpkeepContents(contents, now, outcome.housesChanged);
+        if (!outcome.itemListsChanged.empty() || !outcome.housesChanged.empty()) {
+          LogHousing("Plot [{}]'s escrow fell short of its charge; what carries upkeep on it is locked", plot.id);
+        }
+      }
+      // Live expires the plot itself, with the notice, only at a charge that finds the escrow already empty (UPK-32).
       if (charge.escrowFoundEmpty && !plot.upkeep_expired_time) {
-        outcome.itemListsChanged = stamp(plot, now, outcome.stampedHouses);
+        query(database, fmt::format("UPDATE real_estate_properties SET upkeep_expired_time = {} WHERE id = {}", now, plot.id));
+        // A house on an expired plot is closed whether it carries a stamp of its own or not (UPK-31).
+        outcome.housesChanged.insert(contents.placedHouseIds.begin(), contents.placedHouseIds.end());
         if (!guildPlot) {
           auto owner = query(database, fmt::format("SELECT name FROM character_data WHERE id = {} AND deleted_at IS NULL", plot.owner_character_id));
           if (owner.RowCount() == 1) {
@@ -379,7 +399,7 @@ namespace housing {
         }
         else {
           sendPropertyChanged(id, PropertyChangedPayload{before.owner_character_id, before.owner_character_id, before.guild_id, before.guild_id});
-          for (uint32 house : outcome.stampedHouses) {
+          for (uint32 house : outcome.housesChanged) {
             sendPropertyChanged(house, PropertyChangedPayload{before.owner_character_id, before.owner_character_id, before.guild_id, before.guild_id});
           }
         }

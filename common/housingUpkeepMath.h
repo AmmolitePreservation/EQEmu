@@ -21,6 +21,8 @@ namespace housing {
     bool escrowFoundEmpty = false;
     // A charged currency holds nothing after the charge, whether it was found empty or the charge took the last of it.
     bool escrowLeftEmpty = false;
+    // A charged currency held less than the charge was owed, nothing included.
+    bool escrowFellShort = false;
   };
 
   inline std::map<uint32, int64> netDailyCost(const std::vector<std::pair<uint32, int64>> &costItems) {
@@ -48,7 +50,8 @@ namespace housing {
     return amount * percent / 100;
   }
 
-  // A charge takes what is left when the escrow is short; only a charge that finds a currency it needs already empty expires the plot.
+  // A charge takes what is left when the escrow is short, and world's charge then locks what carries upkeep (UPK-32); only a
+  // charge that finds a currency it needs already empty expires the plot.
   inline UpkeepCharge applyCharge(const std::map<uint32, double> &balances, const std::map<uint32, int64> &dailyCost, int percent, int64 elapsedSeconds) {
     UpkeepCharge result;
     result.balances = balances;
@@ -61,10 +64,12 @@ namespace housing {
       if (balance <= 0.0) {
         result.escrowFoundEmpty = true;
         result.escrowLeftEmpty = true;
+        result.escrowFellShort = true;
         balance = 0.0;
         continue;
       }
       const double taken = std::min(balance, due);
+      result.escrowFellShort = result.escrowFellShort || taken < due;
       balance -= taken;
       result.taken[currency] = taken;
       if (balance <= 0.0) {
