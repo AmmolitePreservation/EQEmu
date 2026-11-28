@@ -24,6 +24,7 @@
 #include "worldserver.h"
 #include "string_ids.h"
 #include "client.h"
+#include "housing/housing.h"
 #include "../common/ruletypes.h"
 
 extern WorldServer worldserver;
@@ -636,6 +637,10 @@ void Client::DoParcelRetrieve(const ParcelRetrieve_Struct &parcel_in)
 					LogError("Parcel slot [{}] of character [{}] did not land item [{}]; the parcel stays", parcel_in.parcel_slot_id, CharacterID(), inst->GetID());
 					SendParcelRetrieveAck();
 					return;
+				}
+
+				if (inst->GetRealEstateID()) {
+					housing::onCarriedPropertyReceived(this, inst->GetRealEstateID());
 				}
 
 				if (inst->IsStackable()) {

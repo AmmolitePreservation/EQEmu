@@ -666,6 +666,11 @@ namespace housing {
     }
   }
 
+  // An item that carries a property reached the character from outside housing (a parcel): the client learns it holds the property.
+  void onCarriedPropertyReceived(Client *client, uint32 propertyId) {
+    refreshClients({propertyId}, {client->CharacterID()});
+  }
+
   void refreshClients(const std::set<uint32> &propertyIds, const std::set<uint32> &characterIds) {
     if (!housingActive()) {
       return;
