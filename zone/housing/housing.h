@@ -40,6 +40,7 @@ namespace housing {
   bool isGuildHallZone(uint32 zoneId);
   bool guildBankServes(uint32 guildId);
   bool refuseGuildBank(Client *client);
+  bool endGuildHousing(Client *actor, uint32 guildId);
   bool questOpenPurchase(Client *client, uint32 propertyId);
   bool questEnter(Client *client, uint32 propertyId);
   uint32 questGuildHallProperty(Client *client);

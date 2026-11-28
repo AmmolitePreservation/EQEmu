@@ -8115,7 +8115,7 @@ void Client::Handle_OP_GuildDelete(const EQApplicationPacket *app)
 		Message(Chat::Red, "You are not a guild leader or not in a guild.");
 	else {
 		LogGuilds("Deleting guild [{}] ([{}])", guild_mgr.GetGuildName(GuildID()), GuildID());
-		if (!guild_mgr.DeleteGuild(GuildID()))
+		if (!housing::endGuildHousing(this, GuildID()) || !guild_mgr.DeleteGuild(GuildID()))
 			Message(Chat::Red, "Guild delete failed. Do you have items in the Guild Bank?");
 		else {
 			Message(Chat::White, "Guild successfully deleted.");

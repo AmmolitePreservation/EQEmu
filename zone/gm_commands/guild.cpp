@@ -6,6 +6,7 @@ extern WorldServer worldserver;
 extern QueryServ  *QServ;
 
 #include "../guild_mgr.h"
+#include "../housing/housing.h"
 #include "../doors.h"
 
 void SendGuildSubCommands(Client* c)
@@ -179,7 +180,7 @@ void command_guild(Client* c, const Seperator* sep)
 				Chat::White,
 				fmt::format(
 					"Guild {} Deleted | Name: {} ({})",
-					guild_mgr.DeleteGuild(guild_id) ? "Successfully" : "Unsuccessfully",
+					(housing::endGuildHousing(c, guild_id) && guild_mgr.DeleteGuild(guild_id)) ? "Successfully" : "Unsuccessfully",
 					guild_mgr.GetGuildNameByID(guild_id),
 					guild_id
 				).c_str()

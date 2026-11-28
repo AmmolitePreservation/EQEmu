@@ -7,12 +7,14 @@
 #include "housingPlacement.h"
 #include "housingPurse.h"
 #include "housingSession.h"
+#include "housingWorldObjects.h"
 
 #include "../../common/eqemu_logsys.h"
 #include "../../common/guilds.h"
 #include "../../common/housingLedger.h"
 #include "../../common/item_layer.h"
 #include "../../common/repositories/character_parcels_repository.h"
+#include "../../common/repositories/guild_bank_repository.h"
 #include "../../common/rulesys.h"
 #include "../../common/servertalk.h"
 #include "../../common/strings.h"
@@ -481,5 +483,308 @@ namespace housing {
       sendPropertyChanged(id, PropertyChangedPayload{plot.owner_character_id, plot.owner_character_id, 0, 0});
     }
     sendItemListChanged(plotId, withdrawn);
+  }
+
+  namespace {
+    constexpr uint32 crateOfEvictionDefinition = 31;
+    constexpr const char *disbandNote = "Guild Disbanded";
+
+    // Deletes properties with what they still hold: the items retired, the side rows and the lists removed.
+    void dropProperties(const std::set<uint32> &ids) {
+      if (ids.empty()) {
+        return;
+      }
+      const std::string list = idList(ids);
+      query(database, fmt::format(
+        "DELETE r FROM real_estate_items r "
+        "JOIN item_instances i ON i.guid_first = r.guid_first AND i.guid_second = r.guid_second AND i.guid_third = r.guid_third "
+        "WHERE i.holder_type = 'real_estate' AND i.holder_id IN ({})",
+        list
+      ));
+      if (ItemLayer::RetireWhere(database, fmt::format("holder_type = 'real_estate' AND holder_id IN ({})", list), ItemRetirement::Destroyed) < 0) {
+        throw std::runtime_error(fmt::format("the items of properties [{}] could not be retired", list));
+      }
+      query(database, fmt::format("DELETE FROM real_estate_property_balances WHERE property_id IN ({})", list));
+      query(database, fmt::format("DELETE FROM real_estate_access_groups WHERE property_id IN ({})", list));
+      query(database, fmt::format("DELETE FROM real_estate_access_names WHERE property_id IN ({})", list));
+      query(database, fmt::format("DELETE FROM real_estate_properties WHERE id IN ({})", list));
+    }
+
+    int writeItemParcel(uint32 recipientId, int slot, const ItemGUID &guid, const std::string &from) {
+      auto parcel = CharacterParcelsRepository::NewEntity();
+      parcel.char_id = recipientId;
+      CharacterParcelsRepository::SetGUID(parcel, guid);
+      parcel.slot_id = static_cast<uint32>(slot);
+      parcel.from_name = from;
+      parcel.note = disbandNote;
+      parcel.sent_date = std::time(nullptr);
+      if (!CharacterParcelsRepository::InsertOne(database, parcel).id) {
+        throw std::runtime_error(fmt::format("a parcel to character [{}] could not be written", recipientId));
+      }
+      return slot;
+    }
+  }
+
+  // A guild's deletion gives up its guild plots in the same act, as Live's disband does (AUD-62): the escrow to the leader
+  // who deletes it, each item to the character who placed it by parcel (one as itself, several in a Crate of Eviction), the
+  // halls to nobody. What a placed crate holds travels inside it. False, with nothing changed, when the deletion must not go on.
+  bool endGuildHousing(Client *actor, uint32 guildId) {
+    struct Delivery {
+      std::string recipient;
+      int slot;
+    };
+    std::vector<Delivery> deliveries;
+    std::vector<PlacedItem> leaving;
+    std::vector<Property> plots;
+    std::map<uint32, uint32> ownerOfUnder;
+    std::map<uint32, uint32> evictionCrates;
+    Payout payout;
+    std::string escrowRecipient;
+    std::vector<int> escrowParcels;
+    bool leaderActs = false;
+    try {
+      // The deletion that follows refuses a guild whose bank holds items; its plots stay with it then.
+      if (GuildBankRepository::CountGuildItems(database, guildId) != 0) {
+        return false;
+      }
+      Transaction transaction(database);
+      const auto owned = RealEstatePropertiesRepository::GetWhere(database, fmt::format("guild_id = {} ORDER BY id", guildId));
+      if (owned.empty()) {
+        return true;
+      }
+      for (const auto &property : owned) {
+        if (typeOf(property) == DefinitionType::neighborhood) {
+          actor->Message(Chat::Red, "A guild that owns a guild village cannot be deleted.");
+          LogHousing("Refused [{}]'s deletion of guild [{}]: it owns village [{}]", actor->GetCleanName(), guildId, property.id);
+          return false;
+        }
+      }
+      for (const auto &property : owned) {
+        if (typeOf(property) != DefinitionType::guildPlot) {
+          continue;
+        }
+        const Property plot = lockedProperty(database, property.id);
+        plots.push_back(plot);
+        const std::set<uint32> below = descendants(database, plot.id);
+        std::map<uint32, Property> belowById;
+        for (const auto &under : propertiesById(below)) {
+          belowById[under.id] = under;
+          ownerOfUnder[under.id] = under.owner_character_id;
+        }
+        std::set<uint32> holders = below;
+        holders.insert(plot.id);
+        std::map<uint32, std::string> standingIn;
+        for (uint32 holder : holders) {
+          standingIn[holder] = propertyName(holder);
+        }
+        const auto rows = RealEstateItemsRepository::GetWhere(database, fmt::format("property_id IN ({}) ORDER BY id", idList(holders)));
+        std::set<uint32> insideCrates;
+        for (const auto &row : rows) {
+          if (row.carried_property_id && typeOf(belowById.at(row.carried_property_id)) == DefinitionType::movingCrate) {
+            const std::set<uint32> inside = descendants(database, row.carried_property_id);
+            insideCrates.insert(row.carried_property_id);
+            insideCrates.insert(inside.begin(), inside.end());
+          }
+        }
+        std::vector<PlacedItem> halls;
+        std::map<uint32, std::vector<PlacedItem>> byOwner;
+        std::set<uint32> ownerIds;
+        for (const auto &row : rows) {
+          if (insideCrates.count(row.property_id)) {
+            continue;
+          }
+          leaving.push_back(row);
+          const DefinitionType carried = row.carried_property_id ? typeOf(belowById.at(row.carried_property_id)) : DefinitionType::movingCrate;
+          if (row.carried_property_id && carried != DefinitionType::movingCrate) {
+            halls.push_back(row);
+            continue;
+          }
+          byOwner[row.owner_character_id].push_back(row);
+          ownerIds.insert(row.owner_character_id);
+        }
+        const auto owners = characterIdentities(ownerIds);
+        for (const auto &[ownerId, items] : byOwner) {
+          if (!owners.count(ownerId)) {
+            // A deleted placer's items are lost, as a deleted owner's are at a reclaim (RCL-5).
+            std::set<uint32> lost;
+            for (const auto &row : items) {
+              if (!ItemLayer::RetireRow(database, row.guid, ItemRetirement::CharacterDeleted)) {
+                throw std::runtime_error(fmt::format("record [{}] of deleted character [{}] could not be retired", row.id, ownerId));
+              }
+              queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", row.id));
+              if (row.carried_property_id) {
+                const std::set<uint32> inside = descendants(database, row.carried_property_id);
+                lost.insert(row.carried_property_id);
+                lost.insert(inside.begin(), inside.end());
+              }
+            }
+            dropProperties(lost);
+            continue;
+          }
+          const int slot = CharacterParcelsRepository::GetNextFreeParcelSlot(database, ownerId, RuleI(Parcel, ParcelMaxItems));
+          if (items.size() == 1 && slot != INVALID_INDEX) {
+            const PlacedItem &row = items.front();
+            const ItemLocation parcel = ItemLocation::InHolder(ItemHolderType::Parcel, ownerId, static_cast<uint16>(slot));
+            if (row.carried_property_id) {
+              auto crateItem = itemInstance(row);
+              if (!crateItem) {
+                throw std::runtime_error(fmt::format("crate row [{}] holds item [{}], which did not load", row.id, row.item_id));
+              }
+              if (holdsContents(database, row.carried_property_id)) {
+                crateItem->SetAttuned(true);
+                queryOneRow(database, fmt::format(
+                  "UPDATE real_estate_properties SET parent_id = 0, owner_character_id = {}, guild_id = 0, upkeep_expired_time = 0, revision = revision + 1 WHERE id = {}",
+                  ownerId, row.carried_property_id
+                ));
+              }
+              else {
+                crateItem->SetAttuned(false);
+                crateItem->SetRealEstateID(0);
+                dropProperties({row.carried_property_id});
+              }
+              if (!ItemLayer::Update(database, *crateItem, parcel)) {
+                throw std::runtime_error(fmt::format("crate row [{}] could not be moved to character [{}]'s parcels", row.id, ownerId));
+              }
+            }
+            else if (!ItemLayer::MoveRow(database, row.guid, parcel)) {
+              throw std::runtime_error(fmt::format("record [{}] could not be moved to character [{}]'s parcels", row.id, ownerId));
+            }
+            queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", row.id));
+            deliveries.push_back(Delivery{owners.at(ownerId).name, writeItemParcel(ownerId, slot, row.guid, standingIn.at(row.property_id))});
+            continue;
+          }
+          // Without a free parcel slot the crate waits as a reclaimed plot's does, for a zone-in with room.
+          auto inserted = query(database, fmt::format(
+            "INSERT INTO real_estate_properties (parent_id, definition_id, owner_character_id, archived) VALUES (0, {}, {}, {})",
+            crateOfEvictionDefinition, ownerId, slot == INVALID_INDEX ? 1 : 0
+          ));
+          const uint32 crateId = inserted.LastInsertedID();
+          evictionCrates[crateId] = ownerId;
+          std::set<uint32> packed;
+          for (const auto &row : items) {
+            if (!ItemLayer::MoveRow(database, row.guid, ItemLocation::InRealEstate(crateId))) {
+              throw std::runtime_error(fmt::format("record [{}] could not be moved into crate [{}]", row.id, crateId));
+            }
+            packed.insert(row.id);
+            if (row.carried_property_id) {
+              queryOneRow(database, fmt::format(
+                "UPDATE real_estate_properties SET parent_id = {}, guild_id = 0, upkeep_expired_time = 0, revision = revision + 1 WHERE id = {}",
+                crateId, row.carried_property_id
+              ));
+            }
+          }
+          query(database, fmt::format("UPDATE real_estate_items SET placed = 0, upkeep_expired_at = 0 WHERE id IN ({})", idList(packed)));
+          if (slot == INVALID_INDEX) {
+            LogHousing("Character [{}]'s parcels are full; Crate of Eviction [{}] waits for a zone-in with room", ownerId, crateId);
+            continue;
+          }
+          const auto crateItem = carrierInstance(itemOfDefinition(crateOfEvictionDefinition), crateId);
+          if (!ItemLayer::Save(database, *crateItem, ItemLocation::InHolder(ItemHolderType::Parcel, ownerId, static_cast<uint16>(slot)), actor->ItemOwner())) {
+            throw std::runtime_error(fmt::format("Crate of Eviction [{}]'s item could not be issued", crateId));
+          }
+          const ItemGUID guid = crateItem->GetGUID();
+          queryOneRow(database, fmt::format(
+            "UPDATE real_estate_properties SET container_guid_first = {}, container_guid_second = {}, container_guid_third = {} WHERE id = {}",
+            guid.first, guid.second, guid.third, crateId
+          ));
+          deliveries.push_back(Delivery{owners.at(ownerId).name, writeItemParcel(ownerId, slot, guid, standingIn.at(plot.id))});
+        }
+        for (const auto &hall : halls) {
+          if (!ItemLayer::RetireRow(database, hall.guid, ItemRetirement::Destroyed)) {
+            throw std::runtime_error(fmt::format("hall row [{}] could not be retired", hall.id));
+          }
+          queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", hall.id));
+          std::set<uint32> gone = descendants(database, hall.carried_property_id);
+          gone.insert(hall.carried_property_id);
+          dropProperties(gone);
+        }
+        const Payout escrow = escrowPayout(plot.id);
+        payout.copper += escrow.copper;
+        for (const auto &[currency, units] : escrow.alternate) {
+          payout.alternate[currency] += units;
+        }
+        releasePlot(database, plot.id);
+      }
+      query(database, fmt::format("UPDATE real_estate_properties SET guild_id = 0, revision = revision + 1 WHERE guild_id = {} AND parent_id <> 0", guildId));
+      auto still = query(database, fmt::format("SELECT COUNT(*) FROM real_estate_properties WHERE guild_id = {}", guildId));
+      if (Strings::ToUnsignedInt(still.begin()[0]) != 0) {
+        throw std::runtime_error(fmt::format("guild [{}] still owns [{}] properties that are no guild plots", guildId, still.begin()[0]));
+      }
+      PurseGuard purse(actor);
+      leaderActs = guild_mgr.IsGuildLeader(guildId, actor->CharacterID());
+      if (leaderActs) {
+        if (payout.copper) {
+          actor->AddMoneyToPP(payout.copper, false);
+        }
+        for (const auto &[currency, units] : payout.alternate) {
+          purse.addCurrency(currency, static_cast<int64>(units));
+        }
+      }
+      else if (payout.copper || !payout.alternate.empty()) {
+        const uint32 leaderId = guildLeaderOf(guildId);
+        const auto leaders = characterIdentities({leaderId});
+        if (!leaders.count(leaderId)) {
+          throw std::runtime_error(fmt::format("the escrow's recipient [{}] is no character", leaderId));
+        }
+        escrowRecipient = leaders.at(leaderId).name;
+        escrowParcels = sendEscrowParcels(actor, leaderId, disbandNote, payout);
+      }
+      transaction.commit();
+      purse.committed();
+    }
+    catch (const std::exception &error) {
+      LogError("Housing: ending guild [{}]'s housing for [{}] failed: {}", guildId, actor->GetCleanName(), error.what());
+      return false;
+    }
+
+    auto deliver = [](const std::string &recipient, int slot) {
+      auto pack = std::make_unique<ServerPacket>(ServerOP_ParcelDelivery, static_cast<uint32>(sizeof(Parcel_Struct)));
+      auto *delivery = reinterpret_cast<Parcel_Struct *>(pack->pBuffer);
+      delivery->item_slot = static_cast<uint32>(slot);
+      strn0cpy(delivery->send_to, recipient.c_str(), sizeof(delivery->send_to));
+      worldserver.SendPacket(pack.get());
+    };
+    if (leaderActs) {
+      if (payout.copper) {
+        actor->MessageString(Chat::White, withdrewCoin, std::to_string(payout.copper).c_str());
+      }
+      for (const auto &[currency, units] : payout.alternate) {
+        actor->MessageString(Chat::White, withdrewAlternateCurrency, std::to_string(units).c_str(), std::to_string(currency).c_str());
+      }
+    }
+    for (int slot : escrowParcels) {
+      deliver(escrowRecipient, slot);
+    }
+    for (const auto &delivery : deliveries) {
+      deliver(delivery.recipient, delivery.slot);
+    }
+    const std::set<uint32> shown = propertiesShownInZone();
+    std::map<uint32, std::vector<ItemListChangedRecord>> withdrawn;
+    for (const PlacedItem &row : leaving) {
+      if (shown.count(row.property_id)) {
+        withdrawRow(row);
+      }
+      auto &records = withdrawn[row.property_id];
+      if (row.placed) {
+        records.push_back(ItemListChangedRecord{row.id, row.property_id, row.item_id, 0, row.guid});
+      }
+    }
+    for (const auto &plot : plots) {
+      sendPropertyChanged(plot.id, PropertyChangedPayload{plot.owner_character_id, 0, plot.guild_id, 0});
+      withdrawn[plot.id];
+    }
+    // A hall that is gone, and a crate that left with its owner, are no longer in a yard: their interiors send their occupants out (INT-38).
+    for (const auto &[id, ownerId] : ownerOfUnder) {
+      sendPropertyChanged(id, PropertyChangedPayload{ownerId, ownerId, guildId, 0});
+    }
+    for (const auto &[crateId, ownerId] : evictionCrates) {
+      sendPropertyChanged(crateId, PropertyChangedPayload{0, ownerId, 0, 0});
+    }
+    for (const auto &[holder, records] : withdrawn) {
+      sendItemListChanged(holder, records);
+    }
+    LogHousing("[{}] deleted guild [{}]: [{}] guild plots released, [{}] records returned in [{}] parcels and [{}] Crates of Eviction, escrow [{}] copper",
+      actor->GetCleanName(), guildId, plots.size(), leaving.size(), deliveries.size(), evictionCrates.size(), payout.copper);
+    return true;
   }
 }

@@ -550,6 +550,14 @@ bool BaseGuildManager::UpdateDbDeleteGuild(uint32 guild_id, bool local_delete, b
 {
 	auto const where_filter = fmt::format("guild_id = {}", guild_id);
 	const int  bank_items   = GuildBankRepository::CountGuildItems(*m_db, guild_id);
+	if (db_delete) {
+		// A zone ends a guild's housing before it deletes the guild (housing::endGuildHousing); a later guild given this id would own what is left.
+		auto housed = m_db->QueryDatabase(fmt::format("SELECT COUNT(*) FROM real_estate_properties WHERE guild_id = {}", guild_id));
+		if (!housed.Success() || Strings::ToUnsignedInt(housed.begin()[0]) != 0) {
+			LogError("Attempt to delete guild id [{}] that still owns real estate", guild_id);
+			return false;
+		}
+	}
 	if (local_delete) {
 		if (bank_items != 0) {
 			LogError(
