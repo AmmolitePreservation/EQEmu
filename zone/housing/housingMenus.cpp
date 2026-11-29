@@ -207,7 +207,8 @@ namespace housing {
       if (mayMove) {
         menu.entries.push_back(placeEntry);
       }
-      if (mayMove && !(house && holdsContents(database, carried->id))) {
+      // Live offers no Move to Storage on a house or a crate that holds items (ACC-12's crate, 2026-11-29).
+      if (mayMove && !(carried && holdsContents(database, carried->id))) {
         menu.entries.push_back(moveToStorageEntry);
       }
       const EQ::ItemData *itemData = database.GetItem(located.item.item_id);
