@@ -527,7 +527,8 @@ namespace housing {
 
   // A guild's deletion gives up its guild plots in the same act, as Live's disband does (AUD-62): the escrow to the leader
   // who deletes it, each item to the character who placed it by parcel (one as itself, several in a Crate of Eviction), the
-  // halls to nobody. What a placed crate holds travels inside it. False, with nothing changed, when the deletion must not go on.
+  // halls to nobody. What a placed crate holds travels inside it. A village stays under its name as a public neighborhood
+  // (Live; AUD-65). False, with nothing changed, when the deletion must not go on.
   bool endGuildHousing(Client *actor, uint32 guildId) {
     struct Delivery {
       std::string recipient;
@@ -536,6 +537,7 @@ namespace housing {
     std::vector<Delivery> deliveries;
     std::vector<PlacedItem> leaving;
     std::vector<Property> plots;
+    std::vector<Property> villages;
     std::map<uint32, uint32> ownerOfUnder;
     std::map<uint32, uint32> evictionCrates;
     Payout payout;
@@ -554,9 +556,8 @@ namespace housing {
       }
       for (const auto &property : owned) {
         if (typeOf(property) == DefinitionType::neighborhood) {
-          actor->Message(Chat::Red, "A guild that owns a guild village cannot be deleted.");
-          LogHousing("Refused [{}]'s deletion of guild [{}]: it owns village [{}]", actor->GetCleanName(), guildId, property.id);
-          return false;
+          villages.push_back(lockedProperty(database, property.id));
+          queryOneRow(database, fmt::format("UPDATE real_estate_properties SET guild_id = 0, revision = revision + 1 WHERE id = {}", property.id));
         }
       }
       for (const auto &property : owned) {
@@ -780,11 +781,14 @@ namespace housing {
     for (const auto &[crateId, ownerId] : evictionCrates) {
       sendPropertyChanged(crateId, PropertyChangedPayload{0, ownerId, 0, 0});
     }
+    for (const auto &village : villages) {
+      sendPropertyChanged(village.id, PropertyChangedPayload{village.owner_character_id, village.owner_character_id, guildId, 0});
+    }
     for (const auto &[holder, records] : withdrawn) {
       sendItemListChanged(holder, records);
     }
-    LogHousing("[{}] deleted guild [{}]: [{}] guild plots released, [{}] records returned in [{}] parcels and [{}] Crates of Eviction, escrow [{}] copper",
-      actor->GetCleanName(), guildId, plots.size(), leaving.size(), deliveries.size(), evictionCrates.size(), payout.copper);
+    LogHousing("[{}] deleted guild [{}]: [{}] guild plots released, [{}] villages made public, [{}] records returned in [{}] parcels and [{}] Crates of Eviction, escrow [{}] copper",
+      actor->GetCleanName(), guildId, plots.size(), villages.size(), leaving.size(), deliveries.size(), evictionCrates.size(), payout.copper);
     return true;
   }
 }
