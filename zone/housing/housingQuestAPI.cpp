@@ -74,7 +74,8 @@ namespace housing {
     }
   }
 
-  // The Guild Lobby's left-hand door takes a member into the guild's own hall (DOR-16); 0 when the guild has none placed.
+  // The Guild Lobby's left-hand door takes a member into the guild's own hall (DOR-16); 0 when the guild has none placed on a
+  // plot in good standing, and Live then sends the member to the classic Guild Hall (AUD-63).
   uint32 questGuildHallProperty(Client *client) {
     if (!housingActive() || !client->IsInAGuild()) {
       return 0;
@@ -82,7 +83,7 @@ namespace housing {
     try {
       std::set<uint32> plotIds;
       for (const auto &property : RealEstatePropertiesRepository::GetWhere(database, fmt::format("guild_id = {}", client->GuildID()))) {
-        if (typeOf(property) == DefinitionType::guildPlot) {
+        if (typeOf(property) == DefinitionType::guildPlot && !property.upkeep_expired_time) {
           plotIds.insert(property.id);
         }
       }
@@ -97,7 +98,7 @@ namespace housing {
       }
       uint32 hall = 0;
       for (const auto &child : propertiesChildOf(plotIds)) {
-        if (typeOf(child) == DefinitionType::guildHall && placedCarriers.count(child.id) && (!hall || child.id < hall)) {
+        if (typeOf(child) == DefinitionType::guildHall && !child.upkeep_expired_time && placedCarriers.count(child.id) && (!hall || child.id < hall)) {
           hall = child.id;
         }
       }
