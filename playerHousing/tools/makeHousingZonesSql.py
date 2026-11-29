@@ -13,7 +13,7 @@ neighborhood included). Empty file_name and map_file_name make EQEmu use each zo
 Header values are Live's, from a livedumps clone's master/fields/zoneHeaders.tsv (ZIN-9): the safe point (EQEmu's x and y),
 the floor as underworld, the ceiling, the filter id, the mana stone flag, the zone type, clip planes, fog and no binding. A zone Live never sent keeps its safe point derived
 from the client's zone files by housingZoneGeometry.py and an underworld below any floor, and takes the other header values
-of Live's house interiors. Every interior and hall is kept running for Live's discard delay once empty (INT-13, INT-14).
+of Live's house interiors. Every interior and hall is kept running for Live's discard delay once empty (INT-13, INT-14), and the neighborhood for its own (AUD-55).
 Every housing row admits every player, as Live does (ZIN-13): no minimum status or level, no level cap, no flag, set here
 rather than kept from what the content database held (ProjectEQ's neighborhood row asks status 80).
 Writes the rows (housingZones.sql) and, for rows already added, the same values with the bypass, and the neighborhood's
@@ -59,6 +59,8 @@ houseInteriorHeader = 'phinterior3a1'
 liveDesignIds = {737: 2935, 738: 2936, 345: 2937, 751: 2943}
 uncapturedUnderworld = -2000.0
 discardDelayMilliseconds = 32 * 60 * 1000
+# Live, 2026-11-29: an empty neighborhood copy was still there after 17 m 41 s and gone after 18 m 59 s (AUD-55).
+neighborhoodDiscardDelayMilliseconds = 18 * 60 * 1000
 admitsEveryPlayer = dict(min_status='0', min_level='0', max_level='255', flag_needed="''")
 gateColumns = ['min_expansion', 'max_expansion', 'content_flags', 'content_flags_disabled', 'expansion']
 fogColumns = [('FogRed', ['fog_red', 'fog_red2', 'fog_red3', 'fog_red4']), ('FogGreen', ['fog_green', 'fog_green2', 'fog_green3', 'fog_green4']),
@@ -149,6 +151,7 @@ def main():
     rows.append((zoneId, version, shortName, longName, values))
   neighborhoodValues = headerValues(headers['neighborhood'], None)
   neighborhoodValues.update(admitsEveryPlayer)
+  neighborhoodValues['shutdowndelay'] = str(neighborhoodDiscardDelayMilliseconds)
 
   rowCondition = lambda zoneId, version, shortName: f"zoneidnumber = {zoneId} AND version = {version} AND short_name = '{shortName}'"
   anyRow = ' OR '.join(f'({rowCondition(zoneId, version, shortName)})' for zoneId, version, shortName, *_ in rows)
