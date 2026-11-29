@@ -172,6 +172,7 @@ namespace housing {
       return rows;
     }
 
+    // Live matches any part of a neighborhood's, a plot owner's or a guild's name, in any case (NBH-7).
     void searchNeighborhoods(Client *client, uint32 selected, const std::string &neighborhoodName, const std::string &playerName, const std::string &guildName) {
       const auto neighborhoods = listedNeighborhoods();
       const auto owners = plotOwners(neighborhoods);
@@ -181,15 +182,15 @@ namespace housing {
           continue;
         }
         if (!playerName.empty() && std::none_of(neighborhood.plots.begin(), neighborhood.plots.end(), [&](const Property &plot) {
-          return !isGuildPlot(plot) && Strings::EqualFold(ownerLabel(plot, owners), playerName);
+          return !isGuildPlot(plot) && Strings::ContainsLower(ownerLabel(plot, owners), playerName);
         })) {
           continue;
         }
         if (!guildName.empty()) {
           const uint32 guild = activeGuildId(neighborhood.property);
-          const bool villageOf = guild && Strings::EqualFold(guild_mgr.GetGuildNameByID(guild), guildName);
+          const bool villageOf = guild && Strings::ContainsLower(guild_mgr.GetGuildNameByID(guild), guildName);
           const bool holdsPlotOf = std::any_of(neighborhood.plots.begin(), neighborhood.plots.end(), [&](const Property &plot) {
-            return isGuildPlot(plot) && Strings::EqualFold(ownerLabel(plot, owners), guildName);
+            return isGuildPlot(plot) && Strings::ContainsLower(ownerLabel(plot, owners), guildName);
           });
           if (!villageOf && !holdsPlotOf) {
             continue;
