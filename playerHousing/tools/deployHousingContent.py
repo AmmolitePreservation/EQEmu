@@ -16,7 +16,7 @@ import argparse, json, os, shlex, subprocess, sys, tempfile
 
 here = os.path.dirname(os.path.abspath(__file__))
 contentFiles = ('housingCatalog.sql', 'housingZones.sql', 'housingZoneSettings.sql', 'guildLobby.sql', 'guildBorderDoors.sql', 'housingDoors.sql',
-                'neighborhoodSpawns.sql', 'npcItems.sql', 'guildServices.sql', 'dbStrings.sql', 'eqStrings.sql')
+                'neighborhoodSpawns.sql', 'neighborhoodObjects.sql', 'npcItems.sql', 'guildServices.sql', 'dbStrings.sql', 'eqStrings.sql')
 requiredCustomVersion = 12
 
 
