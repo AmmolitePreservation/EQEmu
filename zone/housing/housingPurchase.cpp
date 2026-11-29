@@ -25,6 +25,8 @@ namespace housing {
   namespace {
     constexpr uint32 alreadyOwned = 6427;
     constexpr uint32 spentAlternateCurrency = 6428;
+    constexpr uint32 lacksAlternateCurrency = 6421;
+    constexpr uint32 lacksCoin = 6422;
     constexpr uint32 spentCoin = 6429;
     constexpr uint32 purchased = 6430;
     constexpr uint32 maximumPlots = 728;
@@ -177,7 +179,16 @@ namespace housing {
         ? client->HasMoney(price.amount)
         : client->GetAlternateCurrencyValue(price.currency) >= price.amount;
       if (!affordable) {
-        throw Refusal("the buyer cannot pay the price", nullptr);
+        // Live's Purchase button stays lit without the coin and the press answers with the price (STT-12).
+        const CostItemPrice owed = price;
+        throw Refusal("the buyer cannot pay the price", [owed](Client *buyer) {
+          if (owed.currency == 0) {
+            buyer->MessageString(Chat::Red, lacksCoin, std::to_string(owed.amount).c_str());
+          }
+          else {
+            buyer->MessageString(Chat::Red, lacksAlternateCurrency, std::to_string(owed.amount).c_str(), std::to_string(owed.currency).c_str());
+          }
+        });
       }
       const int64 now = currentTime();
       const int jitter = RuleI(Housing, UpkeepJitterSeconds);

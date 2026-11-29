@@ -21,6 +21,7 @@
 namespace housing {
   namespace {
     constexpr int maximumDepth = 10;
+    constexpr uint32 invalidNameRemoved = 5416;
 
     bool usesPlotAccess(DefinitionType type) {
       return type == DefinitionType::guildHall || type == DefinitionType::playerHouse || type == DefinitionType::movingCrate;
@@ -303,7 +304,8 @@ namespace housing {
       const auto existing = existingCharacterNames(characterNames);
       for (const auto &name : characterNames) {
         if (!existing.count(name)) {
-          throw Refusal(fmt::format("[{}] is not a character", name), nullptr);
+          // Live answers a name no character has with 5416 and adds nothing (ACC-13).
+          throw Refusal(fmt::format("[{}] is not a character", name), say(invalidNameRemoved, {name, propertyName(propertyId)}));
         }
       }
       writeAccessList(database, propertyId, requested.masks, requested.names);
@@ -312,6 +314,9 @@ namespace housing {
     }
     catch (const Refusal &refusal) {
       LogHousing("Refused [{}]'s access list for property [{}]: {}", client->GetCleanName(), propertyId, refusal.what());
+      if (refusal.tell) {
+        refusal.tell(client);
+      }
       sendCurrent();
       return;
     }

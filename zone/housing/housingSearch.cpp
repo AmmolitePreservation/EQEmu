@@ -274,12 +274,14 @@ namespace housing {
         if (mode == plotSearchMyItems && !holdingMine.count(plot.id)) {
           continue;
         }
-        if (mode == plotSearch && !ownerName.empty() && !Strings::EqualFold(owner, ownerName)) {
+        // Live matches any part of an owner's or a guild's name, in any case, and never an address (NBH-7).
+        if (mode == plotSearch && !ownerName.empty() && !Strings::ContainsLower(owner, ownerName)) {
           continue;
         }
-        // rowValue is what Go sends back in OP_FindPersonRequest type 4: the plot's property id. The fill (0x74c4c0) shows the first
-        // string under Owner and the second under Address.
-        rows.u32(plot.id)
+        // The first column is the plot's icon, one per street on Live (3668 to 3674). rowValue is what Go sends back in
+        // OP_FindPersonRequest type 4: the plot's property id. The fill (0x74c4c0) shows the first string under Owner and the
+        // second under Address.
+        rows.u32(catalog().definition(plot.definition_id)->row.icon)
           .u32(static_cast<uint32>(typeOf(plot)))
           .u32(plot.id)
           .lengthString(owner)

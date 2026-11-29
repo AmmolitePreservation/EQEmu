@@ -487,7 +487,8 @@ namespace housing {
         throw std::runtime_error(fmt::format("record [{}] was placed by character [{}], which does not exist", recordId, mailed.owner_character_id));
       }
       ownerName = owners.at(mailed.owner_character_id).name;
-      const std::string note = propertyName(propertyId);
+      // Live's parcel comes from the property and names the mailer in its note (MNU-8).
+      const std::string sentFrom = propertyName(propertyId);
       closeContainersOf(recordId);
       Transaction transaction(database);
       lockedProperty(database, propertyId);
@@ -511,8 +512,8 @@ namespace housing {
       parcel.char_id = mailed.owner_character_id;
       CharacterParcelsRepository::SetGUID(parcel, mailed.guid);
       parcel.slot_id = static_cast<uint32>(parcelSlot);
-      parcel.from_name = client->GetCleanName();
-      parcel.note = note;
+      parcel.from_name = sentFrom;
+      parcel.note = fmt::format("Mailed by {}.", client->GetCleanName());
       parcel.sent_date = std::time(nullptr);
       if (!CharacterParcelsRepository::InsertOne(database, parcel).id) {
         throw std::runtime_error(fmt::format("the parcel of record [{}] to [{}] could not be written", recordId, ownerName));

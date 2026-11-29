@@ -20,6 +20,8 @@ extern EntityList entity_list;
 
 namespace housing {
   namespace {
+    // The client prints a line of its own for every result but this one; a refusal the server words itself goes out with it (STT-11).
+    constexpr uint32 noClientLine = 0;
     constexpr uint32 failed = 1;
     constexpr uint32 notOwner = 2;
     constexpr uint32 noTradeContents = 3;
@@ -31,6 +33,7 @@ namespace housing {
     constexpr uint32 recipientReceived = 735;
     constexpr uint32 ownerTransferred = 736;
     constexpr uint32 declined = 7638;
+    constexpr uint32 alreadyInTransfer = 7639;
     constexpr size_t ownerNameOffset = 0x0c;
     // Measured in the client's request (STT-20); the static reading had +0x68, inside the string before it.
     constexpr size_t targetNameOffset = 0x6c;
@@ -87,7 +90,8 @@ namespace housing {
 
     void checkRecipient(Client *recipient, const Property &plot, const PropertyLookup &lookup) {
       const int limit = RuleI(Housing, MaxPlotsPerCharacter);
-      if (ownedPlotCount(database, content_db, recipient->CharacterID()) >= static_cast<uint32>(std::max(0, limit))) {
+      // Live lets an owner offer a plot to themselves and accept it (STT-11); it adds no plot to their count.
+      if (recipient->CharacterID() != plot.owner_character_id && ownedPlotCount(database, content_db, recipient->CharacterID()) >= static_cast<uint32>(std::max(0, limit))) {
         throw TransferRefusal("the recipient holds the plot limit", failed, recipientAtLimit);
       }
       if (!(recipient->GetPP().expansions & houseOfThule)) {
@@ -141,15 +145,12 @@ namespace housing {
       if (!recipient) {
         throw TransferRefusal(fmt::format("[{}] is not in this zone", targetName), failed, recipientOffline);
       }
-      if (recipient == client) {
-        throw TransferRefusal("the owner targeted themselves", failed);
-      }
       checkPlotContents(plotId);
       checkRecipient(recipient, plot, lookup);
       checkEscrowCurrencies(plotId);
       offers.expire(currentTime());
       if (offers.pending(plotId, currentTime())) {
-        throw TransferRefusal("an offer for the plot is already waiting", failed);
+        throw TransferRefusal("an offer for the plot is already waiting", failed, alreadyInTransfer);
       }
       // The recipient's dialog names the plot from its own record (0x466030).
       revealProperties(recipient, {plotId});
@@ -160,7 +161,7 @@ namespace housing {
       if (refusal.stringId) {
         client->MessageString(Chat::Red, refusal.stringId);
       }
-      sendResult(client, refusal.code);
+      sendResult(client, refusal.stringId ? noClientLine : refusal.code);
       return;
     }
     catch (const std::exception &error) {
@@ -173,7 +174,7 @@ namespace housing {
     std::string rest(PlotRequest::size - 0x4c, '\0');
     offer.bytes(rest.data(), rest.size());
     sendMessage(recipient, OP_RealEstateTransferOffer, offer);
-    sendResult(client, 0);
+    sendResult(client, noClientLine);
     LogHousing("[{}] offered property [{}] to [{}]", client->GetCleanName(), plotId, recipient->GetCleanName());
   }
 
@@ -223,7 +224,7 @@ namespace housing {
         owner->MessageString(Chat::Red, refusal.stringId);
       }
       if (owner) {
-        sendResult(owner, refusal.code);
+        sendResult(owner, refusal.stringId ? noClientLine : refusal.code);
       }
       return;
     }
