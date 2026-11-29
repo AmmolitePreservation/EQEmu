@@ -374,8 +374,8 @@ namespace housing {
         if (crateCarriesProperty) {
           crateItem->SetAttuned(true);
           query(database, fmt::format(
-            "UPDATE real_estate_properties SET parent_id = 0, owner_character_id = {}, archived = {}, revision = revision + 1 WHERE id = {}",
-            client->CharacterID(), crateSlot == INVALID_INDEX ? 1 : 0, crate.id
+            "UPDATE real_estate_properties SET parent_id = 0, owner_character_id = {}, archived = 0, revision = revision + 1 WHERE id = {}",
+            client->CharacterID(), crate.id
           ));
         }
         else {
@@ -386,11 +386,9 @@ namespace housing {
           query(database, fmt::format("DELETE FROM real_estate_properties WHERE id = {}", crate.id));
         }
         if (crateSlot == INVALID_INDEX) {
-          // Without a free slot a crate that carries its property waits on that property for a zone-in with room, and
-          // an empty one goes to the cursor: saved there first, so the push after the commit changes memory only.
-          const ItemLocation waiting = crateCarriesProperty
-            ? ItemLocation::InRealEstate(crate.id)
-            : ItemLocation::InHolder(ItemHolderType::Cursor, client->CharacterID(), static_cast<uint16>(client->GetInv().CursorSize()));
+          // Without a free slot the crate goes to the cursor, holding items or not, as on Live (STT-12): saved there first, so
+          // the push after the commit changes memory only.
+          const ItemLocation waiting = ItemLocation::InHolder(ItemHolderType::Cursor, client->CharacterID(), static_cast<uint16>(client->GetInv().CursorSize()));
           if (!ItemLayer::Update(database, *crateItem, waiting)) {
             throw std::runtime_error(fmt::format("crate row [{}] could not leave property [{}]", crateRow->id, plotId));
           }
@@ -436,13 +434,8 @@ namespace housing {
       return;
     }
 
-    if (crateItem && crateSlot == INVALID_INDEX) {
-      if (crateCarriesProperty) {
-        LogHousing("[{}] has no room for crate [{}]; it is archived until a zone-in with room", client->GetCleanName(), crateId);
-      }
-      else if (!client->PushItemOnCursor(*crateItem, true)) {
-        LogError("Housing: the empty crate from property [{}] is on [{}]'s cursor, and the cursor did not save again", plotId, client->GetCleanName());
-      }
+    if (crateItem && crateSlot == INVALID_INDEX && !client->PushItemOnCursor(*crateItem, true)) {
+      LogError("Housing: the crate from property [{}] is on [{}]'s cursor, and the cursor did not save again", plotId, client->GetCleanName());
     }
     if (!escrowParcels.empty()) {
       for (int slot : escrowParcels) {
