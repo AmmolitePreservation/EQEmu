@@ -237,19 +237,24 @@ namespace housing {
     }
 
     // The current property's line goes out as records alone. A client inside a house, or standing in a yard, gets that plot whole,
-    // records and lists, as Live sends a stranger there the plot, its houses and its crate (AUD-8, AUD-61).
+    // records and lists, as Live sends a stranger there the plot, its houses and its crate (AUD-8, AUD-61). A plot whose list
+    // names the character is known by its record alone until then (ZIN-16).
     void setClientView(Client *client, Session &state) {
       const PropertyLookup lookup = state.lookup();
       const AccessListLookup listOf = state.accessLookup();
       std::set<uint32> seeds(state.ownedIds.begin(), state.ownedIds.end());
       seeds.insert(state.carriedIds.begin(), state.carriedIds.end());
+      std::set<uint32> named;
       std::map<uint32, PropertyLink> links;
       for (const auto &[id, property] : state.properties) {
         const DefinitionType type = typeOf(property);
         links[id] = PropertyLink{property.parent_id, type == DefinitionType::neighborhood || type == DefinitionType::town || type == DefinitionType::regularZone};
         const uint32 guild = activeGuildId(property);
-        if ((guild && guild == client->GuildID()) || (holdsAccessList(type) && accessGroup(client, property, lookup, listOf))) {
+        if (guild && guild == client->GuildID()) {
           seeds.insert(id);
+        }
+        else if (holdsAccessList(type) && accessGroup(client, property, lookup, listOf)) {
+          named.insert(id);
         }
       }
       if (hostsInterior()) {
@@ -263,6 +268,14 @@ namespace housing {
       }
       state.relatedIds = relatedProperties(links, seeds, maximumDepth);
       state.knownIds = state.relatedIds;
+      state.namedIds.clear();
+      for (uint32 id : named) {
+        if (!state.relatedIds.count(id)) {
+          state.namedIds.insert(id);
+          const auto namedLine = propertyLine(links, id, maximumDepth);
+          state.knownIds.insert(namedLine.begin(), namedLine.end());
+        }
+      }
       const auto currentLine = propertyLine(links, state.currentPropertyId, maximumDepth);
       state.knownIds.insert(currentLine.begin(), currentLine.end());
     }
@@ -360,6 +373,11 @@ namespace housing {
       }
     }
 
+    // What Live's client holds of a plot that only names its character, away from the yard: the list with no records (ZIN-16).
+    void sendEmptyItemList(Client *client, uint32 propertyId) {
+      sendMessage(client, OP_RealEstateItemList, itemList(propertyId, 0, {}, {}, {}));
+    }
+
     uint32 yardUnder(Client *client, const Session &state) {
       if (hostsInterior()) {
         return 0;
@@ -435,6 +453,13 @@ namespace housing {
       for (auto property = ordered.rbegin(); property != ordered.rend(); ++property) {
         const uint32 id = (*property)->id;
         if (!left.count(id)) {
+          continue;
+        }
+        if (state.namedIds.count(id)) {
+          sendEmptyItemList(client, id);
+          if (state.accessLists.count(id)) {
+            sendMessage(client, OP_RealEstateAccessListRemove, accessListRemoveMessage(id));
+          }
           continue;
         }
         WireWriter drop;
@@ -541,6 +566,9 @@ namespace housing {
       sendMessage(client, OP_RealEstateRegions, regionList(regions));
 
       sendItemLists(client, state->relatedIds);
+      for (uint32 id : state->namedIds) {
+        sendEmptyItemList(client, id);
+      }
 
       size_t accessListsSent = 0;
       for (const auto &[id, list] : state->accessLists) {
@@ -551,9 +579,9 @@ namespace housing {
       }
       sendWorldObjects(client, *state);
       sendPolls(client);
-      LogHousing("Zone-in for [{}]: [{}] of [{}] properties sent, current [{}], [{}] regions, [{}] item lists, [{}] access lists",
+      LogHousing("Zone-in for [{}]: [{}] of [{}] properties sent, current [{}], [{}] regions, [{}] item lists, [{}] access lists, named plots sent with an empty list [{}]",
         client->GetCleanName(), state->knownIds.size(), state->properties.size(), state->currentPropertyId, regions.size(), state->relatedIds.size(),
-        accessListsSent);
+        accessListsSent, idList(state->namedIds));
     }
 
     // A copy discarded between a door's hand-out and the arrival leaves the player alone in a dead instance, which EQEmu would send
@@ -784,6 +812,19 @@ namespace housing {
         }
       }
       sendItemLists(client, newlyRelated);
+      // A plot that now only names the character: its list goes out empty when the name is new, and what the client held of
+      // it whole is taken back to that (ZIN-16).
+      for (uint32 id : fresh.namedIds) {
+        if (old->relatedIds.count(id)) {
+          sendEmptyItemList(client, id);
+          if (old->accessLists.count(id)) {
+            sendMessage(client, OP_RealEstateAccessListRemove, accessListRemoveMessage(id));
+          }
+        }
+        else if (!old->namedIds.count(id)) {
+          sendEmptyItemList(client, id);
+        }
+      }
       sessions[client] = std::move(fresh);
     }
   }
