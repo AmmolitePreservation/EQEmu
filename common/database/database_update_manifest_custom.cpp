@@ -638,6 +638,18 @@ std::vector<ManifestEntry> manifest_entries_custom = {
 )",
 		.content_schema_update = true,
 	},
+	ManifestEntry{
+		.version = 14,
+		.description = "2026_11_30_item_instances_reissued",
+		.check = "SHOW COLUMNS FROM `item_instances` LIKE 'retirement_state'",
+		.condition = "missing",
+		.match = "'reissued'",
+		.sql =
+			R"(ALTER TABLE `item_instances`
+  MODIFY COLUMN `retirement_state` ENUM('destroyed', 'sold', 'stacked', 'consumed', 'expired', 'decayed', 'corpseDeleted', 'characterDeleted', 'removedByGM', 'rolledBack', 'petDonated', 'botDonated', 'missingItemRow', 'unplaceable', 'evolved', 'reissued') NULL DEFAULT NULL;
+)",
+		.content_schema_update = false,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,

@@ -35,6 +35,11 @@ bool ItemRecovery::LoadRules(Zone &zone)
 			return false;
 		}
 
+		if (*state == ItemRetirement::Reissued) {
+			LogError("Rule World:RecoverableItemStates names reissued, whose item lives on under its new GUID and cannot be recovered");
+			return false;
+		}
+
 		states.push_back(*state);
 	}
 

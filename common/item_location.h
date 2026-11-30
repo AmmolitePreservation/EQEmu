@@ -62,9 +62,10 @@ enum class ItemRetirement : uint8 {
 	MissingItemRow,
 	Unplaceable,
 	Evolved,
+	Reissued,
 };
 
-constexpr std::array<std::string_view, 15> item_retirement_names = {
+constexpr std::array<std::string_view, 16> item_retirement_names = {
 	"destroyed",
 	"sold",
 	"stacked",
@@ -80,8 +81,9 @@ constexpr std::array<std::string_view, 15> item_retirement_names = {
 	"missingItemRow",
 	"unplaceable",
 	"evolved",
+	"reissued",
 };
-static_assert(item_retirement_names.size() == static_cast<size_t>(ItemRetirement::Evolved) + 1);
+static_assert(item_retirement_names.size() == static_cast<size_t>(ItemRetirement::Reissued) + 1);
 
 inline std::string_view ItemHolderTypeName(ItemHolderType holder_type)
 {

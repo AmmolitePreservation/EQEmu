@@ -430,6 +430,35 @@ bool ItemLayer::Issue(SharedDatabase &db, EQ::ItemInstance &inst, const ItemLoca
 	return false;
 }
 
+bool ItemLayer::Reissue(SharedDatabase &db, EQ::ItemInstance &inst, const ItemLocation &location, const Owner &owner)
+{
+	if (!inst.HasGUID()) {
+		LogError("Cannot reissue item [{}] at {}: it has no GUID", inst.GetID(), Describe(location));
+		return false;
+	}
+
+	const ItemGUID old_guid = inst.GetGUID();
+	if (!RetireRow(db, old_guid, ItemRetirement::Reissued)) {
+		return false;
+	}
+
+	inst.m_guid = ItemGUID{};
+	if (!Issue(db, inst, location, owner)) {
+		inst.m_guid = old_guid;
+		return false;
+	}
+
+	if (inst.HasEvolveRecord()) {
+		if (!CharacterEvolvingItemsRepository::MoveToGUID(db, old_guid, inst.GetGUID(), inst.GetEvolveCurrentAmount())) {
+			return false;
+		}
+
+		CharacterEvolvingItemsRepository::SetGUID(inst.GetEvolvingDetails(), inst.GetGUID());
+	}
+
+	return SaveChildren(db, inst, owner);
+}
+
 bool ItemLayer::SaveChildren(SharedDatabase &db, EQ::ItemInstance &inst, const std::optional<Owner> &owner)
 {
 	for (auto &[index, child] : inst.m_contents) {

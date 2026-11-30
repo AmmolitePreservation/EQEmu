@@ -4,7 +4,8 @@ Version 1 is the item tail (sql/itemHousingTail.sql, content database); version 
 version 3 the real_estate holder of item_instances (sql/realEstateHolder.sql) and then the schema's state tables, which refer
 to item_instances; version 4 Live's item housing values (sql/itemHousingAdoption.sql, content database); each
 version after them adds columns to one EQEmu table (columnFiles: the zone header fields RoF2 reads, the doors' RealEstateDoorID,
-the safe return's property, the trophy tribute columns) and runs while the table lacks the first column it adds. Each statement becomes its own raw string
+the safe return's property, the trophy tribute columns) and runs while the table lacks the first column it adds; a table file
+creates one table; an enum file adds a value to a column's ENUM and runs while the column's type lacks it. Each statement becomes its own raw string
 literal (MSVC limits one literal to about 16 KB). A schema migration checks for the last table it creates, so one stopped part
 way runs again (every table is IF NOT EXISTS, and the holder's statements repeat safely); version 4 runs whenever it is pending, every statement in it repeatable.
 
@@ -42,10 +43,10 @@ def literal(statement):
   return 'R"(' + statement + '\n)"'
 
 
-def entry(version, description, check, condition, pieces, content):
+def entry(version, description, check, condition, pieces, content, match=''):
   body = '\n'.join('\t\t\t' + literal(p) for p in pieces)
   return (f'\tManifestEntry{{\n\t\t.version = {version},\n\t\t.description = "{description}",\n\t\t.check = "{check}",\n'
-          f'\t\t.condition = "{condition}",\n\t\t.match = "",\n\t\t.sql =\n{body},\n\t\t.content_schema_update = {content},\n\t}},\n')
+          f'\t\t.condition = "{condition}",\n\t\t.match = "{match}",\n\t\t.sql =\n{body},\n\t\t.content_schema_update = {content},\n\t}},\n')
 
 
 # (version, description, SQL file, the table, the first column the file adds, content database)
@@ -63,6 +64,10 @@ tableFiles = [
   (12, '2026_10_24_eq_str', 'eqStr.sql', 'eq_str', 'false'),
   (13, '2026_11_29_real_estate_item_spells', 'realEstateItemSpells.sql', 'real_estate_item_spells', 'true'),
 ]
+# (version, description, SQL file, the table, the ENUM column, the value the file adds, content database)
+enumFiles = [
+  (14, '2026_11_30_item_instances_reissued', 'reissuedRetirement.sql', 'item_instances', 'retirement_state', 'reissued', 'false'),
+]
 
 itemTail = statements(open(os.path.join(here, '..', 'sql', 'itemHousingTail.sql')).read())
 itemAdoption = statements(open(os.path.join(here, '..', 'sql', 'itemHousingAdoption.sql')).read())
@@ -79,4 +84,7 @@ print(entry(1, '2026_09_26_items_housing_tail', "SHOW COLUMNS FROM `items` LIKE 
                       statements(open(os.path.join(here, '..', 'sql', file)).read()), content)
                 for version, description, file, table, column, content in columnFiles)
       + ''.join(entry(version, description, f"SHOW TABLES LIKE '{table}'", 'empty', statements(open(os.path.join(here, '..', 'sql', file)).read()), content)
-                for version, description, file, table, content in tableFiles), end='')
+                for version, description, file, table, content in tableFiles)
+      + ''.join(entry(version, description, f"SHOW COLUMNS FROM `{table}` LIKE '{column}'", 'missing',
+                      statements(open(os.path.join(here, '..', 'sql', file)).read()), content, f"'{value}'")
+                for version, description, file, table, column, value, content in enumFiles), end='')

@@ -581,6 +581,32 @@ namespace housing {
       }
     }
 
+    // Live gives an item that does not stack a new GUID when its stored record is placed in the property that stores it:
+    // the record stays and the item under it is issued anew. A stored single of a stackable item, an item coming from a
+    // crate or another property, and a placed item set down again all keep theirs (REC-20).
+    bool takesNewGUID(const Candidate &candidate, uint32 destinationId) {
+      return candidate.row && !candidate.row->placed && candidate.row->property_id == destinationId && !candidate.instance->IsStackable();
+    }
+
+    void reissueStored(Client *client, Candidate &candidate) {
+      const ItemGUID stored = candidate.instance->GetGUID();
+      if (!ItemLayer::Reissue(database, *candidate.instance, ItemLocation::InRealEstate(candidate.row->property_id), client->ItemOwner())) {
+        throw std::runtime_error(fmt::format("record [{}] could not take a new GUID", candidate.row->id));
+      }
+      const ItemGUID issued = candidate.instance->GetGUID();
+      query(database, fmt::format(
+        "UPDATE real_estate_properties SET container_guid_first = {}, container_guid_second = {}, container_guid_third = {} "
+        "WHERE container_guid_first = {} AND container_guid_second = {} AND container_guid_third = {}",
+        issued.first, issued.second, issued.third, stored.first, stored.second, stored.third
+      ));
+      queryOneRow(database, fmt::format(
+        "UPDATE real_estate_items SET guid_first = {}, guid_second = {}, guid_third = {} WHERE id = {}",
+        issued.first, issued.second, issued.third, candidate.row->id
+      ));
+      candidate.row->guid = issued;
+      candidate.guid = ItemGUIDText(issued);
+    }
+
     // The inventory's side of a committed move: the transaction already moved the item's row or lowered its stack.
     void takeFromInventory(Client *client, int16 slot, bool whole, uint32 quantity) {
       if (whole) {
@@ -669,6 +695,9 @@ namespace housing {
         }
         if (!candidate.row || splitsStoredStack) {
           holdIn(client, candidate, destinationId, wholeSource, quantity);
+        }
+        else if (takesNewGUID(candidate, destinationId)) {
+          reissueStored(client, candidate);
         }
         placed = candidate.row && !splitsStoredStack ? *candidate.row : rowFor(*candidate.instance, destinationId, placerId);
         placed.property_id = destinationId;

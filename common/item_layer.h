@@ -109,6 +109,11 @@ public:
 	static std::optional<Owner> OwnerOf(Database &db, uint32 character_id);
 	static bool RestoreSnapshot(Database &db, uint32 character_id, uint32 time_index);
 
+	// Gives an item in play a new GUID where it is, as Live does for a stored housing item that does not stack when it is
+	// placed: the old row retires `reissued`, the item is issued from the owner's counter at the location, and its
+	// augments, bag contents and evolving record follow it. Runs inside the caller's transaction.
+	static bool Reissue(SharedDatabase &db, EQ::ItemInstance &inst, const ItemLocation &location, const Owner &owner);
+
 	// The same item in a new instance: an evolving item's next level, a bag replaced by its disenchanted kind.
 	static void CarryGUID(const EQ::ItemInstance &from, EQ::ItemInstance &to);
 
