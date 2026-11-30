@@ -43,9 +43,9 @@ namespace housing {
     constexpr size_t npcSpawnOffset = 0x2fc;
     constexpr uint32 none = 0xFFFFFFFF;
     constexpr uint32 tooFarFromItem = 5231;
-    // Live prints the line from 30 units; between the 20 at which the client closes a container window and that, the open
-    // goes out and the client closes it (MNU-21).
-    constexpr float containerReach = 30.0f;
+    // Live prints the line from 30 units, for a container (MNU-21) and for an item's spell (MNU-6); between the 20 at which
+    // the client closes a container window and that, the open goes out and the client closes it.
+    constexpr float interactionReach = 30.0f;
 
     constexpr MenuEntry enterEntry{1, none, 723, none};
     constexpr MenuEntry adjustPlacementEntry{2, 0, 5244, none};
@@ -162,6 +162,46 @@ namespace housing {
       uint32 b;
     };
 
+    // Live offered a bed's Take a Nap to its owner and to an Acquaintance, whose rank adds Interact Item, and neither to an
+    // unnamed visitor nor to the Visitor rank (MNU-6).
+    void addItemSpellInteractions(Client *client, const MenuSubject &subject, MenuInteractions &interactions) {
+      if (!subject.item.placed || !subject.inItemZone) {
+        return;
+      }
+      const std::vector<ItemSpell> &itemSpells = catalog().itemSpells(subject.item.item_id);
+      if (itemSpells.empty() || !mayTransact(client, subject.holder, subject.state.lookup(), subject.state.accessLookup())) {
+        return;
+      }
+      for (const ItemSpell &itemSpell : itemSpells) {
+        interactions.entries.push_back(MenuEntry{9, itemSpell.action, itemSpell.action, none});
+      }
+    }
+
+    // An item's spell action casts its spell on the one who picked it; false when the item has no such action.
+    bool castItemSpell(Client *client, const Session &state, const Located &located, uint32 action) {
+      if (!located.item.placed || !inItemZoneOf(state, located.item)) {
+        return false;
+      }
+      const std::vector<ItemSpell> &itemSpells = catalog().itemSpells(located.item.item_id);
+      const auto itemSpell = std::find_if(itemSpells.begin(), itemSpells.end(), [action](const ItemSpell &row) { return row.action == action; });
+      if (itemSpell == itemSpells.end()) {
+        return false;
+      }
+      if (!mayTransact(client, *located.holder, state.lookup(), state.accessLookup())) {
+        sendItemResult(client, ItemResult::noInteractItem);
+        return true;
+      }
+      if (Distance(glm::vec3(client->GetX(), client->GetY(), client->GetZ()), glm::vec3(located.item.x, located.item.y, located.item.z)) > interactionReach) {
+        client->MessageString(Chat::Red, tooFarFromItem);
+        return true;
+      }
+      if (!client->SpellFinished(static_cast<uint16>(itemSpell->spellId), client)) {
+        throw std::runtime_error(fmt::format("spell [{}] of record [{}]'s action [{}] did not finish", itemSpell->spellId, located.item.id, action));
+      }
+      LogHousing("[{}] used action [{}] of record [{}]: spell [{}]", client->GetCleanName(), action, located.item.id, itemSpell->spellId);
+      return true;
+    }
+
     std::optional<Action> readAction(Client *client, WireReader &reader, const char *name) {
       Action action;
       action.propertyId = reader.u32();
@@ -194,6 +234,7 @@ namespace housing {
       const auto listOf = state.accessLookup();
       MenuInteractions menu;
       addNpcItemInteractions(client, subject, menu);
+      addItemSpellInteractions(client, subject, menu);
       addContainerInteractions(client, subject, menu);
       addGuildServiceInteractions(client, subject, menu);
       const bool house = isHouse(carried);
@@ -418,7 +459,7 @@ namespace housing {
         return;
       }
       // Live answers a Use from beyond reach with this line and opens nothing (MNU-16).
-      if (Distance(glm::vec3(client->GetX(), client->GetY(), client->GetZ()), glm::vec3(located->item.x, located->item.y, located->item.z)) > containerReach) {
+      if (Distance(glm::vec3(client->GetX(), client->GetY(), client->GetZ()), glm::vec3(located->item.x, located->item.y, located->item.z)) > interactionReach) {
         client->MessageString(Chat::Red, tooFarFromItem);
         return;
       }
@@ -438,6 +479,9 @@ namespace housing {
     try {
       const auto located = locate(client, *state, action->propertyId, action->recordId);
       if (!located) {
+        return;
+      }
+      if (castItemSpell(client, *state, *located, action->b)) {
         return;
       }
       if (!located->item.placed || !inItemZoneOf(*state, located->item) || !isNpcItemId(located->item.item_id)) {

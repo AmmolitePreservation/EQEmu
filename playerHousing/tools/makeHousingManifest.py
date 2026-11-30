@@ -61,6 +61,7 @@ columnFiles = [
 # (version, description, SQL file, the table it creates, content database)
 tableFiles = [
   (12, '2026_10_24_eq_str', 'eqStr.sql', 'eq_str', 'false'),
+  (13, '2026_11_29_real_estate_item_spells', 'realEstateItemSpells.sql', 'real_estate_item_spells', 'true'),
 ]
 
 itemTail = statements(open(os.path.join(here, '..', 'sql', 'itemHousingTail.sql')).read())

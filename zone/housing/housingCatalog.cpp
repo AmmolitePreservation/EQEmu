@@ -382,6 +382,26 @@ namespace housing {
       auraItems[itemId] = AuraItem{auraType, spellId};
     }
 
+    itemSpellRows.clear();
+    auto itemSpellQuery = content_db.QueryDatabase("SELECT item_id, action_id, spell_id FROM real_estate_item_spells ORDER BY item_id, action_id");
+    if (!itemSpellQuery.Success()) {
+      problems.push_back(fmt::format("the item spells could not be read: {}", itemSpellQuery.ErrorMessage()));
+    }
+    for (auto row : itemSpellQuery) {
+      const uint32 itemId = Strings::ToUnsignedInt(row[0]);
+      const uint32 action = Strings::ToUnsignedInt(row[1]);
+      const uint32 spellId = Strings::ToUnsignedInt(row[2]);
+      const EQ::ItemHousingTail *tail = EQ::placeableTail(itemId);
+      if (!tail || !tail->placeable || npcItemIdSet.count(itemId)) {
+        itemProblems.push_back(fmt::format("item spell action [{}] names item [{}], which is not a placeable item outside the NPC items; it is left out", action, itemId));
+        continue;
+      }
+      if (spellId > 0xFFFF || !IsValidSpell(spellId)) {
+        itemProblems.push_back(fmt::format("item [{}]'s action [{}] casts spell [{}], which does not exist; it is left out", itemId, action, spellId));
+        continue;
+      }
+      itemSpellRows[itemId].push_back(ItemSpell{action, spellId});
+    }
 
     const int maxChildrenOverride = RuleI(Housing, MaxHousesOverride);
     const int maxChildrenAdditive = RuleI(Housing, MaxHousesAdditive);
@@ -481,6 +501,12 @@ namespace housing {
   const AuraItem *Catalog::auraItem(uint32 itemId) const {
     auto found = auraItems.find(itemId);
     return found == auraItems.end() ? nullptr : &found->second;
+  }
+
+  const std::vector<ItemSpell> &Catalog::itemSpells(uint32 itemId) const {
+    static const std::vector<ItemSpell> none;
+    auto found = itemSpellRows.find(itemId);
+    return found == itemSpellRows.end() ? none : found->second;
   }
 
   std::set<uint32> Catalog::auraSpellIds() const {

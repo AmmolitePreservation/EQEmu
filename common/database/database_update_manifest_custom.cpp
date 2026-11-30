@@ -622,6 +622,22 @@ std::vector<ManifestEntry> manifest_entries_custom = {
 )",
 		.content_schema_update = false,
 	},
+	ManifestEntry{
+		.version = 13,
+		.description = "2026_11_29_real_estate_item_spells",
+		.check = "SHOW TABLES LIKE 'real_estate_item_spells'",
+		.condition = "empty",
+		.match = "",
+		.sql =
+			R"(CREATE TABLE IF NOT EXISTS `real_estate_item_spells` (
+  `item_id` INT(11) UNSIGNED NOT NULL,
+  `action_id` INT(10) UNSIGNED NOT NULL,
+  `spell_id` INT(11) UNSIGNED NOT NULL,
+  PRIMARY KEY (`item_id`, `action_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+)",
+		.content_schema_update = true,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,
