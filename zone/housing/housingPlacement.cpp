@@ -987,6 +987,37 @@ namespace housing {
 
     constexpr int carriedDepthLimit = 10;
 
+    // The carried stack of the item that has room for the count, top-level slots before bags, as the server stacks loot.
+    int16 carriedStackWithRoom(Client *client, const Candidate &candidate, uint32 quantity) {
+      if (!candidate.instance->IsStackable()) {
+        return INVALID_INDEX;
+      }
+      const EQ::InventoryProfile &inventory = client->GetInv();
+      auto hasRoom = [&](int16 slot) {
+        const EQ::ItemInstance *held = inventory.GetItem(slot);
+        return held && held->GetID() == candidate.item->ID && held->HasGUID() &&
+          static_cast<uint32>(held->GetCharges()) + quantity <= static_cast<uint32>(candidate.item->StackSize);
+      };
+      for (int16 slot = EQ::invslot::GENERAL_BEGIN; slot <= EQ::invslot::GENERAL_END; slot++) {
+        if (hasRoom(slot)) {
+          return slot;
+        }
+      }
+      for (int16 slot = EQ::invslot::GENERAL_BEGIN; slot <= EQ::invslot::GENERAL_END; slot++) {
+        const EQ::ItemInstance *bag = inventory.GetItem(slot);
+        if (!bag || !bag->IsClassBag()) {
+          continue;
+        }
+        for (uint8 index = 0; index < bag->GetItem()->BagSlots; index++) {
+          const int16 inside = EQ::InventoryProfile::CalcSlotId(slot, index);
+          if (hasRoom(inside)) {
+            return inside;
+          }
+        }
+      }
+      return INVALID_INDEX;
+    }
+
     // The pick-up rules on fresh rows: throws the refusal, or tells whether the item carries real estate that holds contents.
     bool checkPickUp(Client *client, const Session &state, const Candidate &candidate, int16 slot) {
       const PlacedItem &taken = *candidate.row;
@@ -1299,7 +1330,8 @@ namespace housing {
     bool wholeRow = true;
     try {
       Candidate candidate = rowCandidate(*state, request);
-      checkPickUp(client, *state, candidate, client->GetInv().FindFirstFreeSlotThatFitsItem(candidate.item));
+      const int16 firstStack = carriedStackWithRoom(client, candidate, movingQuantity(candidate, request, false));
+      checkPickUp(client, *state, candidate, firstStack != INVALID_INDEX ? firstStack : client->GetInv().FindFirstFreeSlotThatFitsItem(candidate.item));
       // A container gives its contents back to whoever has it open before its item is read for the taker, and they can fill the
       // slot the taker had free, so the slot is chosen after (AUD-13).
       closeContainersOf(candidate.row->id);
@@ -1307,9 +1339,11 @@ namespace housing {
       const Property holder = lockedProperty(database, candidate.row->property_id);
       candidate = rowCandidate(*state, request);
       taken = *candidate.row;
-      const int16 slot = client->GetInv().FindFirstFreeSlotThatFitsItem(candidate.item);
-      const bool carriesItems = checkPickUp(client, *state, candidate, slot);
       const uint32 quantity = movingQuantity(candidate, request, false);
+      // Live adds a stackable item to a carried stack with room, free slot or none; the stack keeps its GUID (PLC-27).
+      const int16 stackSlot = carriedStackWithRoom(client, candidate, quantity);
+      const int16 slot = stackSlot != INVALID_INDEX ? stackSlot : client->GetInv().FindFirstFreeSlotThatFitsItem(candidate.item);
+      const bool carriesItems = checkPickUp(client, *state, candidate, slot);
       wholeRow = movesWhole(candidate, quantity);
       EQ::ItemInstance &given = *candidate.instance;
       if (wholeRow) {
@@ -1340,7 +1374,19 @@ namespace housing {
         changedProperties[holder.id] = PropertyChangedPayload{holder.owner_character_id, holder.owner_character_id, holder.guild_id, holder.guild_id};
       }
       bumpRevision(database, holder.id);
-      giveAndCommit(client, transaction, slot, given);
+      if (stackSlot != INVALID_INDEX) {
+        EQ::ItemInstance *stack = client->GetInv().GetItem(stackSlot);
+        const int16 merged = static_cast<int16>(stack->GetCharges() + quantity);
+        if (!ItemLayer::SetCharges(database, stack->GetGUID(), merged) || (given.HasGUID() && !ItemLayer::Retire(database, given, ItemRetirement::Stacked))) {
+          throw std::runtime_error(fmt::format("record [{}] could not join the stack in [{}]'s slot [{}]", taken.id, client->GetCleanName(), stackSlot));
+        }
+        transaction.commit();
+        stack->SetCharges(merged);
+        client->SendItemPacket(stackSlot, stack, ItemPacketTrade);
+      }
+      else {
+        giveAndCommit(client, transaction, slot, given);
+      }
     }
     catch (const ItemRefusal &refusal) {
       refuse(client, refusal, "move to inventory");
