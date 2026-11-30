@@ -23,7 +23,8 @@ namespace housing {
   std::vector<PlacedItem> itemsOf(const std::set<uint32> &propertyIds);
   HeldInstances itemInstancesOf(const std::set<uint32> &propertyIds);
   std::unique_ptr<EQ::ItemInstance> itemInstance(const PlacedItem &row);
-  WireWriter itemList(uint32 propertyId, const std::vector<PlacedItem> &rows, const HeldInstances &instances, const std::map<uint32, CharacterIdentity> &owners);
+  WireWriter itemList(uint32 propertyId, uint32 holderOwnerId, const std::vector<PlacedItem> &rows, const HeldInstances &instances,
+    const std::map<uint32, CharacterIdentity> &owners);
   std::optional<PlacedItem> placedItem(uint32 propertyId, uint32 recordId);
 }
 

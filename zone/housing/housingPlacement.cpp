@@ -1035,9 +1035,9 @@ namespace housing {
     facts.mayRemoveKind = permitted(client, removal, holder, lookup, listOf);
     // An entry without a placer is the plot owner's, as the Items window counts it (RealEstateItemsWnd.md, filters).
     facts.placedByTaker = record.owner_character_id ? record.owner_character_id == client->CharacterID() : accessGroup(client, holder, lookup, listOf) == ownerGroup;
-    // Placement attunes every house and crate; only the item's own flag or a house that holds items makes one No Trade (ACC-11).
-    // A crate that holds items goes home with whoever holds Remove Crate (Live, ACC-12).
-    facts.noTrade = !item.NoDrop || (carriesItems && facts.kind != CarriedKind::crate);
+    // Placement attunes every house and crate; only the item's own flag makes one No Trade (ACC-11). A crate or a house that
+    // holds items goes home with whoever holds Remove Crate or Remove House (Live, ACC-12).
+    facts.noTrade = !item.NoDrop;
     facts.carriesItems = carriesItems;
     return facts;
   }

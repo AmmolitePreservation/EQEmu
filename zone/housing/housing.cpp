@@ -350,8 +350,12 @@ namespace housing {
         itemOwners.insert(item.owner_character_id);
       }
       const auto itemOwnerIdentities = characterIdentities(itemOwners);
+      std::map<uint32, uint32> holderOwners;
+      for (const auto &holder : propertiesById(holders)) {
+        holderOwners[holder.id] = holder.owner_character_id;
+      }
       for (uint32 id : holders) {
-        sendMessage(client, OP_RealEstateItemList, itemList(id, items, instances, itemOwnerIdentities));
+        sendMessage(client, OP_RealEstateItemList, itemList(id, holderOwners.at(id), items, instances, itemOwnerIdentities));
       }
     }
 

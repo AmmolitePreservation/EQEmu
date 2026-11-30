@@ -9,9 +9,11 @@
 
 namespace housing {
   namespace {
-    bool writeItemEntry(WireWriter &message, const PlacedItem &row, const EQ::ItemInstance &instance, const std::map<uint32, CharacterIdentity> &owners) {
+    // Live names a record's placer only where the placer is not the owner of the property that holds it (REC-25).
+    bool writeItemEntry(WireWriter &message, const PlacedItem &row, uint32 holderOwnerId, const EQ::ItemInstance &instance,
+      const std::map<uint32, CharacterIdentity> &owners) {
       const CharacterIdentity *owner = nullptr;
-      if (row.owner_character_id) {
+      if (row.owner_character_id && row.owner_character_id != holderOwnerId) {
         auto found = owners.find(row.owner_character_id);
         if (found == owners.end()) {
           LogError("Housing: property [{}] record [{}] was placed by character [{}], which does not exist; not sent", row.property_id, row.id, row.owner_character_id);
@@ -60,7 +62,8 @@ namespace housing {
     return std::unique_ptr<EQ::ItemInstance>(ItemLayer::LoadOne(database, database, row.guid));
   }
 
-  WireWriter itemList(uint32 propertyId, const std::vector<PlacedItem> &rows, const HeldInstances &instances, const std::map<uint32, CharacterIdentity> &owners) {
+  WireWriter itemList(uint32 propertyId, uint32 holderOwnerId, const std::vector<PlacedItem> &rows, const HeldInstances &instances,
+    const std::map<uint32, CharacterIdentity> &owners) {
     WireWriter entries;
     uint32 count = 0;
     for (const auto &row : rows) {
@@ -72,7 +75,7 @@ namespace housing {
         LogError("Housing: property [{}] record [{}] holds item [{}], which did not load; not sent", row.property_id, row.id, row.item_id);
         continue;
       }
-      if (writeItemEntry(entries, row, *instance->second, owners)) {
+      if (writeItemEntry(entries, row, holderOwnerId, *instance->second, owners)) {
         count++;
       }
     }
