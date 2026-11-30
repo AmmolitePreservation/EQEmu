@@ -442,6 +442,11 @@ bool Database::DeleteCharacter(const std::string& name)
 // bots' items. The account's shared bank stays with the account.
 void Database::RetireCharacterItems(uint32 character_id)
 {
+	// The real estate of a house or crate the character carries goes with its item, and what it holds with it (REC-21).
+	for (const uint32 property_id : housing::carriedPropertyIds(*this, character_id)) {
+		housing::dropPropertyTree(*this, property_id, ItemRetirement::CharacterDeleted);
+	}
+
 	ItemLayer::RetireWhere(
 		*this,
 		fmt::format("holder_type IN ('inventory', 'cursor', 'bank', 'trade', 'parcel', 'pet', 'suspended_pet') AND holder_id = {}", character_id),
