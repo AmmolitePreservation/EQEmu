@@ -236,6 +236,7 @@ namespace housing {
     bool crateCarriesProperty = false;
     std::vector<PlacedItem> leaving;
     std::set<uint32> under;
+    std::set<uint32> emptiedHouses;
     try {
       if (!state || !state->properties.count(plotId)) {
         throw SellRefusal("the plot is not one this zone sent", failed);
@@ -399,6 +400,29 @@ namespace housing {
           query(database, fmt::format("UPDATE real_estate_properties SET parent_id = {}, revision = revision + 1 WHERE id = {}", plotId, crate.id));
         }
         packPlotInto(database, plotId, crate.id);
+        // An empty house in the crate holds no real estate (Live, AUD-60, PLC-36).
+        for (const auto &house : propertiesChildOf({crate.id})) {
+          const DefinitionType houseType = typeOf(house);
+          if ((houseType != DefinitionType::playerHouse && houseType != DefinitionType::guildHall) || holdsContents(database, house.id)) {
+            continue;
+          }
+          for (const auto &row : RealEstateItemsRepository::GetWhere(database, fmt::format("property_id = {} AND carried_property_id = {}", crate.id, house.id))) {
+            auto houseItem = itemInstance(row);
+            if (!houseItem) {
+              throw std::runtime_error(fmt::format("house row [{}] holds item [{}], which did not load", row.id, row.item_id));
+            }
+            houseItem->SetRealEstateID(0);
+            houseItem->SetAttuned(false);
+            if (!ItemLayer::Update(database, *houseItem, ItemLocation::InRealEstate(crate.id))) {
+              throw std::runtime_error(fmt::format("house row [{}] could not give up its property [{}]", row.id, house.id));
+            }
+          }
+          for (const char *table : {"real_estate_access_groups", "real_estate_access_names", "real_estate_property_balances"}) {
+            query(database, fmt::format("DELETE FROM {} WHERE property_id = {}", table, house.id));
+          }
+          query(database, fmt::format("DELETE FROM real_estate_properties WHERE id = {}", house.id));
+          emptiedHouses.insert(house.id);
+        }
         crateCarriesProperty = holdsContents(database, crate.id);
         crateItem = itemInstance(*crateRow);
         if (!crateItem) {
@@ -508,7 +532,7 @@ namespace housing {
     }
     // A house packed into the crate is no longer in a yard: its interior sends its occupants to the plot's exit (INT-38).
     for (uint32 id : under) {
-      sendPropertyChanged(id, PropertyChangedPayload{plot.owner_character_id, plot.owner_character_id, 0, 0});
+      sendPropertyChanged(id, PropertyChangedPayload{plot.owner_character_id, emptiedHouses.count(id) ? 0 : plot.owner_character_id, 0, 0});
     }
     sendItemListChanged(plotId, withdrawn);
   }

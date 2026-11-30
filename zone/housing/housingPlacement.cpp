@@ -787,8 +787,9 @@ namespace housing {
               changedProperties[id] = PropertyChangedPayload{candidate.carried ? candidate.carried->owner_character_id : 0, ownerFor(destination, fresh.lookup()), 0, 0};
             }
           }
-          // Live's empty crate keeps no real estate in storage, and makes a new one when it is placed again (PLC-35).
-          if (candidate.kind == CarriedKind::crate && candidate.carried && !holdsContents(database, candidate.carried->id)) {
+          // Live's empty crate or house keeps no real estate in storage, and makes a new one when it is placed again (PLC-35,
+          // PLC-36).
+          if (candidate.carried && !holdsContents(database, candidate.carried->id)) {
             dropEmptyProperty(candidate.carried->id);
             candidate.instance->SetRealEstateID(0);
             candidate.instance->SetAttuned(false);
@@ -804,8 +805,8 @@ namespace housing {
         else {
           holdIn(client, candidate, destination.id, wholeSource, quantity);
           stored = rowFor(*candidate.instance, destination.id, candidate.row ? candidate.row->owner_character_id : client->CharacterID());
-          // An empty crate makes no real estate in storage (PLC-35).
-          if (!candidate.row && !(candidate.kind == CarriedKind::crate && !candidate.carried)) {
+          // An empty crate or house makes no real estate in storage (PLC-35, PLC-36).
+          if (!candidate.row && candidate.carried) {
             std::set<uint32> carriedChanged;
             attachCarried(candidate, stored, destination, fresh.lookup(), carriedChanged);
             for (uint32 id : carriedChanged) {
@@ -931,7 +932,9 @@ namespace housing {
           continue;
         }
         Candidate candidate = bulkCandidate(row);
-        if (isHouseKind(candidate.kind)) {
+        // A house that holds items stays where it is; an empty one moves like any item (Live, AUD-42).
+        const bool carriedIsEmpty = candidate.carried && !holdsContents(database, candidate.carried->id);
+        if (isHouseKind(candidate.kind) && candidate.carried && !carriedIsEmpty) {
           continue;
         }
         const uint32 quantity = candidate.instance->IsStackable() ? static_cast<uint32>(std::max<int16>(candidate.instance->GetCharges(), 1)) : 1;
@@ -964,7 +967,19 @@ namespace housing {
           stored.charges = static_cast<int16>(quantity - fits);
           stored.property_id = destinationId;
           stored.placed = 0;
-          if (sourceId != destinationId) {
+          if (carriedIsEmpty) {
+            // Off its place an empty crate or house holds no real estate (PLC-35, PLC-36).
+            dropEmptyProperty(candidate.carried->id);
+            candidate.instance->SetRealEstateID(0);
+            candidate.instance->SetAttuned(false);
+            if (!ItemLayer::Update(database, *candidate.instance, ItemLocation::InRealEstate(sourceId))) {
+              throw std::runtime_error(fmt::format("record [{}] could not give up its property [{}]", row.id, candidate.carried->id));
+            }
+            stored.attuned = 0;
+            stored.carried_property_id = 0;
+            result.changedProperties[candidate.carried->id] = PropertyChangedPayload{candidate.carried->owner_character_id, 0, 0, 0};
+          }
+          else if (sourceId != destinationId) {
             std::set<uint32> carriedChanged;
             attachCarried(candidate, stored, destination, view.lookup(), carriedChanged);
             for (uint32 id : carriedChanged) {
