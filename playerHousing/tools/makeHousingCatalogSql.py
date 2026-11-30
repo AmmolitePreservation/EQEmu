@@ -59,6 +59,10 @@ arrivalPoints = {
 # 132's facing was not read.
 measuredExits = {132: (-374.75, 2803.25, None, 0.0), 171: (1931.75, -2461.25, 2.94661, 2.25), 173: (2302.62, -2555.0, None, 2.25),
                  188: (-1444.37, 2256.5, 112.95, 511.25)}
+# Live's teleport pad, whose Plot Search flings a character to a plot's exit corner (AUD-44). The character comes down a
+# little past the corner along the line from the pad (up to a fortieth of the flight in content/sunriseHillsPadLandings.tsv,
+# never more than 3 units to its side), so a landing names the one corner that lies on that line behind it.
+teleportPad = (1930.3, -2767.7)
 
 
 def readItemDefinitions():
@@ -150,6 +154,31 @@ def itemDefinition(group):
   raise ValueError(f"definition {group['definition']}: unrecognized item {name}")
 
 
+def readPadLandings():
+  landings = {}
+  for line in open(os.path.join(content, 'sunriseHillsPadLandings.tsv'), encoding='utf-8'):
+    address, x, y, z = line.rstrip('\r\n').split('\t')
+    if address in landings:
+      raise ValueError(f'two pad landings for {address}')
+    landings[address] = (float(x), float(y))
+  return landings
+
+
+def cornerOnFlightLine(outline, landing, address):
+  flight = (landing[0] - teleportPad[0], landing[1] - teleportPad[1])
+  length = math.hypot(*flight)
+  onLine = []
+  for corner in outline:
+    offset = (corner[0] - landing[0], corner[1] - landing[1])
+    across = abs(offset[0] * flight[1] - offset[1] * flight[0]) / length
+    along = (offset[0] * flight[0] + offset[1] * flight[1]) / length
+    if across < 5 and -(0.05 * length + 20) < along < 5:
+      onLine.append(corner)
+  if len(onLine) != 1:
+    raise ValueError(f"{address}: its pad landing {landing} picks {len(onLine)} corners of its outline, not one")
+  return onLine[0]
+
+
 def footprint(region):
   angle = region['heading'] * 2 * math.pi / 512
   along, across = (math.sin(angle), math.cos(angle)), (math.cos(angle), -math.sin(angle))
@@ -195,6 +224,10 @@ def main():
   children = [int(child) for child in neighborhood['childDefinitions'].split(',')]
   if neighborhood['type'] != str(typeNeighborhood) or sorted(children) != sorted(livePlots):
     raise ValueError(f'Live definition {neighborhoodDefinitionId} is not the neighborhood of its plots')
+  padLandings = readPadLandings()
+  unknownLandings = set(padLandings) - {plot['address'] for plot in matches.values()}
+  if unknownLandings:
+    raise ValueError(f'pad landings for addresses that are not plots of the neighborhood: {sorted(unknownLandings)}')
   unknownExits = set(measuredExits) - set(children)
   if unknownExits:
     raise ValueError(f'measured exits for definitions that are not plots of the neighborhood: {sorted(unknownExits)}')
@@ -220,6 +253,8 @@ def main():
       if min(math.dist(corner, (exitX, exitY)) for corner in outline) > 3:
         raise ValueError(f"Live plot {liveId}: its measured exit is not at a corner of its outline")
       exit = exitIn((exitX, exitY, plot['center'][2] if exitZ is None else exitZ, exitHeading))
+    elif plot['address'] in padLandings:
+      exit = exitIn((*cornerOnFlightLine(outline, padLandings[plot['address']], plot['address']), plot['center'][2], 0.0))
     else:
       exit = exitIn((*outline[0], plot['center'][2], 0.0))
     definitions.append(liveFields(live, id=liveId, name=plot['address'], segment='', type=typeGuildPlot if guild else typePlot, zone=0, exit=exit))
