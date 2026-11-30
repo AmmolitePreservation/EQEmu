@@ -54,8 +54,11 @@ arrivalPoints = {
   717: (0.0, -12.0, 5.0, 0.0), 718: (0.0, -12.0, 5.0, 0.0), 719: (0.0, -12.0, 5.0, 0.0),
   345: (-1.0, -1.0, 3.4, 0.0), 737: (71.0, -1.0, 1.56, 386.0), 738: (255.0, 2.0, -10.0, 386.0), 751: (255.0, 2.0, -10.0, 386.0),
 }
-# Where Live's front doors put a player (x, y, z, heading), by plot definition (INT-11); each is a corner of the plot's outline.
-measuredExits = {171: (1931.75, -2461.25, 2.94661, 2.25), 188: (-1444.37, 2256.5, 112.95, 511.25)}
+# Where Live's front doors put a player (x, y, z, heading), by plot definition (INT-11, AUD-44). Each lies within three units
+# of a corner of the plot's outline, and the corner differs from plot to plot. A z of None takes the plot's height (CAT-10);
+# 132's facing was not read.
+measuredExits = {132: (-374.75, 2803.25, None, 0.0), 171: (1931.75, -2461.25, 2.94661, 2.25), 173: (2302.62, -2555.0, None, 2.25),
+                 188: (-1444.37, 2256.5, 112.95, 511.25)}
 
 
 def readItemDefinitions():
@@ -213,9 +216,10 @@ def main():
                         sizeZ=2 * (guildPlotRegionHalfHeight if guild else plotRegionHalfHeight), heading=plot['heading']))
     outline = footprint(regions[-1])
     if liveId in measuredExits:
-      if min(math.dist(corner, measuredExits[liveId][:2]) for corner in outline) > 2:
+      exitX, exitY, exitZ, exitHeading = measuredExits[liveId]
+      if min(math.dist(corner, (exitX, exitY)) for corner in outline) > 3:
         raise ValueError(f"Live plot {liveId}: its measured exit is not at a corner of its outline")
-      exit = exitIn(measuredExits[liveId])
+      exit = exitIn((exitX, exitY, plot['center'][2] if exitZ is None else exitZ, exitHeading))
     else:
       exit = exitIn((*outline[0], plot['center'][2], 0.0))
     definitions.append(liveFields(live, id=liveId, name=plot['address'], segment='', type=typeGuildPlot if guild else typePlot, zone=0, exit=exit))
