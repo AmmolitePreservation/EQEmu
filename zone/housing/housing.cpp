@@ -22,6 +22,7 @@
 #include "../../common/housingChildOrder.h"
 #include "../../common/housingCopies.h"
 #include "../../common/housingLedger.h"
+#include "../../common/item_layer.h"
 #include "../../common/housingRelatedProperties.h"
 #include "../../common/repositories/real_estate_items_repository.h"
 #include "../../common/rulesys.h"
@@ -668,6 +669,26 @@ namespace housing {
         visit(client, *state);
       }
     }
+  }
+
+  // A carried house or crate that leaves play takes its real estate, and what that holds, with it. Live's destroy warns 'It
+  // contains a real estate, and all items inside that real estate will also be destroyed!' and then leaves them where no player
+  // reaches them (REC-23); the client keeps the dead record until its next zone-in there too.
+  void retireWithCarriedProperty(Client *client, const EQ::ItemInstance &item, ItemRetirement reason) {
+    const uint32 propertyId = item.GetRealEstateID();
+    try {
+      Transaction transaction(database);
+      if (!ItemLayer::Retire(database, item, reason)) {
+        throw std::runtime_error(fmt::format("item [{}] could not be retired", item.GetID()));
+      }
+      dropPropertyTree(database, propertyId, reason);
+      transaction.commit();
+    }
+    catch (const std::exception &error) {
+      LogError("Housing: [{}]'s item [{}] left play, and its property [{}] could not go with it: {}", client->GetCleanName(), item.GetID(), propertyId, error.what());
+      return;
+    }
+    LogHousing("[{}]'s item [{}] left play with its property [{}] and what that held", client->GetCleanName(), item.GetID(), propertyId);
   }
 
   // An item that carries a property reached the character from outside housing (a parcel): the client learns it holds the property.

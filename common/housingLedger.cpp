@@ -474,6 +474,25 @@ namespace housing {
     return found;
   }
 
+  void dropPropertyTree(Database &database, uint32 propertyId, ItemRetirement reason) {
+    std::set<uint32> ids = descendants(database, propertyId);
+    ids.insert(propertyId);
+    const std::string list = idList(ids);
+    query(database, fmt::format(
+      "DELETE r FROM real_estate_items r "
+      "JOIN item_instances i ON i.guid_first = r.guid_first AND i.guid_second = r.guid_second AND i.guid_third = r.guid_third "
+      "WHERE i.holder_type = 'real_estate' AND i.holder_id IN ({})",
+      list
+    ));
+    if (ItemLayer::RetireWhere(database, fmt::format("holder_type = 'real_estate' AND holder_id IN ({})", list), reason) < 0) {
+      throw std::runtime_error(fmt::format("the items of properties [{}] could not be retired", list));
+    }
+    for (const char *table : {"real_estate_property_balances", "real_estate_access_groups", "real_estate_access_names"}) {
+      query(database, fmt::format("DELETE FROM {} WHERE property_id IN ({})", table, list));
+    }
+    query(database, fmt::format("DELETE FROM real_estate_properties WHERE id IN ({})", list));
+  }
+
   // Everything on the plot goes into the crate: its items stored there, its houses and other crates under it with their contents.
   namespace {
     constexpr int packDepthLimit = 10;

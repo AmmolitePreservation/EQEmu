@@ -2,6 +2,7 @@
 #define EQEMU_COMMON_HOUSING_LEDGER_H
 
 #include "housingUpkeepMath.h"
+#include "item_location.h"
 #include "mysql_request_result.h"
 #include "repositories/real_estate_items_repository.h"
 #include "repositories/real_estate_properties_repository.h"
@@ -96,6 +97,9 @@ namespace housing {
   uint32 guildPlotCount(Database &database, Database &content, uint32 guildId);
   // The properties under a root, its children and theirs, read before a change moves or deletes them.
   std::set<uint32> descendants(Database &database, uint32 rootId);
+  // Removes a property and all under it, retiring the items they hold for the reason given: what becomes of a carried house or
+  // crate whose own item leaves play (REC-21).
+  void dropPropertyTree(Database &database, uint32 propertyId, ItemRetirement reason);
   // Returns the plot's rows that stood placed, which leave the world.
   std::vector<ItemRow> packPlotInto(Database &database, uint32 plotId, uint32 crateId);
   void releasePlot(Database &database, uint32 plotId);

@@ -28,6 +28,7 @@
 #include "../common/evolving_items.h"
 #include "../common/repositories/item_instances_repository.h"
 #include "queryserv.h"
+#include "housing/housing.h"
 
 extern WorldServer worldserver;
 extern QueryServ  *QServ;
@@ -971,7 +972,12 @@ void Client::DeleteItemInInventory(int16 slot_id, int16 quantity, bool client_up
 
 	// The deleted instance stays allocated until the profile cleans its dirty list, so its GUIDs are still readable here.
 	if (is_deleted) {
-		ItemLayer::Retire(database, *inst, reason);
+		if (inst->GetRealEstateID()) {
+			housing::retireWithCarriedProperty(this, *inst, reason);
+		}
+		else {
+			ItemLayer::Retire(database, *inst, reason);
+		}
 		if (slot_id == EQ::invslot::slotCursor) {
 			database.SaveCursor(this);
 		}

@@ -1,6 +1,7 @@
 #ifndef EQEMU_ZONE_HOUSING_HOUSING_H
 #define EQEMU_ZONE_HOUSING_HOUSING_H
 
+#include "../../common/item_location.h"
 #include "../../common/types.h"
 
 #include <string>
@@ -8,6 +9,9 @@
 
 class Client;
 class Doors;
+namespace EQ {
+  class ItemInstance;
+}
 class EQApplicationPacket;
 class Mob;
 class NPC;
@@ -42,6 +46,7 @@ namespace housing {
   bool refuseGuildBank(Client *client);
   bool endGuildHousing(Client *actor, uint32 guildId);
   void onCarriedPropertyReceived(Client *client, uint32 propertyId);
+  void retireWithCarriedProperty(Client *client, const EQ::ItemInstance &item, ItemRetirement reason);
   bool questOpenPurchase(Client *client, uint32 propertyId);
   bool questEnter(Client *client, uint32 propertyId);
   uint32 questGuildHallProperty(Client *client);
