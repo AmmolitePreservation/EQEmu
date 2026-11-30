@@ -36,6 +36,7 @@ namespace housing {
     notPlaceable = 36,
     npcLimit = 38,
     crateHoldsNonEmptyHouse = 39,
+    stackSplitFull = 46,
     needsHouseOfThule = 47,
     swapItemsFull = 48,
     swapVaultFull = 49,
@@ -102,6 +103,8 @@ namespace housing {
     uint32 npcCount = 0;
     int32 npcCap = -1;
     bool mergesIntoStack = false;
+    // One item placed off a stored stack of the same property: the stack keeps its entry and the item adds one.
+    bool splitsStack = false;
     bool containerHoldsItems = false;
     bool itemUpkeepExpired = false;
     bool mayAdd = false;
@@ -265,6 +268,10 @@ namespace housing {
     }
     if (isHouseKind(facts.carried) && facts.fromPlaced && facts.intoStorage && !facts.mayRemoveHouse) {
       return ItemResult::noRemoveHouse;
+    }
+    // 0x5b6eb0: the item split off a stored stack needs an entry of its own (PLC-26).
+    if (facts.splitsStack && facts.realEstateCount >= facts.maxItems) {
+      return ItemResult::stackSplitFull;
     }
     return ItemResult::success;
   }

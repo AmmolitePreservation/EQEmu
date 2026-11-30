@@ -328,10 +328,22 @@ namespace housing {
       return nullptr;
     }
 
-    uint32 movingQuantity(const Candidate &candidate, const ItemRequest &request) {
+    bool movesWhole(const Candidate &candidate, uint32 quantity) {
+      return !candidate.instance->IsStackable() || quantity >= static_cast<uint32>(std::max<int16>(candidate.instance->GetCharges(), 1));
+    }
+
+    // Live places exactly one item from a stack, carried or stored, and asks no quantity (REC-20, PLC-26); a placed record
+    // moves whole.
+    uint32 movingQuantity(const Candidate &candidate, const ItemRequest &request, bool placing) {
       const int16 charges = candidate.instance->GetCharges();
-      if (!candidate.instance->IsStackable() || request.quantity == 0) {
-        return candidate.instance->IsStackable() ? static_cast<uint32>(std::max<int16>(charges, 1)) : 1;
+      if (!candidate.instance->IsStackable()) {
+        return 1;
+      }
+      if (placing) {
+        return candidate.row && candidate.row->placed ? static_cast<uint32>(std::max<int16>(charges, 1)) : 1;
+      }
+      if (request.quantity == 0) {
+        return static_cast<uint32>(std::max<int16>(charges, 1));
       }
       if (request.quantity > static_cast<uint32>(charges)) {
         throw ItemRefusal(ItemResult::failed, fmt::format("a stack of [{}] cannot give [{}]", charges, request.quantity));
@@ -391,8 +403,11 @@ namespace housing {
         facts.plotHoldsOtherCrate = plotCrate && plotCrate->property.id != carriedId;
         facts.carriedHouseHoldsCrate = carriedId && isHouseKind(candidate.kind) && firstCrateOf(carriedId).has_value();
       }
+      // A stored stack that gives one item to a placement keeps its entry, so it still counts (PLC-26).
+      const bool keepsRow = !intoStorage && candidate.row && !candidate.row->placed && !movesWhole(candidate, quantity);
+      facts.splitsStack = keepsRow && candidate.row->property_id == destination.id;
       for (const auto &row : view.rowsOf(destination.id)) {
-        if (candidate.row && row.id == candidate.row->id) {
+        if (candidate.row && row.id == candidate.row->id && !keepsRow) {
           continue;
         }
         const EQ::ItemHousingTail *tail = EQ::placeableTail(row.item_id);
@@ -541,10 +556,6 @@ namespace housing {
       return row;
     }
 
-    bool movesWhole(const Candidate &candidate, uint32 quantity) {
-      return !candidate.instance->IsStackable() || quantity >= static_cast<uint32>(std::max<int16>(candidate.instance->GetCharges(), 1));
-    }
-
     // Moves the candidate's item into the property's holder, or issues a new item there for part of its stack and lowers
     // the stack by that part. Either way the candidate's instance is the item the property holds afterwards.
     void holdIn(Client *client, Candidate &candidate, uint32 propertyId, bool whole, uint32 quantity) {
@@ -632,6 +643,9 @@ namespace housing {
         focus.insert(candidate.carried->id);
       }
       const bool wholeSource = movesWhole(candidate, quantity);
+      // One item placed off a stored stack is a new item and a new record; the stack keeps its own (REC-20).
+      const bool splitsStoredStack = candidate.row && !wholeSource;
+      const uint32 placerId = splitsStoredStack ? candidate.row->owner_character_id : client->CharacterID();
       PlacedItem placed;
       {
         Transaction transaction(database);
@@ -647,10 +661,10 @@ namespace housing {
         if (result != ItemResult::success) {
           throw ItemRefusal(result, fmt::format("the item may not be placed in property [{}]", destinationId));
         }
-        if (!candidate.row) {
+        if (!candidate.row || splitsStoredStack) {
           holdIn(client, candidate, destinationId, wholeSource, quantity);
         }
-        placed = candidate.row ? *candidate.row : rowFor(*candidate.instance, destinationId, client->CharacterID());
+        placed = candidate.row && !splitsStoredStack ? *candidate.row : rowFor(*candidate.instance, destinationId, placerId);
         placed.property_id = destinationId;
         placed.placed = 1;
         placed.heading = transform.heading;
@@ -674,13 +688,15 @@ namespace housing {
             applied.changedProperties[destinationId] = PropertyChangedPayload{destination.owner_character_id, destination.owner_character_id, destination.guild_id, destination.guild_id};
           }
         }
-        if (candidate.row) {
+        if (candidate.row && !splitsStoredStack) {
           updateRow(placed);
-          bumpRevision(database, candidate.row->property_id);
-          applied.itemLists.insert(candidate.row->property_id);
         }
         else {
           placed.id = RealEstateItemsRepository::InsertOne(database, placed);
+        }
+        if (candidate.row) {
+          bumpRevision(database, candidate.row->property_id);
+          applied.itemLists.insert(candidate.row->property_id);
         }
         bumpRevision(database, destinationId);
         applied.itemLists.insert(destinationId);
@@ -1158,7 +1174,7 @@ namespace housing {
         focus.insert(candidate.carried->id);
       }
       const View view = viewOf(*state, focus);
-      const uint32 quantity = movingQuantity(candidate, request);
+      const uint32 quantity = movingQuantity(candidate, request, true);
       const uint32 standing = propertyAt(*state, client->GetX(), client->GetY(), client->GetZ());
       const ItemResult standingResult = judge(client, view, candidate, view.at(standing), false, quantity);
       if (standingResult != ItemResult::success) {
@@ -1250,7 +1266,7 @@ namespace housing {
       Candidate candidate = candidateFor(client, *state, source);
       // The server has no model data: it judges the property holding the item's position, not the client's 8-corner box.
       const uint32 destinationId = propertyAt(*state, transform.x, transform.y, transform.z);
-      placed = commitPlacement(client, *state, candidate, destinationId, transform, placement.tilts, movingQuantity(candidate, source), applied);
+      placed = commitPlacement(client, *state, candidate, destinationId, transform, placement.tilts, movingQuantity(candidate, source, true), applied);
     }
     catch (const ItemRefusal &refusal) {
       refuse(client, refusal, "placement commit");
@@ -1293,7 +1309,7 @@ namespace housing {
       taken = *candidate.row;
       const int16 slot = client->GetInv().FindFirstFreeSlotThatFitsItem(candidate.item);
       const bool carriesItems = checkPickUp(client, *state, candidate, slot);
-      const uint32 quantity = movingQuantity(candidate, request);
+      const uint32 quantity = movingQuantity(candidate, request, false);
       wholeRow = movesWhole(candidate, quantity);
       EQ::ItemInstance &given = *candidate.instance;
       if (wholeRow) {
@@ -1427,7 +1443,7 @@ namespace housing {
         throw ItemRefusal(destinationCode == static_cast<uint32>(StorageDestination::crate) ? ItemResult::crateRequired : ItemResult::failed,
           fmt::format("property [{}] has no storage [{}]", base, destinationCode));
       }
-      stored = storeInto(client, *state, candidate, focus, *destinationId, movingQuantity(candidate, request), applied);
+      stored = storeInto(client, *state, candidate, focus, *destinationId, movingQuantity(candidate, request, false), applied);
     }
     catch (const ItemRefusal &refusal) {
       refuse(client, refusal, "move to storage");
@@ -1736,7 +1752,7 @@ namespace housing {
           if (!interior && propertyAt(*state, record.transform.x, record.transform.y, record.transform.z) != record.destinationId) {
             throw ItemRefusal(ItemResult::notAllowedHere, fmt::format("the position does not lie in destination [{}]", record.destinationId));
           }
-          commitPlacement(client, *state, candidate, record.destinationId, record.transform, mountTilts(*candidate.instance), movingQuantity(candidate, record.request), applied);
+          commitPlacement(client, *state, candidate, record.destinationId, record.transform, mountTilts(*candidate.instance), movingQuantity(candidate, record.request, true), applied);
         }
         else {
           auto row = placedItem(record.request.propertyId, record.request.recordId);
@@ -1749,7 +1765,7 @@ namespace housing {
           if (candidate.carried) {
             focus.insert(candidate.carried->id);
           }
-          storeInto(client, *state, candidate, focus, record.destinationId, movingQuantity(candidate, record.request), applied);
+          storeInto(client, *state, candidate, focus, record.destinationId, movingQuantity(candidate, record.request, false), applied);
         }
       }
       catch (const ItemRefusal &refusal) {

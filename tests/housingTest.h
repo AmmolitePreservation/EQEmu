@@ -73,6 +73,7 @@ public:
     TEST_ADD(HousingTest::aStoredHouseCountsOnlyTheYardsPlacedHouses);
     TEST_ADD(HousingTest::aHouseMoveAsksOnlyTheHouseRightItChanges);
     TEST_ADD(HousingTest::storingSkipsThePlacingRules);
+    TEST_ADD(HousingTest::anItemOffAStoredStackNeedsRoomForItsEntry);
     TEST_ADD(HousingTest::aMoveBetweenPlotsTakesTheRemoveRuleThenTheInventorySet);
     TEST_ADD(HousingTest::storedAndMovedItemsNeedMoveItem);
     TEST_ADD(HousingTest::pickUpRulesFollowTheClientsTexts);
@@ -763,6 +764,19 @@ private:
     TEST_ASSERT_EQUALS(code(stored), 0u);
     stored.intoStorage = false;
     TEST_ASSERT_EQUALS(code(stored), 17u);
+  }
+
+  void anItemOffAStoredStackNeedsRoomForItsEntry() {
+    auto split = yardPlacement();
+    split.source = housing::PlacementSource::sameProperty;
+    split.splitsStack = true;
+    split.maxItems = 3;
+    split.realEstateCount = 2;
+    TEST_ASSERT_EQUALS(code(split), 0u);
+    split.realEstateCount = 3;
+    TEST_ASSERT_EQUALS(code(split), 46u);
+    split.splitsStack = false;
+    TEST_ASSERT_EQUALS(code(split), 0u);
   }
 
   void pickUpRulesFollowTheClientsTexts() {
