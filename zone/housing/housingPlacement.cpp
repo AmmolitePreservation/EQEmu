@@ -313,7 +313,9 @@ namespace housing {
       return candidate.row ? candidate.row->owner_character_id : client->CharacterID();
     }
 
-    const PlacedItem *mergeTarget(const View &view, const Candidate &candidate, uint32 destinationId, uint32 ownerId, uint32 quantity) {
+    // A stored stack of the item and placer that still has room. Live tops it up and stores what is left over as a record of
+    // its own, with nothing said (PLC-28, PLC-18); the client asks only that the stack holds fewer than its maximum (0x5b54b0).
+    const PlacedItem *mergeTarget(const View &view, const Candidate &candidate, uint32 destinationId, uint32 ownerId) {
       if (!candidate.instance->IsStackable()) {
         return nullptr;
       }
@@ -321,11 +323,15 @@ namespace housing {
         if (row.placed || row.item_id != candidate.item->ID || row.owner_character_id != ownerId || (candidate.row && row.id == candidate.row->id)) {
           continue;
         }
-        if (static_cast<uint32>(row.charges) + quantity <= static_cast<uint32>(candidate.item->StackSize)) {
+        if (row.charges < candidate.item->StackSize) {
           return &row;
         }
       }
       return nullptr;
+    }
+
+    uint32 roomIn(const PlacedItem &stack, const Candidate &candidate, uint32 quantity) {
+      return std::min<uint32>(quantity, static_cast<uint32>(candidate.item->StackSize - stack.charges));
     }
 
     bool movesWhole(const Candidate &candidate, uint32 quantity) {
@@ -428,7 +434,7 @@ namespace housing {
       facts.maxNonRealEstateItems = definition->row.max_non_real_estate_items;
       facts.npcItem = isNpcItemId(candidate.item->ID);
       facts.npcCap = definition->maxNpcItems;
-      facts.mergesIntoStack = intoStorage && mergeTarget(view, candidate, destination.id, mergeOwnerFor(client, candidate), quantity);
+      facts.mergesIntoStack = intoStorage && mergeTarget(view, candidate, destination.id, mergeOwnerFor(client, candidate));
       facts.containerHoldsItems = candidate.containerHoldsItems;
       const bool destinationCarriesUpkeep = destinationType == DefinitionType::playerHouse || destinationType == DefinitionType::guildHall || destinationType == DefinitionType::movingCrate;
       // A record's own stamp refuses nothing: Live places an item its expiry stored once the plot is paid (UPK-24).
@@ -724,7 +730,9 @@ namespace housing {
     }
 
     PlacedItem storeInto(Client *client, const Session &state, Candidate &candidate, std::set<uint32> focus, uint32 destinationId, uint32 quantity, Applied &applied) {
-      const bool wholeSource = movesWhole(candidate, quantity);
+      const uint32 asked = quantity;
+      const bool wholeAsked = movesWhole(candidate, asked);
+      bool wholeSource = wholeAsked;
       PlacedItem stored;
       {
         Transaction transaction(database);
@@ -742,18 +750,29 @@ namespace housing {
           throw ItemRefusal(result, fmt::format("the item may not be stored in property [{}]", destination.id));
         }
         std::map<uint32, PropertyChangedPayload> changedProperties;
-        const PlacedItem *merge = mergeTarget(fresh, candidate, destination.id, mergeOwnerFor(client, candidate), quantity);
-        if (merge) {
+        const PlacedItem *merge = mergeTarget(fresh, candidate, destination.id, mergeOwnerFor(client, candidate));
+        const uint32 fits = merge ? roomIn(*merge, candidate, quantity) : 0;
+        if (fits) {
           stored = *merge;
-          stored.charges = static_cast<int16>(stored.charges + quantity);
+          stored.charges = static_cast<int16>(stored.charges + fits);
           const ItemGUID source = candidate.instance->GetGUID();
-          const bool absorbed = ItemLayer::SetCharges(database, stored.guid, stored.charges) && (wholeSource
+          const int16 left = static_cast<int16>(candidate.instance->GetCharges() - fits);
+          const bool absorbed = ItemLayer::SetCharges(database, stored.guid, stored.charges) && (wholeSource && fits == quantity
             ? ItemLayer::RetireRow(database, source, ItemRetirement::Stacked)
-            : ItemLayer::SetCharges(database, source, static_cast<int16>(candidate.instance->GetCharges() - quantity)));
+            : ItemLayer::SetCharges(database, source, left));
           if (!absorbed) {
-            throw std::runtime_error(fmt::format("[{}] of item [{}] could not stack onto record [{}]", quantity, candidate.item->ID, stored.id));
+            throw std::runtime_error(fmt::format("[{}] of item [{}] could not stack onto record [{}]", fits, candidate.item->ID, stored.id));
           }
-          if (candidate.row && wholeSource) {
+          // What the stack had no room for goes on as the source's own move, below.
+          quantity -= fits;
+          candidate.instance->SetCharges(left);
+          if (candidate.row) {
+            candidate.row->charges = left;
+          }
+          wholeSource = movesWhole(candidate, quantity);
+        }
+        if (fits && quantity == 0) {
+          if (candidate.row && wholeAsked) {
             queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", candidate.row->id));
           }
         }
@@ -796,7 +815,7 @@ namespace housing {
           stored.id = RealEstateItemsRepository::InsertOne(database, stored);
         }
         if (candidate.row) {
-          if (wholeSource && candidate.row->placed) {
+          if (wholeAsked && candidate.row->placed) {
             applied.withdrawn.push_back(*candidate.row);
             if (candidate.carried && isHouseKind(candidate.kind)) {
               const Property &house = *candidate.carried;
@@ -817,7 +836,7 @@ namespace housing {
         transaction.commit();
       }
       if (!candidate.row) {
-        takeFromInventory(client, candidate.inventorySlot, wholeSource, quantity);
+        takeFromInventory(client, candidate.inventorySlot, wholeAsked, asked);
       }
       applied.count++;
       return stored;
@@ -921,22 +940,28 @@ namespace housing {
         }
         auto &sourceRows = view.rows[sourceId];
         sourceRows.erase(std::remove_if(sourceRows.begin(), sourceRows.end(), [&](const PlacedItem &entry) { return entry.id == row.id; }), sourceRows.end());
-        const PlacedItem *merge = mergeTarget(view, candidate, destinationId, row.owner_character_id, quantity);
-        if (merge) {
+        const PlacedItem *merge = mergeTarget(view, candidate, destinationId, row.owner_character_id);
+        const uint32 fits = merge ? roomIn(*merge, candidate, quantity) : 0;
+        if (fits) {
           const PlacedItem target = *merge;
-          const int16 merged = static_cast<int16>(target.charges + quantity);
-          if (!ItemLayer::SetCharges(database, target.guid, merged) || !ItemLayer::RetireRow(database, row.guid, ItemRetirement::Stacked)) {
+          const int16 merged = static_cast<int16>(target.charges + fits);
+          const int16 left = static_cast<int16>(quantity - fits);
+          if (!ItemLayer::SetCharges(database, target.guid, merged) ||
+            !(left ? ItemLayer::SetCharges(database, row.guid, left) : ItemLayer::RetireRow(database, row.guid, ItemRetirement::Stacked))) {
             throw std::runtime_error(fmt::format("record [{}] could not stack onto record [{}]", row.id, target.id));
           }
-          queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", row.id));
+          if (!left) {
+            queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", row.id));
+          }
           for (auto &entry : view.rows[destinationId]) {
             if (entry.id == target.id) {
               entry.charges = merged;
             }
           }
         }
-        else {
+        if (fits < quantity) {
           PlacedItem stored = row;
+          stored.charges = static_cast<int16>(quantity - fits);
           stored.property_id = destinationId;
           stored.placed = 0;
           if (sourceId != destinationId) {
