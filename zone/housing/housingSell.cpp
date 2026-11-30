@@ -28,6 +28,7 @@
 #include <ctime>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 
 extern WorldServer worldserver;
@@ -306,7 +307,31 @@ namespace housing {
           }
         }
       }
-      const size_t movedRows = rows.size() - (crateRow ? 1 : 0);
+      // Live's sale takes the plot's placed crate from inside a house on the plot too, and packs that house with the rest (AUD-60).
+      std::optional<PlacedItem> crateRowInHouse;
+      uint32 crateHouseId = 0;
+      if (!crateRow) {
+        for (const auto &house : propertiesChildOf({plotId})) {
+          const DefinitionType houseType = typeOf(house);
+          if (houseType != DefinitionType::playerHouse && houseType != DefinitionType::guildHall) {
+            continue;
+          }
+          for (const auto &row : RealEstateItemsRepository::GetWhere(database, fmt::format("property_id = {} AND placed = 1 AND carried_property_id <> 0 ORDER BY id", house.id))) {
+            const auto carried = propertiesById({row.carried_property_id});
+            if (carried.size() == 1 && typeOf(carried.front()) == DefinitionType::movingCrate) {
+              crate = carried.front();
+              crateRowInHouse = row;
+              crateHouseId = house.id;
+              break;
+            }
+          }
+          if (crateRowInHouse) {
+            crateRow = &*crateRowInHouse;
+            break;
+          }
+        }
+      }
+      const size_t movedRows = rows.size() - (crateRow && !crateHouseId ? 1 : 0);
       // The seller may carry one non-empty crate, so only a sale that hands over another is refused, as the client's gate (0x57ef90 with the plot) lets an empty plot go.
       if (movedRows > 0 || (crateRow && holdsContents(database, crate.id))) {
         for (uint32 carried : carriedCrateIds(client->CharacterID())) {
@@ -326,7 +351,14 @@ namespace housing {
         uint32 fullHouses = 0;
         for (const auto &child : propertiesChildOf({plotId, crate.id})) {
           const DefinitionType childType = typeOf(child);
-          if ((childType == DefinitionType::playerHouse || childType == DefinitionType::guildHall) && holdsContents(database, child.id)) {
+          if (childType != DefinitionType::playerHouse && childType != DefinitionType::guildHall) {
+            continue;
+          }
+          // The house the crate leaves holds items only for what else stands in it.
+          const bool holdsOthers = child.id == crateHouseId
+            ? !RealEstateItemsRepository::GetWhere(database, fmt::format("property_id = {} AND id <> {}", child.id, crateRow->id)).empty()
+            : holdsContents(database, child.id);
+          if (holdsOthers) {
             fullHouses++;
           }
         }
@@ -363,6 +395,9 @@ namespace housing {
         crateId = crate.id;
         under = descendants(database, plotId);
         under.erase(crate.id);
+        if (crateHouseId) {
+          query(database, fmt::format("UPDATE real_estate_properties SET parent_id = {}, revision = revision + 1 WHERE id = {}", plotId, crate.id));
+        }
         packPlotInto(database, plotId, crate.id);
         crateCarriesProperty = holdsContents(database, crate.id);
         crateItem = itemInstance(*crateRow);
