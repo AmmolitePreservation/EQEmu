@@ -61,7 +61,9 @@ measuredExits = {132: (-374.75, 2803.25, None, 0.0), 171: (1931.75, -2461.25, 2.
                  188: (-1444.37, 2256.5, 112.95, 511.25)}
 # Live's teleport pad, whose Plot Search flings a character to a plot's exit corner (AUD-44). The character comes down a
 # little past the corner along the line from the pad (up to a fortieth of the flight in content/sunriseHillsPadLandings.tsv,
-# never more than 3 units to its side), so a landing names the one corner that lies on that line behind it.
+# never more than 3 units to its side), so a landing names the one corner that lies on that line behind it. Where the
+# ground past the corner falls away the character slides off the line after landing; for those plots
+# content/sunriseHillsPadFlights.tsv holds two positions read in the air, which lie on the line through the corner.
 teleportPad = (1930.3, -2767.7)
 
 
@@ -164,6 +166,16 @@ def readPadLandings():
   return landings
 
 
+def readPadFlights():
+  flights = {}
+  for line in open(os.path.join(content, 'sunriseHillsPadFlights.tsv'), encoding='utf-8'):
+    address, firstX, firstY, lastX, lastY = line.rstrip('\r\n').split('\t')
+    if address in flights:
+      raise ValueError(f'two pad flights for {address}')
+    flights[address] = ((float(firstX), float(firstY)), (float(lastX), float(lastY)))
+  return flights
+
+
 def cornerOnFlightLine(outline, landing, address):
   flight = (landing[0] - teleportPad[0], landing[1] - teleportPad[1])
   length = math.hypot(*flight)
@@ -176,6 +188,17 @@ def cornerOnFlightLine(outline, landing, address):
       onLine.append(corner)
   if len(onLine) != 1:
     raise ValueError(f"{address}: its pad landing {landing} picks {len(onLine)} corners of its outline, not one")
+  return onLine[0]
+
+
+def cornerOnSampledFlight(outline, flight, address):
+  first, last = flight
+  direction = (last[0] - first[0], last[1] - first[1])
+  length = math.hypot(*direction)
+  onLine = [corner for corner in outline
+            if abs((corner[0] - first[0]) * direction[1] - (corner[1] - first[1]) * direction[0]) / length < 5]
+  if len(onLine) != 1:
+    raise ValueError(f"{address}: its sampled flight {flight} picks {len(onLine)} corners of its outline, not one")
   return onLine[0]
 
 
@@ -225,7 +248,8 @@ def main():
   if neighborhood['type'] != str(typeNeighborhood) or sorted(children) != sorted(livePlots):
     raise ValueError(f'Live definition {neighborhoodDefinitionId} is not the neighborhood of its plots')
   padLandings = readPadLandings()
-  unknownLandings = set(padLandings) - {plot['address'] for plot in matches.values()}
+  padFlights = readPadFlights()
+  unknownLandings = (set(padLandings) | set(padFlights)) - {plot['address'] for plot in matches.values()}
   if unknownLandings:
     raise ValueError(f'pad landings for addresses that are not plots of the neighborhood: {sorted(unknownLandings)}')
   unknownExits = set(measuredExits) - set(children)
@@ -248,6 +272,9 @@ def main():
                         z=plot['center'][2], sizeX=plot['sizeAcross'], sizeY=plot['sizeAlong'],
                         sizeZ=2 * (guildPlotRegionHalfHeight if guild else plotRegionHalfHeight), heading=plot['heading']))
     outline = footprint(regions[-1])
+    reads = (liveId in measuredExits) + (plot['address'] in padLandings) + (plot['address'] in padFlights)
+    if reads != 1:
+      raise ValueError(f"Live plot {liveId} ({plot['address']}): {reads} reads of its exit corner, not one")
     if liveId in measuredExits:
       exitX, exitY, exitZ, exitHeading = measuredExits[liveId]
       if min(math.dist(corner, (exitX, exitY)) for corner in outline) > 3:
@@ -256,7 +283,7 @@ def main():
     elif plot['address'] in padLandings:
       exit = exitIn((*cornerOnFlightLine(outline, padLandings[plot['address']], plot['address']), plot['center'][2], 0.0))
     else:
-      exit = exitIn((*outline[0], plot['center'][2], 0.0))
+      exit = exitIn((*cornerOnSampledFlight(outline, padFlights[plot['address']], plot['address']), plot['center'][2], 0.0))
     definitions.append(liveFields(live, id=liveId, name=plot['address'], segment='', type=typeGuildPlot if guild else typePlot, zone=0, exit=exit))
   itemUpkeeps = readPlanItemUpkeeps()
   for costId, amount in sorted(itemUpkeeps.items()):
