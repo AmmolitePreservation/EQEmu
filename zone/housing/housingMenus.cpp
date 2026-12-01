@@ -12,6 +12,7 @@
 
 #include "../../common/eqemu_logsys.h"
 #include "../../common/housingLedger.h"
+#include "../../common/itemHousingTail.h"
 #include "../../common/item_layer.h"
 #include "../../common/patches/rof2.h"
 #include "../../common/repositories/character_parcels_repository.h"
