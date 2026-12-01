@@ -23,6 +23,7 @@ namespace housing {
   namespace {
     constexpr uint32 notInHouse = 6866;
     constexpr uint32 upkeepExpired = 6432;
+    constexpr uint32 noPermissionToEnter = 5227;
     constexpr int maximumDepth = 10;
 
     std::optional<Property> root;
@@ -294,6 +295,10 @@ namespace housing {
         case EntryState::upkeepExpired:
           LogHousing("[{}] may not enter property [{}]: its upkeep has expired", client->GetCleanName(), requested.id);
           client->MessageString(Chat::Red, upkeepExpired, propertyName(requested.id).c_str());
+          return;
+        case EntryState::noAccess:
+          LogHousing("[{}] may not enter property [{}]: no Enter there", client->GetCleanName(), requested.id);
+          client->MessageString(Chat::Red, noPermissionToEnter, propertyName(requested.id).c_str());
           return;
         default:
           LogHousing("[{}] may not enter property [{}] (state [{}])", client->GetCleanName(), requested.id, static_cast<uint32>(check.state));
