@@ -121,9 +121,24 @@ namespace housing {
       return false;
     }
 
-    bool maySwap(Client *client, const Session &state, const Located &located, bool plotExpired) {
+    // A stored house holds no property to tell it by (PLC-36): the real estate its item makes says what it is.
+    bool makesHouse(uint32 itemId) {
+      const EQ::ItemHousingTail *tail = EQ::placeableTail(itemId);
+      if (!tail || tail->realEstateDefinitionId <= 0) {
+        return false;
+      }
+      const Definition *definition = catalog().definition(static_cast<uint32>(tail->realEstateDefinitionId));
+      if (!definition) {
+        throw std::runtime_error(fmt::format("item [{}] creates definition [{}], which does not exist", itemId, tail->realEstateDefinitionId));
+      }
+      const DefinitionType type = static_cast<DefinitionType>(definition->row.type);
+      return type == DefinitionType::playerHouse || type == DefinitionType::guildHall;
+    }
+
+    // Live offers the swap on a stored house's row to a viewer in the yard, and not from inside the placed house (MNU-11).
+    bool maySwap(Client *client, const Session &state, const Located &located, bool inItemZone, bool plotExpired) {
       const DefinitionType holderType = typeOf(*located.holder);
-      if (plotExpired || located.item.placed || !isHouse(located.carried ? &*located.carried : nullptr) ||
+      if (plotExpired || !inItemZone || located.item.placed || !makesHouse(located.item.item_id) ||
           (holderType != DefinitionType::plot && holderType != DefinitionType::guildPlot)) {
         return false;
       }
@@ -263,8 +278,7 @@ namespace housing {
       if (mailToOwnerResult(mailFacts(client, located.item, *located.holder, carried != nullptr, lookup, listOf)) == ItemResult::success) {
         menu.entries.push_back(mailToOwnerEntry);
       }
-      // Live's menus never showed Swap Houses (no stored house beside a placed one was scanned); it sits before Inspect (MNU-11).
-      if (maySwap(client, state, located, plotExpired)) {
+      if (maySwap(client, state, located, inItemZone, plotExpired)) {
         menu.entries.push_back(swapHousesEntry);
       }
       menu.entries.push_back(inspectEntry);
