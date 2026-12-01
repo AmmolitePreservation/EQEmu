@@ -1706,13 +1706,20 @@ namespace housing {
           applied.withdrawn.push_back(row);
         }
       }
-      for (uint32 id : {yard.id, outgoingHouseId, incomingHouseId, storedPropertyId}) {
+      for (uint32 id : {yard.id, incomingHouseId, storedPropertyId}) {
         bumpRevision(database, id);
         applied.itemLists.insert(id);
       }
+      // The outgoing house goes into storage with nothing in it, so it keeps no real estate, as on Live (INT-29, PLC-36).
+      dropEmptyProperty(outgoingHouseId);
+      outgoing.instance->SetRealEstateID(0);
+      outgoing.instance->SetAttuned(false);
+      if (!ItemLayer::Update(database, *outgoing.instance, ItemLocation::InRealEstate(yard.id))) {
+        throw std::runtime_error(fmt::format("record [{}] could not give up its property [{}]", outgoingRow->id, outgoingHouseId));
+      }
       transaction.commit();
       const Property &outgoingHouse = *outgoing.carried;
-      applied.changedProperties[outgoingHouseId] = PropertyChangedPayload{outgoingHouse.owner_character_id, outgoingHouse.owner_character_id, outgoingHouse.guild_id, outgoingHouse.guild_id};
+      applied.changedProperties[outgoingHouseId] = PropertyChangedPayload{outgoingHouse.owner_character_id, 0, outgoingHouse.guild_id, 0};
       const uint32 incomingOwner = ownerFor(yard, view.lookup());
       applied.changedProperties[incomingHouseId] = PropertyChangedPayload{candidate.carried ? candidate.carried->owner_character_id : 0, incomingOwner, 0, 0};
       applied.changedProperties[yard.id] = PropertyChangedPayload{yard.owner_character_id, yard.owner_character_id, yard.guild_id, yard.guild_id};
