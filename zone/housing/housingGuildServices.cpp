@@ -286,6 +286,13 @@ namespace housing {
     return zoneId == Zones::GUILDHALL || zoneId == 737 || zoneId == 738 || zoneId == 751;
   }
 
+  bool hostsGuildHall() {
+    if (!housingActive() || !hostsInterior()) {
+      return false;
+    }
+    return typeOf(*hostedRoot()) == DefinitionType::guildHall;
+  }
+
   uint32 guildHallGuildId() {
     if (!housingActive() || !hostsInterior()) {
       return 0;
