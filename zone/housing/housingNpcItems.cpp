@@ -344,6 +344,7 @@ namespace housing {
       LogHousing("[{}] asked NPC item record [{}] for action [{}], which its menu does not offer", client->GetCleanName(), row.id, action);
       return;
     }
+    // Live keeps a pet's action in the zone's memory only (NPC-45): nothing here is saved, and a booted zone spawns the pet as placed.
     switch (static_cast<PetAction>(action)) {
       case PetAction::stay:
         stopMoving(npc);
