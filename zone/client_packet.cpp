@@ -7740,7 +7740,7 @@ void Client::Handle_OP_GuildBank(const EQApplicationPacket *app)
 
 	GuildBanks->Reload(GuildID());
 
-	// RoF2 opens the guild bank for any guilded player in a hall, since EQEmu's zone id lacks Live's hall bit (ACC-6, ACC-7).
+	// RoF2 holds a housing hall's bank to the hall's guild itself, by the zone id's instance bit (ACC-7); this check is the server's own (ACC-6).
 	if (housing::refuseGuildBank(this)) {
 		if (Action == GuildBankDeposit) {
 			GuildBankDepositAck(true, sentAction);
