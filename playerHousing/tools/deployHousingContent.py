@@ -1,7 +1,7 @@
 """Loads the housing content into a server's database, in order, once the build's world has run the housing migrations.
 
 The migrations (world runs them at its first boot on the build: the item tail, the schema, Live's item values and the column
-files and the eq_str table, versions 1 to 12 of db_version.custom_version) must be in; then each content file loads through the MariaDB client in this
+files, the eq_str and item spells tables and the two ENUM values, versions 1 to 15 of db_version.custom_version) must be in; then each content file loads through the MariaDB client in this
 order, each refusing a second run itself: the catalog, the housing zone rows, their settings, the Guild Lobby's version 1, the guild
 border doors, the housing doors, the neighborhood spawns PEQ captured from Live players' NPC items (removed), the NPC items, the guild services, the training dummies' dbstr labels, the eqstr changes (eq_str must already hold the
 client's eqstr_us.txt, from import_client_files). A missing file stops the deploy before anything loads; a failing file stops it
@@ -17,7 +17,7 @@ import argparse, json, os, shlex, subprocess, sys, tempfile
 here = os.path.dirname(os.path.abspath(__file__))
 contentFiles = ('housingCatalog.sql', 'housingZones.sql', 'housingZoneSettings.sql', 'guildLobby.sql', 'guildBorderDoors.sql', 'housingDoors.sql',
                 'neighborhoodSpawns.sql', 'neighborhoodObjects.sql', 'npcItems.sql', 'guildServices.sql', 'dbStrings.sql', 'eqStrings.sql', 'itemSpells.sql')
-requiredCustomVersion = 14
+requiredCustomVersion = 15
 
 
 class DeployError(Exception):

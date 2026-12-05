@@ -67,6 +67,7 @@ tableFiles = [
 # (version, description, SQL file, the table, the ENUM column, the value the file adds, content database)
 enumFiles = [
   (14, '2026_11_30_item_instances_reissued', 'reissuedRetirement.sql', 'item_instances', 'retirement_state', 'reissued', 'false'),
+  (15, '2026_12_05_item_instances_open_container', 'openContainerHolder.sql', 'item_instances', 'holder_type', 'open_container', 'false'),
 ]
 
 itemTail = statements(open(os.path.join(here, '..', 'sql', 'itemHousingTail.sql')).read())
