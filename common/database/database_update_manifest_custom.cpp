@@ -650,6 +650,18 @@ std::vector<ManifestEntry> manifest_entries_custom = {
 )",
 		.content_schema_update = false,
 	},
+	ManifestEntry{
+		.version = 15,
+		.description = "2026_12_05_item_instances_open_container",
+		.check = "SHOW COLUMNS FROM `item_instances` LIKE 'holder_type'",
+		.condition = "missing",
+		.match = "'open_container'",
+		.sql =
+			R"(ALTER TABLE `item_instances`
+  MODIFY COLUMN `holder_type` ENUM('inventory', 'cursor', 'bank', 'shared_bank', 'corpse', 'parcel', 'pet', 'suspended_pet', 'bot', 'guild_bank_deposit', 'guild_bank_main', 'ground', 'trade', 'world_container', 'real_estate', 'open_container') NULL DEFAULT NULL;
+)",
+		.content_schema_update = false,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,

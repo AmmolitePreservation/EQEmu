@@ -24,9 +24,10 @@ enum class ItemHolderType : uint8 {
 	Trade,
 	WorldContainer,
 	RealEstate,
+	OpenContainer,
 };
 
-constexpr std::array<std::string_view, 15> item_holder_type_names = {
+constexpr std::array<std::string_view, 16> item_holder_type_names = {
 	"inventory",
 	"cursor",
 	"bank",
@@ -42,8 +43,9 @@ constexpr std::array<std::string_view, 15> item_holder_type_names = {
 	"trade",
 	"world_container",
 	"real_estate",
+	"open_container",
 };
-static_assert(item_holder_type_names.size() == static_cast<size_t>(ItemHolderType::RealEstate) + 1);
+static_assert(item_holder_type_names.size() == static_cast<size_t>(ItemHolderType::OpenContainer) + 1);
 
 // The reasons of item_instances.retirement_state, in the ENUM's order.
 enum class ItemRetirement : uint8 {

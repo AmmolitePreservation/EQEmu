@@ -449,7 +449,7 @@ void Database::RetireCharacterItems(uint32 character_id)
 
 	ItemLayer::RetireWhere(
 		*this,
-		fmt::format("holder_type IN ('inventory', 'cursor', 'bank', 'trade', 'parcel', 'pet', 'suspended_pet') AND holder_id = {}", character_id),
+		fmt::format("holder_type IN ('inventory', 'cursor', 'bank', 'trade', 'parcel', 'pet', 'suspended_pet', 'open_container') AND holder_id = {}", character_id),
 		ItemRetirement::CharacterDeleted
 	);
 
@@ -2122,7 +2122,7 @@ bool Database::CopyCharacter(
 	// The copy's items are new items issued from its own counter, in the same places.
 	const int copied = ItemLayer::CopyRows(
 		*this,
-		fmt::format("holder_type IN ('inventory', 'cursor', 'bank', 'trade', 'parcel', 'pet', 'suspended_pet') AND holder_id = {}", source_character_id),
+		fmt::format("holder_type IN ('inventory', 'cursor', 'bank', 'trade', 'parcel', 'pet', 'suspended_pet', 'open_container') AND holder_id = {}", source_character_id),
 		ItemLayer::Owner{static_cast<uint32>(new_character_id), character.origin_world_id},
 		static_cast<uint32>(new_character_id)
 	);

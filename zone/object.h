@@ -185,7 +185,7 @@ public:
 	void ClearUser() { user = nullptr; }
 	void SetUser(Client* in_user) { user = in_user; }
 
-	// a player housing container exists only while it's open; its contents are kept as the placed item's own contents
+	// a player housing container exists only while it's open; what is in it stays its user's (holder open_container)
 	void SetTransient(bool in_transient) { m_transient = in_transient; }
 
 	uint32 GetDBID();

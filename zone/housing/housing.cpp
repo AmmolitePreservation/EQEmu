@@ -673,6 +673,7 @@ namespace housing {
     if (arrivedInDiscardedCopy(client)) {
       return;
     }
+    returnLeftContents(client);
     sendZoneIn(client);
     if (housingActive()) {
       stripAuraBuffs(client);

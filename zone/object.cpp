@@ -27,7 +27,6 @@
 #include "quest_parser_collection.h"
 #include "worldserver.h"
 #include "zonedb.h"
-#include "housing/housingContainers.h"
 #include "../common/repositories/criteria/content_filter_criteria.h"
 #include "../common/events/player_event_logs.h"
 #include "../common/repositories/ground_spawns_repository.h"
@@ -457,7 +456,7 @@ void Object::PutItem(uint8 index, const EQ::ItemInstance* inst)
 		if (!m_transient) {
 			database.SaveWorldContainer(zone->GetZoneID(),m_id,m_inst);
 		} else if (inst) {
-			ItemLayer::Update(database, *m_inst->GetItem(index), ItemLocation::InParent(m_inst->GetGUID(), index));
+			ItemLayer::Update(database, *m_inst->GetItem(index), ItemLocation::InHolder(ItemHolderType::OpenContainer, user->CharacterID(), index));
 		}
 		// This is _highly_ inefficient, but for now it will work: Save entire object to database
 		Save();
@@ -473,7 +472,6 @@ void Object::Close() {
 		if (container) {
 			// Every content's return is one act.
 			DBcore::Transaction returns(database);
-			housing::returnReclaimedContents(user, this);
 			for (uint8 i = EQ::invbag::SLOT_BEGIN; i <= EQ::invbag::SLOT_END; i++) {
 				auto inst = container->PopItem(i);
 				if (inst) {
@@ -531,12 +529,7 @@ void Object::ConsumeContents()
 		return;
 	}
 
-	const ItemGUID guid = m_inst->GetGUID();
-	ItemLayer::RetireWhere(
-		database,
-		fmt::format("parent_guid_first = {} AND parent_guid_second = {} AND parent_guid_third = {}", guid.first, guid.second, guid.third),
-		ItemRetirement::Consumed
-	);
+	ItemLayer::RetireWhere(database, ItemLayer::HolderFilter(ItemHolderType::OpenContainer, user->CharacterID()), ItemRetirement::Consumed);
 }
 
 void Object::CreateSpawnPacket(EQApplicationPacket* app)
