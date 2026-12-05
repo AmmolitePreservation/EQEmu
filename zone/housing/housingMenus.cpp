@@ -5,6 +5,7 @@
 #include "housingContainers.h"
 #include "housingEvents.h"
 #include "housingGuildServices.h"
+#include "housingHandlers.h"
 #include "housingInteriors.h"
 #include "housingNpcItems.h"
 #include "housingPlacement.h"
@@ -44,6 +45,7 @@ namespace housing {
     constexpr size_t npcSpawnOffset = 0x2fc;
     constexpr uint32 none = 0xFFFFFFFF;
     constexpr uint32 tooFarFromItem = 5231;
+    constexpr uint32 tooFarFromNeighborhood = 5228;
     // Live prints the line from 30 units, for a container (MNU-21) and for an item's spell (MNU-6); between the 20 at which
     // the client closes a container window and that, the open goes out and the client closes it.
     constexpr float interactionReach = 30.0f;
@@ -361,6 +363,10 @@ namespace housing {
         auto neighborhood = propertiesById({propertyId});
         if (neighborhood.size() != 1 || typeOf(neighborhood.front()) != DefinitionType::neighborhood || neighborhood.front().parent_id) {
           LogHousing("[{}] asked to go to property [{}], which is not a listed neighborhood", client->GetCleanName(), propertyId);
+          return;
+        }
+        if (!nearNeighborhoodListDoor(client)) {
+          client->MessageString(Chat::Red, tooFarFromNeighborhood, propertyName(propertyId).c_str());
           return;
         }
         enterProperty(client, neighborhood.front());

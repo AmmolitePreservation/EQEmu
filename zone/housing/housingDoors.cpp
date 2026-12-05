@@ -9,12 +9,16 @@
 #include "../../common/housingLedger.h"
 #include "../client.h"
 #include "../doors.h"
+#include "../entity.h"
 
 #include <stdexcept>
+
+extern EntityList entity_list;
 
 namespace housing {
   namespace {
     constexpr uint8 neighborhoodListDoor = 159;
+    constexpr float neighborhoodListReach = 50.0f;
     constexpr uint8 plotDoor = 160;
     constexpr uint8 frontDoor = 161;
 
@@ -52,6 +56,19 @@ namespace housing {
       }
       sendPropertyWindow(client, plot, true);
     }
+  }
+
+  // Live takes the Neighborhood window's Go only near a neighborhood-list door: the Guild Lobby's gate switch or a neighborhood's
+  // portal, not the gate back to the lobby (NBH-13).
+  bool nearNeighborhoodListDoor(Client *client) {
+    const glm::vec3 position(client->GetX(), client->GetY(), client->GetZ());
+    for (const auto &entry : entity_list.GetDoorsList()) {
+      Doors *door = entry.second;
+      if (door->GetOpenType() == neighborhoodListDoor && Distance(position, glm::vec3(door->GetPosition())) <= neighborhoodListReach) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // A click on 159-161 is a plain OP_ClickDoor with the door id alone (DOR-5), so the door's RealEstateDoorID, a column on EQEmu's
