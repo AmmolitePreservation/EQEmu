@@ -1,7 +1,7 @@
 """Audits recipe containers before they move to kind rows and exact-container rows (worklist MNU-17).
 
 Reads a server's recipe data exported as TSV (recipes, entries, items, objects; exportQueries names the columns), the reviewed list
-of exact containers (content/recipeExactContainers.tsv) and, when given, the local EQ Traders database. Writes
+of container rulings (content/recipeContainerRulings.tsv) and, when given, the local EQ Traders database. Writes
 recipeContainerAudit.md and one TSV per list into the output folder.
 
 The rule under audit: a container row that is a kind number, or a general container item, means the kind; a recipe that names
@@ -37,7 +37,7 @@ cityForgeKinds = {"koada'dal forge": (31,), "teir'dal forge": (32,), "ogre forge
                   "clockwork forge (formerly ak'anon forge)": (35,), "northman forge": (36,), "iksar forge": (38,),
                   "antonican forge": (39, 40), "troll forge": (47,), "feir'dal forge": (48,), "vale forge": (49,), "erud forge": (50,),
                   "guktan forge": (52,)}
-exactContainersFile = pathlib.Path(__file__).resolve().parent.parent / "content" / "recipeExactContainers.tsv"
+rulingsFile = pathlib.Path(__file__).resolve().parent.parent / "content" / "recipeContainerRulings.tsv"
 
 
 def tsvRows(path):
@@ -83,16 +83,17 @@ class Data:
     for name, kind in worldStationKinds.items():
       self.kindByName[name] = kind
       self.kindByName["tanaan " + name] = kind
-    self.exact = {}
-    header = None
-    for row in tsvRows(exactContainersFile):
-      if header is None:
-        header = row
+    self.exact = set()
+    self.unsettled = set()
+    for number, row in enumerate(tsvRows(rulingsFile)):
+      if number == 0:
         continue
-      item = int(row[0])
-      if item not in self.containers or self.containers[item][0] != row[1]:
-        raise ValueError(f"{exactContainersFile.name}: item {item} is not the container '{row[1]}' on this server")
-      self.exact[item] = row[2]
+      item, name, ruling = int(row[0]), row[1], row[2]
+      if item not in self.containers or self.containers[item][0] != name:
+        raise ValueError(f"{rulingsFile.name}: item {item} is not the container '{name}' on this server")
+      if ruling not in ("exact", "unsettled"):
+        raise ValueError(f"{rulingsFile.name}: item {item} has the ruling '{ruling}'")
+      (self.exact if ruling == "exact" else self.unsettled).add(item)
 
   def slotsUsed(self, recipe):
     return sum(count for _, count in self.components[recipe])
@@ -176,7 +177,7 @@ def audit(exportFolder, outputFolder, eqTradersPath):
   targets = {recipe: data.target(recipe) for recipe in enabled}
   report = ["# Recipe container audit", "",
             f"{len(data.recipes)} recipes, {len(enabled)} enabled; {sum(len(rows) for rows in data.containerRows.values())} container rows; "
-            f"{len(data.exact)} containers on the reviewed exact list.", ""]
+            f"{len(data.exact)} containers ruled exact, {len(data.unsettled)} unsettled.", ""]
 
   shapes = collections.Counter()
   kindSets = collections.Counter()
