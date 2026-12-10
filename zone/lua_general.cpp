@@ -4079,7 +4079,7 @@ luabind::object lua_get_recipe_container_item_ids(lua_State* L, uint32 recipe_id
 {
 	auto lua_table = luabind::newtable(L);
 
-	const auto& l = content_db.GetRecipeComponentItemIDs(RecipeCountType::Container, recipe_id);
+	const auto& l = content_db.GetRecipeExactContainerItemIDs(recipe_id);
 	if (!l.empty()) {
 		int index = 1;
 		for (const auto& i : l) {

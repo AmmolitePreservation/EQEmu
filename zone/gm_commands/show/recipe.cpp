@@ -49,16 +49,11 @@ void ShowRecipe(Client *c, const Seperator *sep)
 		c->Message(
 			Chat::White,
 			fmt::format(
-				"Entry {}{} | {}{}",
+				"Entry {} | {}{}",
 				entry_number,
-				e.iscontainer > 0 ? " (Container)" : "",
+				database.CreateItemLink(static_cast<uint32>(e.item_id)),
 				(
-					e.item_id > 1000 ?
-					database.CreateItemLink(static_cast<uint32>(e.item_id)) :
-					ObjectType::GetName(static_cast<uint32>(e.item_id))
-				),
-				(
-					can_summon_items && e.item_id > 1000 ?
+					can_summon_items ?
 					fmt::format(
 						" | {}",
 						Saylink::Silent(
@@ -130,5 +125,17 @@ void ShowRecipe(Client *c, const Seperator *sep)
 		}
 
 		entry_number++;
+	}
+
+	for (auto row : content_db.QueryDatabase(fmt::format(
+		"SELECT k.id, k.name FROM tradeskill_recipe_container_kinds AS rk INNER JOIN tradeskill_container_kinds AS k ON k.id = rk.container_kind "
+		"WHERE rk.recipe_id = {} ORDER BY k.id",
+		recipe_id
+	))) {
+		c->Message(Chat::White, fmt::format("Container kind {} | {}", row[0], row[1]).c_str());
+	}
+
+	for (const auto item_id : content_db.GetRecipeExactContainerItemIDs(recipe_id)) {
+		c->Message(Chat::White, fmt::format("Exact container | {}", database.CreateItemLink(item_id)).c_str());
 	}
 }

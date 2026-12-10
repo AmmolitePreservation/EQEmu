@@ -1292,13 +1292,6 @@ bool ZoneDatabase::GetTradeRecipe(
 		return false;
 	}
 
-	std::string containers; // make where clause segment for container(s)
-	if (!some_id) { // world combiner so no item number
-		containers = fmt::format("= {}", c_type);
-	} else { // container in inventory
-		containers = fmt::format("IN ({}, {})", c_type, some_id);
-	}
-
 	//Could prolly watch for stacks in this loop and handle them properly...
 	//just increment sum and count accordingly
 	bool        first = true;
@@ -1351,12 +1344,10 @@ bool ZoneDatabase::GetTradeRecipe(
 	std::string query = fmt::format(
 		"SELECT tre.recipe_id FROM tradeskill_recipe_entries AS tre "
 		"INNER JOIN tradeskill_recipe AS tr ON (tre.recipe_id = tr.id) "
-		"WHERE tr.enabled AND ((tre.item_id IN ({}) AND tre.componentcount > 0) "
-		"OR (tre.item_id {} AND tre.iscontainer = 1))"
+		"WHERE tr.enabled AND tre.item_id IN ({}) AND tre.componentcount > 0 "
 		"GROUP BY tre.recipe_id HAVING SUM(tre.componentcount) = {} "
 		"AND SUM(tre.item_id * tre.componentcount) = {}",
 		buf2,
-		containers,
 		count,
 		sum
 	);
@@ -1417,20 +1408,17 @@ bool ZoneDatabase::GetTradeRecipe(
 	}
 
 	if (results.RowCount() > 1) { //The recipe is not unique, so we need to compare the container were using.
-		uint32 container_item_id = 0;
-
-		if (some_id) { // Standard container
-			container_item_id = some_id;
-		} else if (c_type) { // World container
-			container_item_id = c_type;
-		} else { // Invalid container
+		if (!some_id && !c_type) { // Invalid container
 			return false;
 		}
 
+		// Of the recipes these components match, those this container may make; a recipe tied to the container comes before one of its kind.
 		query = fmt::format(
-			"SELECT tre.recipe_id FROM tradeskill_recipe_entries AS tre WHERE tre.recipe_id IN ({}) AND tre.item_id = {}",
+			"SELECT tr.id, EXISTS (SELECT 1 FROM tradeskill_recipe_exact_containers AS trec WHERE trec.recipe_id = tr.id AND trec.item_id = {}) AS tied "
+			"FROM tradeskill_recipe AS tr WHERE tr.id IN ({}) AND {} ORDER BY tied DESC, tr.id",
+			some_id,
 			buf2,
-			container_item_id
+			RecipeContainerFilter("tr.id", c_type, some_id)
 		);
 
 		results = QueryDatabase(query);
@@ -1445,12 +1433,18 @@ bool ZoneDatabase::GetTradeRecipe(
 			return false;
 		}
 
-		if (results.RowCount() > 1) { //Recipe contents matched more than 1 recipe in this container
-			LogError(
-				"Combine error: Recipe is not unique! [{}] matches found for container [{}]. Continuing with first recipe match",
-				results.RowCount(),
-				container_item_id
-			);
+		if (results.RowCount() > 1) {
+			auto first_match  = results.begin();
+			auto second_match = first_match;
+			++second_match;
+			if (!Strings::ToBool(first_match[1]) || Strings::ToBool(second_match[1])) { //Recipe contents matched more than 1 recipe in this container
+				LogError(
+					"Combine error: Recipe is not unique! [{}] matches found for container kind [{}] item [{}]. Continuing with first recipe match",
+					results.RowCount(),
+					c_type,
+					some_id
+				);
+			}
 		}
 	}
 
@@ -1521,13 +1515,6 @@ bool ZoneDatabase::GetTradeRecipe(
 		return false;
 	}
 
-	std::string container_where_filter;
-	if (!some_id) { // world combiner so no item number
-		container_where_filter = fmt::format("= {}", c_type);
-	} else { // container in inventory
-		container_where_filter = fmt::format("IN ({}, {})", c_type, some_id);
-	}
-
 	std::string query = fmt::format(
 		SQL(
 			SELECT
@@ -1542,16 +1529,13 @@ bool ZoneDatabase::GetTradeRecipe(
 			tradeskill_recipe.quest
 			FROM
 				tradeskill_recipe
-				INNER JOIN tradeskill_recipe_entries ON tradeskill_recipe.id = tradeskill_recipe_entries.recipe_id
 			WHERE
 				tradeskill_recipe.id = {}
-				AND tradeskill_recipe_entries.item_id {}
+				AND {}
 				AND tradeskill_recipe.enabled
-				GROUP BY
-				tradeskill_recipe.id
 		),
 		recipe_id,
-		container_where_filter
+		RecipeContainerFilter("tradeskill_recipe.id", c_type, some_id)
 	);
 	auto results = QueryDatabase(query);
 	if (!results.Success()) {
@@ -1742,9 +1726,6 @@ std::vector<uint32> ZoneDatabase::GetRecipeComponentItemIDs(RecipeCountType coun
 		case RecipeCountType::Salvage:
 			c = "salvagecount";
 			break;
-		case RecipeCountType::Container:
-			c = "iscontainer";
-			break;
 	}
 
 	const auto& tre = TradeskillRecipeEntriesRepository::GetWhere(
@@ -1764,6 +1745,32 @@ std::vector<uint32> ZoneDatabase::GetRecipeComponentItemIDs(RecipeCountType coun
 	}
 
 	return l;
+}
+
+std::vector<uint32> ZoneDatabase::GetRecipeExactContainerItemIDs(uint32 recipe_id)
+{
+	std::vector<uint32> l;
+
+	auto results = content_db.QueryDatabase(
+		fmt::format("SELECT item_id FROM tradeskill_recipe_exact_containers WHERE recipe_id = {} ORDER BY item_id", recipe_id)
+	);
+	for (auto row : results) {
+		l.emplace_back(Strings::ToUnsignedInt(row[0]));
+	}
+
+	return l;
+}
+
+// A recipe may be made in a container whose kind is one of the recipe's, or that is one of the recipe's exact containers.
+std::string ZoneDatabase::RecipeContainerFilter(const std::string &recipe_id_column, uint32 container_kind, uint32 container_item_id)
+{
+	return fmt::format(
+		"(EXISTS (SELECT 1 FROM tradeskill_recipe_container_kinds AS trck WHERE trck.recipe_id = {0} AND trck.container_kind = {1}) "
+		"OR EXISTS (SELECT 1 FROM tradeskill_recipe_exact_containers AS trec WHERE trec.recipe_id = {0} AND trec.item_id = {2}))",
+		recipe_id_column,
+		container_kind,
+		container_item_id
+	);
 }
 
 int8 ZoneDatabase::GetRecipeComponentCount(RecipeCountType count_type, uint32 recipe_id, uint32 item_id)
@@ -1906,7 +1913,7 @@ bool Client::CheckTradeskillLoreConflict(int32 recipe_id)
 			}
 
 			if (tre_inst) {
-				if (tre_inst->LoreGroup == 0 || tre.componentcount > 0 || tre.iscontainer) {
+				if (tre_inst->LoreGroup == 0 || tre.componentcount > 0) {
 					continue;
 				}
 

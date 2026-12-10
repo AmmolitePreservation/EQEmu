@@ -5034,7 +5034,7 @@ perl::array Perl__GetRecipeContainerItemIDs(uint32 recipe_id)
 {
 	perl::array result;
 
-	const auto& l = content_db.GetRecipeComponentItemIDs(RecipeCountType::Container, recipe_id);
+	const auto& l = content_db.GetRecipeExactContainerItemIDs(recipe_id);
 
 	if (!l.empty()) {
 		result.reserve(l.size());

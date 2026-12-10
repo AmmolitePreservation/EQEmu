@@ -13165,25 +13165,14 @@ void Client::Handle_OP_RecipesFavorite(const EQApplicationPacket *app)
 	// results show that object_type is combiner type
 	// some_id = 0 if world combiner, item number otherwise
 
-	// make where clause segment for container(s)
-	std::string containers;
-	uint32 combineObjectSlots;
-	if (tsf->some_id == 0) {
-		containers += StringFormat(" = %u ", tsf->object_type); // world combiner so no item number
-		combineObjectSlots = 10;
-	}
-	else {
-		containers += StringFormat(" in (%u, %u) ", tsf->object_type, tsf->some_id); // container in inventory
+	uint32 combineObjectSlots = 10; // a world combiner
+	if (tsf->some_id != 0) {
 		auto item = database.GetItem(tsf->some_id);
-		if (!item)
-		{
-			LogError("Invalid container ID: [{}]. GetItem returned null. Defaulting to BagSlots = 10.\n", tsf->some_id);
-			combineObjectSlots = 10;
+		if (!item) {
+			LogError("Favorites asked for container [{}], which is no item", tsf->some_id);
+			return;
 		}
-		else
-		{
-			combineObjectSlots = item->BagSlots;
-		}
+		combineObjectSlots = item->BagSlots;
 	}
 
 	std::string favoriteIDs; //gotta be big enough for 500 IDs
@@ -13228,25 +13217,18 @@ void Client::Handle_OP_RecipesFavorite(const EQApplicationPacket *app)
 				OR (tr.must_learn & 0x3 = 0)
 			)
 				%s
+				AND %s
 				GROUP BY
 				tr.id
 				HAVING
-				sum(
-				if(
-				tre.item_id %s
-				AND tre.iscontainer > 0,
-				1,
-				0
-			)
-			) > 0
-				AND SUM(tre.componentcount) <= %u
+				SUM(tre.componentcount) <= %u
 
 				LIMIT
 				100
 		),
 		favoriteIDs.c_str(),
 		ContentFilterCriteria::apply().c_str(),
-		containers.c_str(),
+		ZoneDatabase::RecipeContainerFilter("tr.id", tsf->object_type, tsf->some_id).c_str(),
 		combineObjectSlots
 	);
 
@@ -13274,27 +13256,14 @@ void Client::Handle_OP_RecipesSearch(const EQApplicationPacket *app)
 		p_recipes_search_struct->some_id
 	);
 
-	char   containers_where_clause[30];
-	uint32 combine_object_slots;
-	if (p_recipes_search_struct->some_id == 0) {
-		// world combiner so no item number
-		snprintf(containers_where_clause, 29, "= %u", p_recipes_search_struct->object_type);
-		combine_object_slots = 10;
-	}
-	else {
-		// container in inventory
-		snprintf(containers_where_clause, 29, "in (%u,%u)", p_recipes_search_struct->object_type, p_recipes_search_struct->some_id);
+	uint32 combine_object_slots = 10; // a world combiner
+	if (p_recipes_search_struct->some_id != 0) {
 		auto item = database.GetItem(p_recipes_search_struct->some_id);
 		if (!item) {
-			LogError(
-				"Invalid container ID: [{}]. GetItem returned null. Defaulting to BagSlots = 10.",
-				p_recipes_search_struct->some_id
-			);
-			combine_object_slots = 10;
+			LogError("Recipe search asked for container [{}], which is no item", p_recipes_search_struct->some_id);
+			return;
 		}
-		else {
-			combine_object_slots = item->BagSlots;
-		}
+		combine_object_slots = item->BagSlots;
 	}
 
 	std::string search_clause;
@@ -13330,18 +13299,11 @@ void Client::Handle_OP_RecipesSearch(const EQApplicationPacket *app)
 				OR (tr.must_learn & 0x3 = 0)
 			)
 			{}
+				AND {}
 				GROUP BY
 				tr.id
 				HAVING
-				sum(
-				if (
-				tre.item_id {}
-				AND tre.iscontainer > 0,
-				1,
-				0
-			)
-			) > 0
-				AND SUM(tre.componentcount) <= {}
+				SUM(tre.componentcount) <= {}
 
 				LIMIT
 				200
@@ -13350,7 +13312,7 @@ void Client::Handle_OP_RecipesSearch(const EQApplicationPacket *app)
 		p_recipes_search_struct->mintrivial,
 		p_recipes_search_struct->maxtrivial,
 		ContentFilterCriteria::apply(),
-		containers_where_clause,
+		ZoneDatabase::RecipeContainerFilter("tr.id", p_recipes_search_struct->object_type, p_recipes_search_struct->some_id),
 		combine_object_slots
 	);
 

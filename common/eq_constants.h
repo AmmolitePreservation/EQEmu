@@ -1001,7 +1001,6 @@ enum ZoningMessage : int8 {
 enum class RecipeCountType : uint8
 {
 	Component,
-	Container,
 	Fail,
 	Salvage,
 	Success

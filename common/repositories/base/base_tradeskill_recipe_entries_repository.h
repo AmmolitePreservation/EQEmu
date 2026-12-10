@@ -26,7 +26,6 @@ public:
 		int8_t  failcount;
 		int8_t  componentcount;
 		int8_t  salvagecount;
-		int8_t  iscontainer;
 	};
 
 	static std::string PrimaryKey()
@@ -44,7 +43,6 @@ public:
 			"failcount",
 			"componentcount",
 			"salvagecount",
-			"iscontainer",
 		};
 	}
 
@@ -58,7 +56,6 @@ public:
 			"failcount",
 			"componentcount",
 			"salvagecount",
-			"iscontainer",
 		};
 	}
 
@@ -106,7 +103,6 @@ public:
 		e.failcount      = 0;
 		e.componentcount = 1;
 		e.salvagecount   = 0;
-		e.iscontainer    = 0;
 
 		return e;
 	}
@@ -150,7 +146,6 @@ public:
 			e.failcount      = row[4] ? static_cast<int8_t>(atoi(row[4])) : 0;
 			e.componentcount = row[5] ? static_cast<int8_t>(atoi(row[5])) : 1;
 			e.salvagecount   = row[6] ? static_cast<int8_t>(atoi(row[6])) : 0;
-			e.iscontainer    = row[7] ? static_cast<int8_t>(atoi(row[7])) : 0;
 
 			return e;
 		}
@@ -190,7 +185,6 @@ public:
 		v.push_back(columns[4] + " = " + std::to_string(e.failcount));
 		v.push_back(columns[5] + " = " + std::to_string(e.componentcount));
 		v.push_back(columns[6] + " = " + std::to_string(e.salvagecount));
-		v.push_back(columns[7] + " = " + std::to_string(e.iscontainer));
 
 		auto results = db.QueryDatabase(
 			fmt::format(
@@ -219,7 +213,6 @@ public:
 		v.push_back(std::to_string(e.failcount));
 		v.push_back(std::to_string(e.componentcount));
 		v.push_back(std::to_string(e.salvagecount));
-		v.push_back(std::to_string(e.iscontainer));
 
 		auto results = db.QueryDatabase(
 			fmt::format(
@@ -256,7 +249,6 @@ public:
 			v.push_back(std::to_string(e.failcount));
 			v.push_back(std::to_string(e.componentcount));
 			v.push_back(std::to_string(e.salvagecount));
-			v.push_back(std::to_string(e.iscontainer));
 
 			insert_chunks.push_back("(" + Strings::Implode(",", v) + ")");
 		}
@@ -297,7 +289,6 @@ public:
 			e.failcount      = row[4] ? static_cast<int8_t>(atoi(row[4])) : 0;
 			e.componentcount = row[5] ? static_cast<int8_t>(atoi(row[5])) : 1;
 			e.salvagecount   = row[6] ? static_cast<int8_t>(atoi(row[6])) : 0;
-			e.iscontainer    = row[7] ? static_cast<int8_t>(atoi(row[7])) : 0;
 
 			all_entries.push_back(e);
 		}
@@ -329,7 +320,6 @@ public:
 			e.failcount      = row[4] ? static_cast<int8_t>(atoi(row[4])) : 0;
 			e.componentcount = row[5] ? static_cast<int8_t>(atoi(row[5])) : 1;
 			e.salvagecount   = row[6] ? static_cast<int8_t>(atoi(row[6])) : 0;
-			e.iscontainer    = row[7] ? static_cast<int8_t>(atoi(row[7])) : 0;
 
 			all_entries.push_back(e);
 		}
@@ -411,7 +401,6 @@ public:
 		v.push_back(std::to_string(e.failcount));
 		v.push_back(std::to_string(e.componentcount));
 		v.push_back(std::to_string(e.salvagecount));
-		v.push_back(std::to_string(e.iscontainer));
 
 		auto results = db.QueryDatabase(
 			fmt::format(
@@ -441,7 +430,6 @@ public:
 			v.push_back(std::to_string(e.failcount));
 			v.push_back(std::to_string(e.componentcount));
 			v.push_back(std::to_string(e.salvagecount));
-			v.push_back(std::to_string(e.iscontainer));
 
 			insert_chunks.push_back("(" + Strings::Implode(",", v) + ")");
 		}
