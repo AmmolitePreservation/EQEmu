@@ -104,7 +104,8 @@ def readLiveCatalog():
 def readLiveSegments():
   segments = collections.defaultdict(set)
   for row in csv.DictReader(open(os.path.join(liveMaster, 'properties.tsv'), encoding='latin-1'), delimiter='\t'):
-    if ', ' in row['dynamicName']:
+    # A parentless record is named for its last place or its recipient ('Crate of Eviction, Ashvarin'), not by its own segment.
+    if ', ' in row['dynamicName'] and row['parentId'] not in ('0', ''):
       segments[int(row['definitionId'])].add(row['dynamicName'].rsplit(', ', 1)[1])
   return segments
 

@@ -996,16 +996,16 @@
  {
   "kind": "guild plot",
   "section": "Guild",
-  "door": null,
+  "door": 226,
   "doorPosition": [
-   2689.8,
-   2633.5,
-   110
+   2689.73,
+   2633.2,
+   108.872
   ],
   "center": [
-   2694.6,
-   2635.1,
-   110
+   2694.531,
+   2634.797,
+   108.872
   ],
   "heading": 123.0,
   "sizeAcross": 351.2,
@@ -1016,18 +1016,18 @@
  {
   "kind": "guild plot",
   "section": "Terminus",
-  "door": null,
+  "door": 227,
   "doorPosition": [
-   -1087.3,
-   2428.6,
-   110
+   -1087.38,
+   2428.81,
+   108.796
   ],
   "center": [
-   -1092.2,
-   2427.3,
-   110
+   -1092.286,
+   2427.57,
+   108.796
   ],
-  "heading": 384.9,
+  "heading": 385.0,
   "sizeAcross": 351.2,
   "sizeAlong": 699.8,
   "address": "200 Terminus Heights",
@@ -1036,18 +1036,18 @@
  {
   "kind": "guild plot",
   "section": "Brimming",
-  "door": null,
+  "door": 228,
   "doorPosition": [
-   569.3,
-   -2223.2,
-   0
+   569.59,
+   -2223.13,
+   -0.723999
   ],
   "center": [
-   570.8,
-   -2228.0,
-   0
+   571.069,
+   -2227.969,
+   -0.723999
   ],
-  "heading": 252.9,
+  "heading": 253.0,
   "sizeAcross": 351.2,
   "sizeAlong": 699.8,
   "address": "200 Brimming Way",
@@ -1056,18 +1056,18 @@
  {
   "kind": "guild plot",
   "section": "Vanward",
-  "door": null,
+  "door": 229,
   "doorPosition": [
-   3026.7,
-   -756.8,
-   0
+   3026.69,
+   -756.833,
+   -0.420195
   ],
   "center": [
-   3031.5,
-   -755.2,
-   0
+   3031.491,
+   -755.236,
+   -0.420195
   ],
-  "heading": 122.9,
+  "heading": 123.0,
   "sizeAcross": 351.2,
   "sizeAlong": 699.8,
   "address": "200 Vanward Heights",

@@ -11,12 +11,14 @@ turn, 0 facing +y) are 90 degrees minus the box edge's angle from +x (verified: 
 heading, the doors' own rounding). Each plot takes its stone's door id and ground height. The two stones no player plot claims
 lie outside the zone's terrain and aren't plots.
 
-The four guild plots come from Live: /loc (which prints y, x, z) at their border's corner spires, in opposite-corner pairs,
-with the side the entrance opens to and the ground height of the pad the border stands on (the zone's terrain). Each pair
-fits the border (obp_guildsquare.mod: 699.8 x 351.2, its center 4.89, -1.30 from its origin) in one of two mirror-image
-orientations; the entrance picks one. A border's entrance faces opposite its heading (107 Vanward Street's, heading 128,
-opens east), and a model point (a, b) lands at (-b cos t - a sin t, b sin t - a cos t) from the door, t the angle of the
-heading plus a half turn. The guild plots have no border stone in PEQ's doors, so each gives the position for a new one.
+The four guild plots stand on Live's four OBP_GUILDSQUARE doors (226-229, content/sunriseHillsGuildSquares.tsv, from
+livedumps' master/doors.tsv: id, x, y, z, heading): each takes its door's id, place, ground height and heading, and its
+center lies at the border's model center (obp_guildsquare.mod: 699.8 x 351.2, its center 4.89, -1.30 from its origin) from
+the door, a model point (a, b) landing at (-b cos t - a sin t, b sin t - a cos t), t the angle of the heading plus a half turn
+(DOR-2). The /loc readings at each border's corner spires (y, x, z, in opposite-corner pairs, with the side the entrance opens
+to; a border's entrance faces opposite its heading, as 107 Vanward Street's, heading 128, opens east) check it: they fit the
+border in one of two mirror-image orientations, the entrance picks one, and the fit must lie within a unit of the door's
+heading and two units of its place.
 Every guild plot has the same price, as Live's purchase windows show it (upkeep is daily, a tenth of the price, as for
 player plots); each is 200 on a street of its section.
 
@@ -45,13 +47,15 @@ liveGroups = [
   ('Vanward Heights', None, 168, 16800, 1),
 ]
 
-# (section, /loc readings in opposite-corner pairs, the entrance's side, the pad's ground height, the address)
+# (section, /loc readings in opposite-corner pairs, the entrance's side, the address)
 liveGuildPlots = [
-  ('Guild', [(2439.51, 2356.74, 114.46), (2830.33, 3032.31, 114.54), (2482.55, 3053.34, 114.46), (2787.87, 2336.02, 113.99)], 'east', 110, '200 Guild Way'),
-  ('Terminus', [(2248.72, -745.32, 114.35), (2605.96, -1438.99, 114.45)], 'west', 110, '200 Terminus Heights'),
-  ('Brimming', [(-1872.99, 732.14, 4.86), (-2583.03, 409.50, 48.46)], 'north', 0, '200 Brimming Way'),
-  ('Vanward', [(-602.29, 2672.69, 4.46), (-908.07, 3390.33, 5.69)], 'east', 0, '200 Vanward Heights'),
+  ('Guild', [(2439.51, 2356.74, 114.46), (2830.33, 3032.31, 114.54), (2482.55, 3053.34, 114.46), (2787.87, 2336.02, 113.99)], 'east', '200 Guild Way'),
+  ('Terminus', [(2248.72, -745.32, 114.35), (2605.96, -1438.99, 114.45)], 'west', '200 Terminus Heights'),
+  ('Brimming', [(-1872.99, 732.14, 4.86), (-2583.03, 409.50, 48.46)], 'north', '200 Brimming Way'),
+  ('Vanward', [(-602.29, 2672.69, 4.46), (-908.07, 3390.33, 5.69)], 'east', '200 Vanward Heights'),
 ]
+guildDoorMatchUnits = 2.0
+guildDoorHeadingUnits = 1.0
 liveGuildPlotTerms = dict(pricePlatinum=21)
 liveGuildPlotUpkeepCopperPerDay = 2100
 livePlotUpkeepPercent = 10
@@ -65,7 +69,7 @@ guildBorderCenter = (4.89, -1.30)
 compassSides = dict(north=(0, 1), south=(0, -1), west=(1, 0), east=(-1, 0))
 
 
-def guildPlotRow(section, readings, entrance, ground, address):
+def guildPlotRow(section, readings, entrance, address, guildSquares):
   corners = [(x, y) for y, x, _ in readings]
   if len(corners) % 2:
     raise ValueError(f'{section}: corners come in opposite pairs')
@@ -97,8 +101,16 @@ def guildPlotRow(section, readings, entrance, ground, address):
     if min(math.hypot(x - centerX - ex, y - centerY - ey) for ex, ey in expected) > 8:
       raise ValueError(f'{section}: corner ({x}, {y}) is off the fitted border')
   offsetX, offsetY = place(*guildBorderCenter)
-  return dict(kind='guild plot', section=section, door=None, doorPosition=[round(centerX - offsetX, 1), round(centerY - offsetY, 1), ground],
-              center=[round(centerX, 1), round(centerY, 1), ground], heading=round(heading, 1),
+  fittedX, fittedY = centerX - offsetX, centerY - offsetY
+  door = min(guildSquares, key=lambda square: math.hypot(square['x'] - fittedX, square['y'] - fittedY))
+  if math.hypot(door['x'] - fittedX, door['y'] - fittedY) > guildDoorMatchUnits:
+    raise ValueError(f"{section}: no Live guild border door within {guildDoorMatchUnits} units of the fitted ({fittedX:.1f}, {fittedY:.1f})")
+  if abs((door['heading'] - heading + 256) % 512 - 256) > guildDoorHeadingUnits:
+    raise ValueError(f"{section}: the fitted heading {heading:.1f} is not Live door {door['id']}'s {door['heading']}")
+  turn = math.radians((door['heading'] + 256) * 360 / 512)
+  offsetX, offsetY = place(*guildBorderCenter)
+  return dict(kind='guild plot', section=section, door=door['id'], doorPosition=[door['x'], door['y'], door['z']],
+              center=[round(door['x'] + offsetX, 3), round(door['y'] + offsetY, 3), door['z']], heading=door['heading'],
               sizeAcross=guildBorderWidth, sizeAlong=guildBorderLength, address=address, **liveGuildPlotTerms)
 
 
@@ -216,7 +228,11 @@ if __name__ == '__main__':
   if len(claimed) != len(rows):
     raise ValueError('two plots claimed one border stone')
   unclaimed = len(stones) - len(claimed)
-  rows += [guildPlotRow(*plot) for plot in liveGuildPlots]
+  guildSquares = [dict(id=int(f[0]), x=float(f[1]), y=float(f[2]), z=float(f[3]), heading=float(f[4]))
+                  for f in (line.rstrip(chr(10)).split('	') for line in open(os.path.join(here, '..', 'content', 'sunriseHillsGuildSquares.tsv'), encoding='utf-8'))]
+  rows += [guildPlotRow(*plot, guildSquares) for plot in liveGuildPlots]
+  if sorted(row['door'] for row in rows[-len(liveGuildPlots):]) != sorted(square['id'] for square in guildSquares):
+    raise ValueError("the guild plots and Live's guild border doors do not match one to one")
   print(json.dumps(rows, indent=1))
   print(f"{len(claimed)} plots, each on its own border stone with a matching heading; every group matches Live's table; "
-        f"{unclaimed} unclaimed stones; {len(liveGuildPlots)} guild plots fitted to Live's corners", file=sys.stderr)
+        f"{unclaimed} unclaimed stones; {len(liveGuildPlots)} guild plots on Live's border doors, each within reach of its corners' fit", file=sys.stderr)

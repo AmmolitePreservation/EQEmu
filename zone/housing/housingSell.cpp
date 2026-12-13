@@ -713,10 +713,10 @@ namespace housing {
           if (!crateDefinition) {
             throw std::runtime_error(fmt::format("definition [{}], the Crate of Eviction, is not in the catalog", crateOfEvictionDefinition));
           }
-          // Named after the plot it empties, as Live names a reclaim's crate (AUD-45).
+          // Named for its recipient, as Live named a disband's crate ('Crate of Eviction, Ashvarin'; AUD-45).
           auto inserted = query(database, fmt::format(
             "INSERT INTO real_estate_properties (parent_id, definition_id, owner_character_id, name, archived) VALUES (0, {}, {}, '{}', {})",
-            crateOfEvictionDefinition, ownerId, Strings::Escape(standingIn.at(plot.id) + ", " + crateDefinition->row.name_segment), slot == INVALID_INDEX ? 1 : 0
+            crateOfEvictionDefinition, ownerId, Strings::Escape(crateDefinition->row.name_segment + ", " + owners.at(ownerId).name), slot == INVALID_INDEX ? 1 : 0
           ));
           const uint32 crateId = inserted.LastInsertedID();
           evictionCrates[crateId] = ownerId;

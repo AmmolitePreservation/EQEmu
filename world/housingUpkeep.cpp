@@ -175,21 +175,15 @@ namespace housing {
       query(database, fmt::format("DELETE FROM real_estate_properties WHERE id IN ({})", list));
     }
 
-    // A reclaim's Crate of Eviction is named after the plot it empties, as Live's are ('Rip Resurrected Village, 200 Guild Way,
-    // Crate of Eviction'; AUD-45): the neighborhood, the plot's address and the crate's own segment.
+    // A reclaim's Crate of Eviction is named for its recipient, as the one parentless Crate of Eviction read on Live is, a
+    // disband's ('Crate of Eviction, Ashvarin'; AUD-45; RCL-2 reads a reclaim's).
     std::string reclaimCrateName(const PropertyRow &plot) {
-      const auto neighborhoods = RealEstatePropertiesRepository::GetWhere(database, fmt::format("id = {}", plot.parent_id));
-      if (neighborhoods.size() != 1 || neighborhoods.front().name.empty()) {
-        throw std::runtime_error(fmt::format("plot [{}] stands in property [{}], which is no named neighborhood", plot.id, plot.parent_id));
+      auto segment = query(content_db, fmt::format("SELECT name_segment FROM real_estate_definitions WHERE id = {}", crateOfEvictionDefinition));
+      auto owner = query(database, fmt::format("SELECT name FROM character_data WHERE id = {}", plot.owner_character_id));
+      if (segment.RowCount() != 1 || owner.RowCount() != 1) {
+        throw std::runtime_error(fmt::format("the Crate of Eviction's definition [{}] or plot [{}]'s owner [{}] is missing", crateOfEvictionDefinition, plot.id, plot.owner_character_id));
       }
-      std::map<uint32, std::pair<std::string, std::string>> definitions;
-      for (auto row : query(content_db, fmt::format("SELECT id, address, name_segment FROM real_estate_definitions WHERE id IN ({}, {})", plot.definition_id, crateOfEvictionDefinition))) {
-        definitions[Strings::ToUnsignedInt(row[0])] = {row[1] ? row[1] : "", row[2] ? row[2] : ""};
-      }
-      if (!definitions.count(plot.definition_id) || definitions.at(plot.definition_id).first.empty() || !definitions.count(crateOfEvictionDefinition)) {
-        throw std::runtime_error(fmt::format("plot [{}]'s definition [{}] has no address, or the Crate of Eviction's definition is missing", plot.id, plot.definition_id));
-      }
-      return fmt::format("{}, {}, {}", neighborhoods.front().name, definitions.at(plot.definition_id).first, definitions.at(crateOfEvictionDefinition).second);
+      return fmt::format("{}, {}", segment.begin()[0], owner.begin()[0]);
     }
 
     // Reclaim (D7, RCL-1): everything on the plot goes into a Crate of Eviction archived for the owner, filled whatever its caps;
