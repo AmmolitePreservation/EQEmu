@@ -1,18 +1,18 @@
-recipe	product	name	trivial	components	basis
-4668	23034			21012:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green
-4669	23031			21009:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green
-4067	23043			21004:1;22101:1;22104:1;22133:1	EQ Traders: a Fine Plate Breastplate and Dark Green Dye, not the Pale Yellow boots' components
-4664	23039			21010:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green
-4665	23040			21010:1;22101:1;22103:1;22133:1	EQ Traders (three pages): Fine Plate Gauntlets and Green Dye, as Green Large Fine Plate Gauntlets
-4666	23035			21001:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green
-4667	23037			21008:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green
-4678	23320			21011:1;22101:1;22117:1;22133:1	EQ Traders: Fine Plate Greaves, not Gauntlets
-6374	23348			21023:1;22101:1;22116:1;22133:1	EQ Traders: Small Fine Plate Greaves, not Boots
-5645	22340			10426:2;10489:1;13006:1;16502:1;22040:1	EQ Traders: a Gold Bar, not Electrum
-7770	19184			16598:1:0;19158:1;19159:1;19174:1	EQ Traders: the short beer's own algae
-8516	13433			16908:1;16920:1	EQ Traders (pottery): the Unfired Barbarian Cookie Cutter, not the Animal one
-8800	13434			16908:1;16921:1	EQ Traders (pottery): the Unfired Gnome Cookie Cutter, not the Animal one
-9359	13435			16908:1;16922:1	EQ Traders (pottery): the Unfired Troll Cookie Cutter, not the Animal one
-9575	58161	Unfired Wayfarer Mug	46	58039:1;58135:1	EQ Traders: the mug's own recipe, named for what it makes, trivial 46
-10455	63604			58646:1;62521:1;63286:1;63289:1	EQ Traders: the platinum inlay's components, not the plain head's
-13292	35381			10489:1;34247:2:1;34477:1;34538:1;34546:1	EQ Traders: Cobalt Ore, not Tungsten
+recipe	product	name	trivial	components	candidateFrom	liveConfirmed
+4668	23034			21012:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	
+4669	23031			21009:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	
+4067	23043			21004:1;22101:1;22104:1;22133:1	EQ Traders: a Fine Plate Breastplate and Dark Green Dye, not the Pale Yellow boots' components	
+4664	23039			21010:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	
+4665	23040			21010:1;22101:1;22103:1;22133:1	EQ Traders (three pages): Fine Plate Gauntlets and Green Dye, as Green Large Fine Plate Gauntlets	
+4666	23035			21001:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	
+4667	23037			21008:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	
+4678	23320			21011:1;22101:1;22117:1;22133:1	EQ Traders: Fine Plate Greaves, not Gauntlets	
+6374	23348			21023:1;22101:1;22116:1;22133:1	EQ Traders: Small Fine Plate Greaves, not Boots	
+5645	22340			10426:2;10489:1;13006:1;16502:1;22040:1	EQ Traders: a Gold Bar, not Electrum	
+7770	19184			16598:1:0;19158:1;19159:1;19174:1	EQ Traders: the short beer's own algae	
+8516	13433			16908:1;16920:1	EQ Traders (pottery): the Unfired Barbarian Cookie Cutter, not the Animal one	
+8800	13434			16908:1;16921:1	EQ Traders (pottery): the Unfired Gnome Cookie Cutter, not the Animal one	
+9359	13435			16908:1;16922:1	EQ Traders (pottery): the Unfired Troll Cookie Cutter, not the Animal one	
+9575	58161	Unfired Wayfarer Mug	46	58039:1;58135:1	EQ Traders: the mug's own recipe, named for what it makes, trivial 46	
+10455	63604			58646:1;62521:1;63286:1;63289:1	EQ Traders: the platinum inlay's components, not the plain head's	
+13292	35381			10489:1;34247:2:1;34477:1;34538:1;34546:1	EQ Traders: Cobalt Ore, not Tungsten	

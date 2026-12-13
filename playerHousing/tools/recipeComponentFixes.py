@@ -1,4 +1,8 @@
-"""Writes sql/recipeComponentFixes.sql from content/recipeComponentFixes.tsv (worklist MNU-27).
+"""Writes sql/recipeComponentFixes.sql from the Live-confirmed rows of content/recipeComponentFixes.tsv (worklist MNU-27).
+
+A row is a candidate until its liveConfirmed column records the Live read that shows the recipe's components (Live is the
+oracle, and a recipe Live changed in a patch keeps its old version beside the new one); candidates, whatever their source
+(candidateFrom), are never written. With no confirmed row the file is removed.
 
 Each row gives a recipe its components (item:count or item:count:salvage, separated by ;), and its name and trivial where
 those columns are set. The SQL checks the recipe still makes the row's product; a listed item already in the recipe keeps its
@@ -19,7 +23,10 @@ sqlFile = folder / "sql" / "recipeComponentFixes.sql"
 def fixes():
   lines = fixesFile.read_text(encoding="utf-8").splitlines()
   for line in lines[1:]:
-    recipe, product, name, trivial, components, basis = line.split("\t")
+    recipe, product, name, trivial, components, candidateFrom, liveConfirmed = line.split("\t")
+    if not liveConfirmed:
+      continue
+    basis = f"{liveConfirmed} (candidate from {candidateFrom})"
     parsed = []
     for part in components.split(";"):
       fields = [int(value) for value in part.split(":")]
@@ -58,9 +65,9 @@ def recipeBlock(recipe, product, name, trivial, components, basis):
 def sqlText():
   rows = list(fixes())
   items = sorted({item for row in rows for item, _, _ in row[4]} | {row[1] for row in rows})
-  lines = ["-- Recipes that shared their components with recipes making other things, given the components EQ Traders lists for",
-           "-- their own product (MNU-27). Written by tools/recipeComponentFixes.py from content/recipeComponentFixes.tsv; a second",
-           "-- load gives the same rows.",
+  lines = ["-- Recipes that shared their components with recipes making other things, given the components Live shows for their",
+           "-- own product (MNU-27). Written by tools/recipeComponentFixes.py from the Live-confirmed rows of",
+           "-- content/recipeComponentFixes.tsv; a second load gives the same rows.",
            "DELIMITER //",
            "BEGIN NOT ATOMIC",
            "  DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;",
@@ -75,5 +82,9 @@ def sqlText():
 
 
 if __name__ == "__main__":
-  sqlFile.write_bytes(sqlText().encode("ascii"))
-  print(f"wrote {sqlFile.name}")
+  if not list(fixes()):
+    sqlFile.unlink(missing_ok=True)
+    print(f"no Live-confirmed fixes; {sqlFile.name} removed")
+  else:
+    sqlFile.write_bytes(sqlText().encode("ascii"))
+    print(f"wrote {sqlFile.name}")
