@@ -120,7 +120,7 @@ for row in liveProperties.values():
   compared += 1
   if composed != row['dynamicName']:
     mismatches.append((row['id'], composed, row['dynamicName']))
-if mismatches or compared != 216:
+if mismatches or compared != 236:
   raise AssertionError(f'{compared} Live names compared; composed from the catalog differ: {mismatches[:5]}')
 print(f"Live's property names: all {compared} whose definitions the catalog holds compose from the catalog exactly")
 check('crates: Small, Estate, All Hallows Eve, the Crate of Eviction', "SELECT GROUP_CONCAT(CONCAT_WS(':', id, max_items, max_non_real_estate_items, max_npc_items) ORDER BY id) FROM real_estate_definitions WHERE id IN (31, 174, 183, 184)",
