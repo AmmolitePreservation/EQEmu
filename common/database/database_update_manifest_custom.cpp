@@ -849,6 +849,39 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 )",
 		.content_schema_update = true,
 	},
+	ManifestEntry{
+		.version = 17,
+		.description = "2026_12_13_real_estate_item_actions",
+		.check = "SHOW TABLES LIKE 'real_estate_item_spells'",
+		.condition = "not_empty",
+		.match = "",
+		.sql =
+			R"(CREATE TABLE IF NOT EXISTS `real_estate_item_actions` (
+  `item_id` INT(11) UNSIGNED NOT NULL,
+  `action_id` INT(10) UNSIGNED NOT NULL,
+  `label_id` INT(10) UNSIGNED NOT NULL,
+  `spell_id` INT(11) UNSIGNED NULL DEFAULT NULL,
+  `dest_zone` VARCHAR(32) NULL DEFAULT NULL,
+  `dest_instance` INT(10) UNSIGNED NULL DEFAULT NULL,
+  `dest_x` FLOAT NULL DEFAULT NULL,
+  `dest_y` FLOAT NULL DEFAULT NULL,
+  `dest_z` FLOAT NULL DEFAULT NULL,
+  `dest_heading` FLOAT NULL DEFAULT NULL,
+  PRIMARY KEY (`item_id`, `action_id`),
+  CONSTRAINT `real_estate_item_actions_effect` CHECK (
+    (`spell_id` IS NOT NULL AND `dest_zone` IS NULL AND `dest_instance` IS NULL AND `dest_x` IS NULL AND `dest_y` IS NULL AND `dest_z` IS NULL AND `dest_heading` IS NULL)
+    OR (`spell_id` IS NULL AND `dest_zone` IS NOT NULL AND `dest_instance` IS NOT NULL AND `dest_x` IS NOT NULL AND `dest_y` IS NOT NULL AND `dest_z` IS NOT NULL AND `dest_heading` IS NOT NULL)
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+)"
+			R"(INSERT INTO `real_estate_item_actions` (`item_id`, `action_id`, `label_id`, `spell_id`)
+  SELECT `item_id`, `action_id`, `action_id`, `spell_id` FROM `real_estate_item_spells`
+  ON DUPLICATE KEY UPDATE `label_id` = VALUES(`label_id`), `spell_id` = VALUES(`spell_id`);
+)"
+			R"(DROP TABLE `real_estate_item_spells`;
+)",
+		.content_schema_update = true,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,

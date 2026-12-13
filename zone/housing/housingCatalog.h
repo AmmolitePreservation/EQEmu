@@ -9,6 +9,7 @@
 #include "../../common/repositories/real_estate_zone_templates_repository.h"
 
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -52,11 +53,23 @@ namespace housing {
     uint32 spellId;
   };
 
-  // A placed item's menu action that casts a spell on whoever picks it (real_estate_item_spells): Live's b code, which is
-  // also its label's db_str id, and the spell.
-  struct ItemSpell {
+  // Where a placed item's action moves the player, held as a door holds its destination (doors.dest_*).
+  struct ItemActionDestination {
+    std::string zone;
+    uint32 instance;
+    float x;
+    float y;
+    float z;
+    float heading;
+  };
+
+  // A placed item's own menu action (real_estate_item_actions): Live's b code, its label's db_str id, and either the spell it
+  // casts on whoever picks it or where it moves them.
+  struct ItemAction {
     uint32 action;
+    uint32 label;
     uint32 spellId;
+    std::optional<ItemActionDestination> destination;
   };
 
   struct CostOption {
@@ -90,7 +103,7 @@ namespace housing {
     const AuraItem *auraItem(uint32 itemId) const;
     std::set<uint32> auraSpellIds() const;
     std::set<uint32> auraItemIds() const;
-    const std::vector<ItemSpell> &itemSpells(uint32 itemId) const;
+    const std::vector<ItemAction> &itemActions(uint32 itemId) const;
     const std::map<uint32, Definition> &allDefinitions() const { return definitions; }
     const std::map<uint32, RealEstateRegionsRepository::RealEstateRegions> &allRegions() const { return regions; }
     WireWriter message(int upkeepPercent) const;
@@ -105,7 +118,7 @@ namespace housing {
     std::map<uint32, NpcItem> npcItems;
     std::set<uint32> npcItemsWithoutRows;
     std::map<uint32, AuraItem> auraItems;
-    std::map<uint32, std::vector<ItemSpell>> itemSpellRows;
+    std::map<uint32, std::vector<ItemAction>> itemActionRows;
     std::vector<std::string> lastProblems;
     bool loaded = false;
     uint32 generation = 0;

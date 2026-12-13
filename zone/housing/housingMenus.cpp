@@ -24,6 +24,7 @@
 #include "../npc.h"
 #include "../worldserver.h"
 #include "../zonedb.h"
+#include "../../common/zone_store.h"
 
 #include <algorithm>
 #include <cstring>
@@ -181,28 +182,29 @@ namespace housing {
     };
 
     // Live offered a bed's Take a Nap to its owner and to an Acquaintance, whose rank adds Interact Item, and neither to an
-    // unnamed visitor nor to the Visitor rank (MNU-6).
-    void addItemSpellInteractions(Client *client, const MenuSubject &subject, MenuInteractions &interactions) {
+    // unnamed visitor nor to the Visitor rank (MNU-6); the Shabby Lobby Door's row to a member of the hall's guild (MNU-24).
+    void addItemActionInteractions(Client *client, const MenuSubject &subject, MenuInteractions &interactions) {
       if (!subject.item.placed || !subject.inItemZone) {
         return;
       }
-      const std::vector<ItemSpell> &itemSpells = catalog().itemSpells(subject.item.item_id);
-      if (itemSpells.empty() || !mayTransact(client, subject.holder, subject.state.lookup(), subject.state.accessLookup())) {
+      const std::vector<ItemAction> &itemActions = catalog().itemActions(subject.item.item_id);
+      if (itemActions.empty() || !mayTransact(client, subject.holder, subject.state.lookup(), subject.state.accessLookup())) {
         return;
       }
-      for (const ItemSpell &itemSpell : itemSpells) {
-        interactions.entries.push_back(MenuEntry{9, itemSpell.action, itemSpell.action, none});
+      for (const ItemAction &itemAction : itemActions) {
+        interactions.entries.push_back(MenuEntry{9, itemAction.action, itemAction.label, none});
       }
     }
 
-    // An item's spell action casts its spell on the one who picked it; false when the item has no such action.
-    bool castItemSpell(Client *client, const Session &state, const Located &located, uint32 action) {
+    // An item's action casts its spell on the one who picked it, or moves them as a door moves them; false when the item has
+    // no such action.
+    bool useItemAction(Client *client, const Session &state, const Located &located, uint32 action) {
       if (!located.item.placed || !inItemZoneOf(state, located.item)) {
         return false;
       }
-      const std::vector<ItemSpell> &itemSpells = catalog().itemSpells(located.item.item_id);
-      const auto itemSpell = std::find_if(itemSpells.begin(), itemSpells.end(), [action](const ItemSpell &row) { return row.action == action; });
-      if (itemSpell == itemSpells.end()) {
+      const std::vector<ItemAction> &itemActions = catalog().itemActions(located.item.item_id);
+      const auto itemAction = std::find_if(itemActions.begin(), itemActions.end(), [action](const ItemAction &row) { return row.action == action; });
+      if (itemAction == itemActions.end()) {
         return false;
       }
       if (!mayTransact(client, *located.holder, state.lookup(), state.accessLookup())) {
@@ -213,10 +215,16 @@ namespace housing {
         client->MessageString(Chat::Red, tooFarFromItem);
         return true;
       }
-      if (!client->SpellFinished(static_cast<uint16>(itemSpell->spellId), client)) {
-        throw std::runtime_error(fmt::format("spell [{}] of record [{}]'s action [{}] did not finish", itemSpell->spellId, located.item.id, action));
+      if (const auto &destination = itemAction->destination) {
+        LogHousing("[{}] used action [{}] of record [{}]: to [{}] instance [{}] at ({}, {}, {}) heading [{}]", client->GetCleanName(), action,
+          located.item.id, destination->zone, destination->instance, destination->x, destination->y, destination->z, destination->heading);
+        client->MovePC(ZoneID(destination->zone), destination->instance, destination->x, destination->y, destination->z, destination->heading);
+        return true;
       }
-      LogHousing("[{}] used action [{}] of record [{}]: spell [{}]", client->GetCleanName(), action, located.item.id, itemSpell->spellId);
+      if (!client->SpellFinished(static_cast<uint16>(itemAction->spellId), client)) {
+        throw std::runtime_error(fmt::format("spell [{}] of record [{}]'s action [{}] did not finish", itemAction->spellId, located.item.id, action));
+      }
+      LogHousing("[{}] used action [{}] of record [{}]: spell [{}]", client->GetCleanName(), action, located.item.id, itemAction->spellId);
       return true;
     }
 
@@ -252,7 +260,7 @@ namespace housing {
       const auto listOf = state.accessLookup();
       MenuInteractions menu;
       addNpcItemInteractions(client, subject, menu);
-      addItemSpellInteractions(client, subject, menu);
+      addItemActionInteractions(client, subject, menu);
       addContainerInteractions(client, subject, menu);
       addGuildServiceInteractions(client, subject, menu);
       const bool house = isHouse(carried);
@@ -502,7 +510,7 @@ namespace housing {
       if (!located) {
         return;
       }
-      if (castItemSpell(client, *state, *located, action->b)) {
+      if (useItemAction(client, *state, *located, action->b)) {
         return;
       }
       if (!located->item.placed || !inItemZoneOf(*state, located->item) || !isNpcItemId(located->item.item_id)) {

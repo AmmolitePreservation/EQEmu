@@ -382,25 +382,36 @@ namespace housing {
       auraItems[itemId] = AuraItem{auraType, spellId};
     }
 
-    itemSpellRows.clear();
-    auto itemSpellQuery = content_db.QueryDatabase("SELECT item_id, action_id, spell_id FROM real_estate_item_spells ORDER BY item_id, action_id");
-    if (!itemSpellQuery.Success()) {
-      problems.push_back(fmt::format("the item spells could not be read: {}", itemSpellQuery.ErrorMessage()));
+    itemActionRows.clear();
+    auto itemActionQuery = content_db.QueryDatabase(
+      "SELECT item_id, action_id, label_id, spell_id, dest_zone, dest_instance, dest_x, dest_y, dest_z, dest_heading "
+      "FROM real_estate_item_actions ORDER BY item_id, action_id");
+    if (!itemActionQuery.Success()) {
+      problems.push_back(fmt::format("the item actions could not be read: {}", itemActionQuery.ErrorMessage()));
     }
-    for (auto row : itemSpellQuery) {
+    for (auto row : itemActionQuery) {
       const uint32 itemId = Strings::ToUnsignedInt(row[0]);
-      const uint32 action = Strings::ToUnsignedInt(row[1]);
-      const uint32 spellId = Strings::ToUnsignedInt(row[2]);
+      ItemAction itemAction{Strings::ToUnsignedInt(row[1]), Strings::ToUnsignedInt(row[2]), 0, std::nullopt};
       const EQ::ItemHousingTail *tail = EQ::placeableTail(itemId);
       if (!tail || !tail->placeable || npcItemIdSet.count(itemId)) {
-        itemProblems.push_back(fmt::format("item spell action [{}] names item [{}], which is not a placeable item outside the NPC items; it is left out", action, itemId));
+        itemProblems.push_back(fmt::format("item action [{}] names item [{}], which is not a placeable item outside the NPC items; it is left out", itemAction.action, itemId));
         continue;
       }
-      if (spellId > 0xFFFF || !IsValidSpell(spellId)) {
-        itemProblems.push_back(fmt::format("item [{}]'s action [{}] casts spell [{}], which does not exist; it is left out", itemId, action, spellId));
-        continue;
+      if (row[3]) {
+        itemAction.spellId = Strings::ToUnsignedInt(row[3]);
+        if (itemAction.spellId > 0xFFFF || !IsValidSpell(itemAction.spellId)) {
+          itemProblems.push_back(fmt::format("item [{}]'s action [{}] casts spell [{}], which does not exist; it is left out", itemId, itemAction.action, itemAction.spellId));
+          continue;
+        }
+      } else {
+        itemAction.destination = ItemActionDestination{row[4], Strings::ToUnsignedInt(row[5]), Strings::ToFloat(row[6]), Strings::ToFloat(row[7]),
+          Strings::ToFloat(row[8]), Strings::ToFloat(row[9])};
+        if (!ZoneID(itemAction.destination->zone)) {
+          itemProblems.push_back(fmt::format("item [{}]'s action [{}] goes to zone [{}], which does not exist; it is left out", itemId, itemAction.action, itemAction.destination->zone));
+          continue;
+        }
       }
-      itemSpellRows[itemId].push_back(ItemSpell{action, spellId});
+      itemActionRows[itemId].push_back(itemAction);
     }
 
     const int maxChildrenOverride = RuleI(Housing, MaxHousesOverride);
@@ -503,10 +514,10 @@ namespace housing {
     return found == auraItems.end() ? nullptr : &found->second;
   }
 
-  const std::vector<ItemSpell> &Catalog::itemSpells(uint32 itemId) const {
-    static const std::vector<ItemSpell> none;
-    auto found = itemSpellRows.find(itemId);
-    return found == itemSpellRows.end() ? none : found->second;
+  const std::vector<ItemAction> &Catalog::itemActions(uint32 itemId) const {
+    static const std::vector<ItemAction> none;
+    auto found = itemActionRows.find(itemId);
+    return found == itemActionRows.end() ? none : found->second;
   }
 
   std::set<uint32> Catalog::auraSpellIds() const {

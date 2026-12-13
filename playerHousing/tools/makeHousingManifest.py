@@ -6,7 +6,8 @@ to item_instances; version 4 Live's item housing values (sql/itemHousingAdoption
 version after them adds columns to one EQEmu table (columnFiles: the zone header fields RoF2 reads, the doors' RealEstateDoorID,
 the safe return's property, the trophy tribute columns) and runs while the table lacks the first column it adds; a table file
 creates one table; an enum file adds a value to a column's ENUM and runs while the column's type lacks it; a conversion file moves
-data out of a column and drops it, and runs while the column is there. Each statement becomes its own raw string
+data out of a column and drops it, and runs while the column is there; a table conversion file moves a table's rows
+into another and drops it, and runs while the table is there. Each statement becomes its own raw string
 literal (MSVC limits one literal to about 16 KB). A schema migration checks for the last table it creates, so one stopped part
 way runs again (every table is IF NOT EXISTS, and the holder's statements repeat safely); version 4 runs whenever it is pending, every statement in it repeatable.
 
@@ -74,6 +75,10 @@ enumFiles = [
 conversionFiles = [
   (16, '2026_12_10_tradeskill_recipe_containers', 'recipeContainers.sql', 'tradeskill_recipe_entries', 'iscontainer', 'true'),
 ]
+# (version, description, SQL file, the table the file empties into another and drops, content database)
+tableConversionFiles = [
+  (17, '2026_12_13_real_estate_item_actions', 'realEstateItemActions.sql', 'real_estate_item_spells', 'true'),
+]
 
 itemTail = statements(open(os.path.join(here, '..', 'sql', 'itemHousingTail.sql')).read())
 itemAdoption = statements(open(os.path.join(here, '..', 'sql', 'itemHousingAdoption.sql')).read())
@@ -96,4 +101,7 @@ print(entry(1, '2026_09_26_items_housing_tail', "SHOW COLUMNS FROM `items` LIKE 
                 for version, description, file, table, column, value, content in enumFiles)
       + ''.join(entry(version, description, f"SHOW COLUMNS FROM `{table}` LIKE '{column}'", 'not_empty',
                       statements(open(os.path.join(here, '..', 'sql', file)).read()), content)
-                for version, description, file, table, column, content in conversionFiles), end='')
+                for version, description, file, table, column, content in conversionFiles)
+      + ''.join(entry(version, description, f"SHOW TABLES LIKE '{table}'", 'not_empty',
+                      statements(open(os.path.join(here, '..', 'sql', file)).read()), content)
+                for version, description, file, table, content in tableConversionFiles), end='')
