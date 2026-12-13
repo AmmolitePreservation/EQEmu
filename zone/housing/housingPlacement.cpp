@@ -514,7 +514,7 @@ namespace housing {
       const uint32 owner = ownerFor(destination, lookup);
       if (candidate.carried) {
         query(database, fmt::format(
-          "UPDATE real_estate_properties SET parent_id = {}, owner_character_id = {}, archived = 0, revision = revision + 1 WHERE id = {}",
+          "UPDATE real_estate_properties SET parent_id = {}, owner_character_id = {}, name = '', archived = 0, revision = revision + 1 WHERE id = {}",
           destination.id, owner, candidate.carried->id
         ));
         changed.insert(candidate.carried->id);
@@ -1427,9 +1427,10 @@ namespace housing {
       }
       if (candidate.carried) {
         if (carriesItems) {
+          const std::string lastPlace = propertyName(candidate.carried->id);
           query(database, fmt::format(
-            "UPDATE real_estate_properties SET parent_id = 0, owner_character_id = {}, archived = 0, revision = revision + 1 WHERE id = {}",
-            client->CharacterID(), candidate.carried->id
+            "UPDATE real_estate_properties SET parent_id = 0, owner_character_id = {}, name = '{}', archived = 0, revision = revision + 1 WHERE id = {}",
+            client->CharacterID(), Strings::Escape(lastPlace), candidate.carried->id
           ));
           changedProperties[candidate.carried->id] = PropertyChangedPayload{candidate.carried->owner_character_id, client->CharacterID(), 0, 0};
         }

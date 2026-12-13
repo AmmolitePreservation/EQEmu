@@ -141,7 +141,8 @@ namespace housing {
           case DefinitionType::guildHall:
           case DefinitionType::playerHouse:
           case DefinitionType::movingCrate:
-            parts.push_back(definition->row.name_segment);
+            // Off its place a house, hall or crate is named for where it last stood, as Live's records are (INT-41, AUD-45).
+            parts.push_back(!current.parent_id && !current.name.empty() ? current.name : definition->row.name_segment);
             break;
           default:
             problems.push_back(fmt::format("property [{}] is of definition type [{}], which has no name rule", current.id, definition->row.type));

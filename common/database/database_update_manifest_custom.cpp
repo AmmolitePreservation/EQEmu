@@ -882,6 +882,17 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 )",
 		.content_schema_update = true,
 	},
+	ManifestEntry{
+		.version = 18,
+		.description = "2026_12_13_real_estate_properties_name_width",
+		.check = "SHOW COLUMNS FROM `real_estate_properties` LIKE 'name'",
+		.condition = "contains",
+		.match = "varchar(64)",
+		.sql =
+			R"(ALTER TABLE `real_estate_properties` MODIFY COLUMN `name` VARCHAR(255) NOT NULL DEFAULT '';
+)",
+		.content_schema_update = false,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,

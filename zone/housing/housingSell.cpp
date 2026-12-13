@@ -432,9 +432,10 @@ namespace housing {
         crateSlot = client->GetInv().FindFirstFreeSlotThatFitsItem(crateItem->GetItem());
         if (crateCarriesProperty) {
           crateItem->SetAttuned(true);
+          const std::string lastPlace = propertyName(crate.id);
           query(database, fmt::format(
-            "UPDATE real_estate_properties SET parent_id = 0, owner_character_id = {}, archived = 0, revision = revision + 1 WHERE id = {}",
-            client->CharacterID(), crate.id
+            "UPDATE real_estate_properties SET parent_id = 0, owner_character_id = {}, name = '{}', archived = 0, revision = revision + 1 WHERE id = {}",
+            client->CharacterID(), Strings::Escape(lastPlace), crate.id
           ));
         }
         else {
@@ -685,9 +686,10 @@ namespace housing {
               }
               if (holdsContents(database, row.carried_property_id)) {
                 crateItem->SetAttuned(true);
+                const std::string lastPlace = propertyName(row.carried_property_id);
                 queryOneRow(database, fmt::format(
-                  "UPDATE real_estate_properties SET parent_id = 0, owner_character_id = {}, guild_id = 0, upkeep_expired_time = 0, revision = revision + 1 WHERE id = {}",
-                  ownerId, row.carried_property_id
+                  "UPDATE real_estate_properties SET parent_id = 0, owner_character_id = {}, guild_id = 0, upkeep_expired_time = 0, name = '{}', revision = revision + 1 WHERE id = {}",
+                  ownerId, Strings::Escape(lastPlace), row.carried_property_id
                 ));
               }
               else {
@@ -707,9 +709,14 @@ namespace housing {
             continue;
           }
           // Without a free parcel slot the crate waits as a reclaimed plot's does, for a zone-in with room.
+          const Definition *crateDefinition = catalog().definition(crateOfEvictionDefinition);
+          if (!crateDefinition) {
+            throw std::runtime_error(fmt::format("definition [{}], the Crate of Eviction, is not in the catalog", crateOfEvictionDefinition));
+          }
+          // Named after the plot it empties, as Live names a reclaim's crate (AUD-45).
           auto inserted = query(database, fmt::format(
-            "INSERT INTO real_estate_properties (parent_id, definition_id, owner_character_id, archived) VALUES (0, {}, {}, {})",
-            crateOfEvictionDefinition, ownerId, slot == INVALID_INDEX ? 1 : 0
+            "INSERT INTO real_estate_properties (parent_id, definition_id, owner_character_id, name, archived) VALUES (0, {}, {}, '{}', {})",
+            crateOfEvictionDefinition, ownerId, Strings::Escape(standingIn.at(plot.id) + ", " + crateDefinition->row.name_segment), slot == INVALID_INDEX ? 1 : 0
           ));
           const uint32 crateId = inserted.LastInsertedID();
           evictionCrates[crateId] = ownerId;

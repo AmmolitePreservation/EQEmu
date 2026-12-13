@@ -175,6 +175,23 @@ namespace housing {
       query(database, fmt::format("DELETE FROM real_estate_properties WHERE id IN ({})", list));
     }
 
+    // A reclaim's Crate of Eviction is named after the plot it empties, as Live's are ('Rip Resurrected Village, 200 Guild Way,
+    // Crate of Eviction'; AUD-45): the neighborhood, the plot's address and the crate's own segment.
+    std::string reclaimCrateName(const PropertyRow &plot) {
+      const auto neighborhoods = RealEstatePropertiesRepository::GetWhere(database, fmt::format("id = {}", plot.parent_id));
+      if (neighborhoods.size() != 1 || neighborhoods.front().name.empty()) {
+        throw std::runtime_error(fmt::format("plot [{}] stands in property [{}], which is no named neighborhood", plot.id, plot.parent_id));
+      }
+      std::map<uint32, std::pair<std::string, std::string>> definitions;
+      for (auto row : query(content_db, fmt::format("SELECT id, address, name_segment FROM real_estate_definitions WHERE id IN ({}, {})", plot.definition_id, crateOfEvictionDefinition))) {
+        definitions[Strings::ToUnsignedInt(row[0])] = {row[1] ? row[1] : "", row[2] ? row[2] : ""};
+      }
+      if (!definitions.count(plot.definition_id) || definitions.at(plot.definition_id).first.empty() || !definitions.count(crateOfEvictionDefinition)) {
+        throw std::runtime_error(fmt::format("plot [{}]'s definition [{}] has no address, or the Crate of Eviction's definition is missing", plot.id, plot.definition_id));
+      }
+      return fmt::format("{}, {}, {}", neighborhoods.front().name, definitions.at(plot.definition_id).first, definitions.at(crateOfEvictionDefinition).second);
+    }
+
     // Reclaim (D7, RCL-1): everything on the plot goes into a Crate of Eviction archived for the owner, filled whatever its caps;
     // a deleted owner gets none.
     uint32 reclaim(const PropertyRow &plot, bool itemsLost, ListChanges &changes) {
@@ -188,8 +205,8 @@ namespace housing {
           throw std::runtime_error(fmt::format("definition [{}], the Crate of Eviction, is not a moving crate", crateOfEvictionDefinition));
         }
         auto inserted = query(database, fmt::format(
-          "INSERT INTO real_estate_properties (parent_id, definition_id, owner_character_id, archived) VALUES (0, {}, {}, 1)",
-          crateOfEvictionDefinition, plot.owner_character_id
+          "INSERT INTO real_estate_properties (parent_id, definition_id, owner_character_id, name, archived) VALUES (0, {}, {}, '{}', 1)",
+          crateOfEvictionDefinition, plot.owner_character_id, Strings::Escape(reclaimCrateName(plot))
         ));
         crateId = inserted.LastInsertedID();
         for (const auto &row : packPlotInto(database, plot.id, crateId)) {
