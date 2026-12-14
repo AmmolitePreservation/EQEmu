@@ -9,7 +9,8 @@ those columns are set. The SQL checks the recipe still makes the row's product; 
 row as it is but for its component count; a new item gets a row with its count and its salvage (the count unless given, as on
 most rows; given where the item it replaces salvaged otherwise); every other row loses its component and salvage counts and
 keeps its success and fail returns (EQ Traders keeps a failed Othmir Short Beer's returned Cask, for one); rows left with no
-count go. A second load gives the same rows.
+count go. A row whose components read 'disabled' is a duplicate of a recipe Live shows once: the SQL checks it still makes
+its product and disables it. A second load gives the same rows.
 
 Usage: python recipeComponentFixes.py
 """
@@ -27,6 +28,9 @@ def fixes():
     if not liveConfirmed:
       continue
     basis = f"{liveConfirmed} (candidate from {candidateFrom})"
+    if components == "disabled":
+      yield int(recipe), int(product), name, trivial, None, basis
+      continue
     parsed = []
     for part in components.split(";"):
       fields = [int(value) for value in part.split(":")]
@@ -43,12 +47,14 @@ def quote(text):
 
 
 def recipeBlock(recipe, product, name, trivial, components, basis):
-  listed = ", ".join(str(item) for item, _, _ in components)
   block = [f"  -- {recipe}: {basis}",
            f"  IF NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = {recipe} AND item_id = {product} AND successcount > 0) THEN",
            f"    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'recipe {recipe} no longer makes item {product}';",
-           "  END IF;",
-           f"  UPDATE tradeskill_recipe_entries SET componentcount = 0, salvagecount = 0 WHERE recipe_id = {recipe} AND item_id NOT IN ({listed});"]
+           "  END IF;"]
+  if components is None:
+    return block + [f"  UPDATE tradeskill_recipe SET enabled = 0 WHERE id = {recipe};"]
+  listed = ", ".join(str(item) for item, _, _ in components)
+  block += [f"  UPDATE tradeskill_recipe_entries SET componentcount = 0, salvagecount = 0 WHERE recipe_id = {recipe} AND item_id NOT IN ({listed});"]
   for item, count, salvage in components:
     block += [f"  UPDATE tradeskill_recipe_entries SET componentcount = {count} WHERE recipe_id = {recipe} AND item_id = {item};",
               f"  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)",
@@ -64,7 +70,7 @@ def recipeBlock(recipe, product, name, trivial, components, basis):
 
 def sqlText():
   rows = list(fixes())
-  items = sorted({item for row in rows for item, _, _ in row[4]} | {row[1] for row in rows})
+  items = sorted({item for row in rows for item, _, _ in row[4] or []} | {row[1] for row in rows})
   lines = ["-- Recipes that shared their components with recipes making other things, given the components Live shows for their",
            "-- own product (MNU-27). Written by tools/recipeComponentFixes.py from the Live-confirmed rows of",
            "-- content/recipeComponentFixes.tsv; a second load gives the same rows.",

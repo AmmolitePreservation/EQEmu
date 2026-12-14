@@ -1,18 +1,18 @@
 recipe	product	name	trivial	components	candidateFrom	liveConfirmed
-4668	23034			21012:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	
-4669	23031			21009:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	
-4067	23043			21004:1;22101:1;22104:1;22133:1	EQ Traders: a Fine Plate Breastplate and Dark Green Dye, not the Pale Yellow boots' components	
-4664	23039			21010:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	
-4665	23040			21010:1;22101:1;22103:1;22133:1	EQ Traders (three pages): Fine Plate Gauntlets and Green Dye, as Green Large Fine Plate Gauntlets	
-4666	23035			21001:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	
-4667	23037			21008:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	
-4678	23320			21011:1;22101:1;22117:1;22133:1	EQ Traders: Fine Plate Greaves, not Gauntlets	
-6374	23348			21023:1;22101:1;22116:1;22133:1	EQ Traders: Small Fine Plate Greaves, not Boots	
+4668	23034			21024:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Forge: Live recipe 8584, trivial 36, Small Fine Plate Boots 21024, Jar of Lacquer 22101, Green Dye 22103 and Jar of Acid 22133 (the candidate kept Fine Plate Boots 21012)
+4669	23031			21021:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Forge: Live recipe 8581, trivial 36, Small Fine Plate Bracer 21021, Jar of Lacquer 22101, Green Dye 22103 and Jar of Acid 22133 (the candidate kept Fine Plate Bracer 21009)
+4067	23043			disabled	EQ Traders: a Fine Plate Breastplate and Dark Green Dye, not the Pale Yellow boots' components	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Forge: Live has one Dark Green Fine Plate Breastplate recipe (8593, trivial 36: Fine Plate Breastplate 21004, Jar of Lacquer 22101, Dark Green Dye 22104 and Jar of Acid 22133), which ProjectEQ's recipe 4066 already is; 4067 is disabled, not made a second copy
+4664	23039			21034:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Forge: Live recipe 8589, trivial 36, Large Fine Plate Gauntlets 21034, Jar of Lacquer 22101, Green Dye 22103 and Jar of Acid 22133 (the candidate kept Fine Plate Gauntlets 21010)
+4665	23040			21035:1;22101:1;22103:1;22133:1	EQ Traders (three pages): Fine Plate Gauntlets and Green Dye, as Green Large Fine Plate Gauntlets	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Forge: Live recipe 8590, trivial 36, Large Fine Plate Greaves 21035, Jar of Lacquer 22101, Green Dye 22103 and Jar of Acid 22133 (the candidate took Fine Plate Gauntlets 21010 from EQ Traders)
+4666	23035			21025:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Forge: Live recipe 8585, trivial 36, Large Fine Plate Helm 21025, Jar of Lacquer 22101, Green Dye 22103 and Jar of Acid 22133 (the candidate kept Fine Plate Helm 21001)
+4667	23037			21032:1;22101:1;22103:1;22133:1	EQ Traders: Green Dye, not Dark Green	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Forge: Live recipe 8587, trivial 36, Large Fine Plate Vambraces 21032, Jar of Lacquer 22101, Green Dye 22103 and Jar of Acid 22133 (the candidate kept Fine Plate Vambraces 21008)
+4678	23320			21011:1;22101:1;22117:1;22133:1	EQ Traders: Fine Plate Greaves, not Gauntlets	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Forge: Live recipe 8870, trivial 36, Fine Plate Greaves 21011, Jar of Lacquer 22101, Grey Dye 22117 and Jar of Acid 22133
+6374	23348			21023:1;22101:1;22116:1;22133:1	EQ Traders: Small Fine Plate Greaves, not Boots	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Forge: Live recipe 8898, trivial 36, Small Fine Plate Greaves 21023, Jar of Lacquer 22101, Light Grey Dye 22116 and Jar of Acid 22133
 5645	22340			10426:2;10489:1;13006:1;16502:1;22040:1	EQ Traders: a Gold Bar, not Electrum	
-7770	19184			16598:1:0;19158:1;19159:1;19174:1	EQ Traders: the short beer's own algae	
-8516	13433			16908:1;16920:1	EQ Traders (pottery): the Unfired Barbarian Cookie Cutter, not the Animal one	
-8800	13434			16908:1;16921:1	EQ Traders (pottery): the Unfired Gnome Cookie Cutter, not the Animal one	
-9359	13435			16908:1;16922:1	EQ Traders (pottery): the Unfired Troll Cookie Cutter, not the Animal one	
+7770	19184			16598:1:0;19158:1;19159:1;19174:1	EQ Traders: the short beer's own algae	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Brewing Barrel: Live recipe 3919, trivial 31, Bottle 16598, Azure Algae 19158, Ochre Algae 19159 and White Algae 19174; the Cask a failure returns is ProjectEQ's row as it was, which EQ Traders also gives (a recipe row does not show returns)
+8516	13433			16908:1;16920:1	EQ Traders (pottery): the Unfired Barbarian Cookie Cutter, not the Animal one	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Kiln: Live recipe 1107, trivial 17, High Quality Firing Sheet 16908 and Unfired Barbarian Cookie Cutter 16920
+8800	13434		17	16908:1;16921:1	EQ Traders (pottery): the Unfired Gnome Cookie Cutter, not the Animal one	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Kiln: Live recipe 1108, trivial 17, High Quality Firing Sheet 16908 and Unfired Gnome Cookie Cutter 16921
+9359	13435		17	16908:1;16922:1	EQ Traders (pottery): the Unfired Troll Cookie Cutter, not the Animal one	Live 2026-12-14, Brogmaw at the Plane of Knowledge's Kiln: Live recipe 1109, trivial 17, High Quality Firing Sheet 16908 and Unfired Troll Cookie Cutter 16922
 9575	58161	Unfired Wayfarer Mug	46	58039:1;58135:1	EQ Traders: the mug's own recipe, named for what it makes, trivial 46	
 10455	63604			58646:1;62521:1;63286:1;63289:1	EQ Traders: the platinum inlay's components, not the plain head's	
 13292	35381			10489:1;34247:2:1;34477:1;34538:1;34546:1	EQ Traders: Cobalt Ore, not Tungsten	
