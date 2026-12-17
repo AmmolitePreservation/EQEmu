@@ -1,5 +1,6 @@
 #include "housingHandlers.h"
 
+#include "housing.h"
 #include "housingAccess.h"
 #include "housingCatalog.h"
 #include "housingEvents.h"
