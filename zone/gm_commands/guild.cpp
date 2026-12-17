@@ -318,30 +318,88 @@ void command_guild(Client* c, const Seperator* sep)
 				);
 			}
 
-			if (guild_id && guild_id != GUILD_NONE) {
+			CharGuildInfo member;
+			if (!guild_mgr.GetCharInfo(character_id, member)) {
 				c->Message(
 					Chat::White,
 					fmt::format(
-						"{} ({}) has {} put into {} ({}).",
-						character_name,
-						character_id,
-						guild_mgr.SetGuild(client, guild_id, GUILD_MEMBER) ? "been" : "failed to be",
-						guild_mgr.GetGuildNameByID(guild_id),
-						guild_id
-					).c_str()
-				);
-			}
-			else {
-				guild_mgr.SetGuild(client, GUILD_NONE, 0);
-				c->Message(
-					Chat::White,
-					fmt::format(
-						"{} ({}) is now Guildless.",
+						"The guild membership of {} ({}) could not be read.",
 						character_name,
 						character_id
 					).c_str()
 				);
+				return;
 			}
+
+			if (member.guild_id == guild_id) {
+				c->Message(
+					Chat::White,
+					fmt::format(
+						"{} ({}) is already {}.",
+						character_name,
+						character_id,
+						guild_id == GUILD_NONE ?
+						"Guildless" :
+						fmt::format("in {} ({})", guild_mgr.GetGuildNameByID(guild_id), guild_id)
+					).c_str()
+				);
+				return;
+			}
+
+			if (member.guild_id != GUILD_NONE && guild_mgr.FindGuildByLeader(character_id) == member.guild_id) {
+				c->Message(
+					Chat::White,
+					fmt::format(
+						"{} ({}) leads {} ({}); give it another leader with #guild setleader, or delete it, first.",
+						character_name,
+						character_id,
+						guild_mgr.GetGuildNameByID(member.guild_id),
+						member.guild_id
+					).c_str()
+				);
+				return;
+			}
+
+			if (guild_id == GUILD_NONE) {
+				// SetGuild takes no guild for an answer and needs the client in this zone; /guildremove's way reaches the member
+				// in any zone, or offline, through world.
+				guild_mgr.RemoveMember(member.guild_id, character_id, character_name);
+				c->Message(
+					Chat::White,
+					fmt::format(
+						"{} ({}) has been removed from {} ({}) and is now Guildless.",
+						character_name,
+						character_id,
+						guild_mgr.GetGuildNameByID(member.guild_id),
+						member.guild_id
+					).c_str()
+				);
+				return;
+			}
+
+			if (!client) {
+				c->Message(
+					Chat::White,
+					fmt::format(
+						"{} ({}) is not in this zone; a character is put into a guild in the zone it stands in.",
+						character_name,
+						character_id
+					).c_str()
+				);
+				return;
+			}
+
+			c->Message(
+				Chat::White,
+				fmt::format(
+					"{} ({}) has {} put into {} ({}).",
+					character_name,
+					character_id,
+					guild_mgr.SetGuild(client, guild_id, GUILD_MEMBER) ? "been" : "failed to be",
+					guild_mgr.GetGuildNameByID(guild_id),
+					guild_id
+				).c_str()
+			);
 		}
 	}
 	else if (is_set_leader) {
