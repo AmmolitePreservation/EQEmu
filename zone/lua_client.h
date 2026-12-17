@@ -389,6 +389,7 @@ public:
 	uint32 GetAlternateCurrencyValue(uint32 currency);
 	void SendWebLink(const char *site);
 	bool HasSpellScribed(int spell_id);
+	bool CheckLoreConflict(uint32 item_id);
 	void ClearAccountFlag(const std::string& flag);
 	void SetAccountFlag(const std::string& flag, const std::string& value);
 	std::string GetAccountFlag(const std::string& flag);

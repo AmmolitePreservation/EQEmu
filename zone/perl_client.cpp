@@ -1532,6 +1532,11 @@ int Perl_Client_GetInstanceID(Client* self) // @categories Adventures and Expedi
 	return self->GetInstanceID();
 }
 
+bool Perl_Client_CheckLoreConflict(Client* self, uint32 item_id) // @categories Inventory and Items
+{
+	return self->CheckLoreConflict(database.GetItem(item_id));
+}
+
 bool Perl_Client_HasSpellScribed(Client* self, int spell_id) // @categories Spells and Disciplines
 {
 	return self->HasSpellScribed(spell_id);
@@ -3677,6 +3682,7 @@ void perl_register_client()
 	package.add("HasPEQZoneFlag", &Perl_Client_HasPEQZoneFlag);
 	package.add("HasRecipeLearned", &Perl_Client_HasRecipeLearned);
 	package.add("HasSkill", &Perl_Client_HasSkill);
+	package.add("CheckLoreConflict", &Perl_Client_CheckLoreConflict);
 	package.add("HasSpellScribed", &Perl_Client_HasSpellScribed);
 	package.add("HasZoneFlag", &Perl_Client_HasZoneFlag);
 	package.add("Hungry", &Perl_Client_Hungry);

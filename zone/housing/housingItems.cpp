@@ -1,5 +1,6 @@
 #include "housingItems.h"
 
+#include "housing.h"
 #include "housingStore.h"
 
 #include "../../common/eqemu_logsys.h"
@@ -36,6 +37,32 @@ namespace housing {
         .lengthString(owner ? std::to_string(owner->accountId) : "");
       const std::string serialized = RoF2::SerializeItemForHousing(&instance, EQ::invslot::SLOT_INVALID, ItemPacketViewLink);
       message.bytes(serialized.data(), serialized.size());
+      return true;
+    }
+  }
+
+  bool loreInRealEstate(uint32 characterId, const EQ::ItemData *item, uint32 exceptRecord) {
+    if (!item || !item->LoreFlag || item->LoreGroup == 0) {
+      return false;
+    }
+    try {
+      std::string itemIds = std::to_string(item->ID);
+      if (item->LoreGroup > 0) {
+        auto rows = content_db.QueryDatabase(fmt::format("SELECT id FROM items WHERE loregroup = {}", item->LoreGroup));
+        if (!rows.Success()) {
+          throw std::runtime_error(fmt::format("lore group [{}] could not be read: {}", item->LoreGroup, rows.ErrorMessage()));
+        }
+        for (auto row : rows) {
+          itemIds += fmt::format(", {}", row[0]);
+        }
+      }
+      return !RealEstateItemsRepository::GetWhere(
+        database, fmt::format("owner_character_id = {} AND item_id IN ({}) AND id <> {} LIMIT 1", characterId, itemIds, exceptRecord)
+      ).empty();
+    }
+    catch (const std::exception &error) {
+      // Unread, the item counts as held: a refused lore item is put right by a retry, a second one is not.
+      LogError("Housing: lore item [{}] in character [{}]'s real estate could not be read: {}", item->ID, characterId, error.what());
       return true;
     }
   }

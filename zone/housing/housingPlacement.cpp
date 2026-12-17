@@ -1127,7 +1127,7 @@ namespace housing {
       if (typeOf(holder) == DefinitionType::movingCrate) {
         facts.plotUpkeepExpired = false;
       }
-      facts.loreHeld = candidate.item->LoreFlag && client->CheckLoreConflict(candidate.item);
+      facts.loreHeld = client->HoldsLoreItem(candidate.item) || loreInRealEstate(client->CharacterID(), candidate.item, taken.id);
       facts.takerCarriesSameKindWithItems = takerCarriesSameKind;
       facts.inventoryRoom = slot != INVALID_INDEX;
       const ItemResult result = pickUpResult(facts);

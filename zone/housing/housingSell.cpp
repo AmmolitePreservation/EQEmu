@@ -380,7 +380,7 @@ namespace housing {
         if ((!crateData->NoDrop || crateRow->attuned) && crateRow->owner_character_id != client->CharacterID()) {
           throw SellRefusal("the crate is No Trade and the seller did not place it", crateNoTrade);
         }
-        if (crateData->LoreFlag && client->CheckLoreConflict(crateData)) {
+        if (client->HoldsLoreItem(crateData) || loreInRealEstate(client->CharacterID(), crateData, crateRow->id)) {
           throw SellRefusal("the crate is Lore and the seller holds one", crateLoreHeld);
         }
       }

@@ -1540,6 +1540,11 @@ void Lua_Client::SendWebLink(const char *site) {
 	self->SendWebLink(site);
 }
 
+bool Lua_Client::CheckLoreConflict(uint32 item_id) {
+	Lua_Safe_Call_Bool();
+	return self->CheckLoreConflict(database.GetItem(item_id));
+}
+
 bool Lua_Client::HasSpellScribed(int spell_id) {
 	Lua_Safe_Call_Bool();
 	return self->HasSpellScribed(spell_id);
@@ -3716,6 +3721,7 @@ luabind::scope lua_register_client() {
 	.def("CompleteTask", (bool(Lua_Client::*)(int))&Lua_Client::CompleteTask)
 	.def("Connected", (bool(Lua_Client::*)(void))&Lua_Client::Connected)
 	.def("CountAugmentEquippedByID", (uint32(Lua_Client::*)(uint32))&Lua_Client::CountAugmentEquippedByID)
+	.def("CheckLoreConflict", (bool(Lua_Client::*)(uint32))&Lua_Client::CheckLoreConflict)
 	.def("CountItem", (uint32(Lua_Client::*)(uint32))&Lua_Client::CountItem)
 	.def("CountItemEquippedByID", (uint32(Lua_Client::*)(uint32))&Lua_Client::CountItemEquippedByID)
 	.def("CreateExpedition", (Lua_Expedition(Lua_Client::*)(luabind::object))&Lua_Client::CreateExpedition)

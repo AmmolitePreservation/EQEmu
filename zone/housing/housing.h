@@ -11,6 +11,7 @@ class Client;
 class Doors;
 namespace EQ {
   class ItemInstance;
+  struct ItemData;
 }
 class EQApplicationPacket;
 class Mob;
@@ -54,6 +55,9 @@ namespace housing {
   void questLeave(Client *client);
   bool questUseNeighborhoodWrit(Client *client, uint32 definitionId);
   bool questHasPermission(Client *client, uint32 propertyId, int permission);
+  // A lore item, or one of its lore group, among the items the character owns in any real estate, placed or stored;
+  // exceptRecord leaves out the record being moved.
+  bool loreInRealEstate(uint32 characterId, const EQ::ItemData *item, uint32 exceptRecord = 0);
   void handleCommand(Client *client, const Seperator *sep);
   // After a rename renamed the character's access entries, every zone shows those lists again.
   void onCharacterRenamed(const std::string &newName);
