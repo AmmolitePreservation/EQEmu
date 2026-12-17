@@ -309,7 +309,21 @@ namespace housing {
           PurseGuard purse(client);
           std::optional<uint32> cursorDenomination;
           for (const auto &[currency, count] : units) {
-            if (currency != 0) {
+            if (currency != 0 && request.type == withdrawAmount) {
+              // Live pays a row's withdrawal of an alternate currency as the currency's item on the cursor (AUD-23).
+              const uint32 currencyItem = zone->GetCurrencyItemID(currency);
+              const EQ::ItemData *item = currencyItem ? database.GetItem(currencyItem) : nullptr;
+              if (!item) {
+                throw std::runtime_error(fmt::format("currency [{}] has no item to pay a withdrawal with", currency));
+              }
+              if (count > static_cast<uint64>(item->StackSize)) {
+                throw Refusal(fmt::format("a withdrawal of [{}] of currency [{}] is more than one stack of [{}]", count, currency, item->StackSize), nullptr);
+              }
+              if (!client->SummonItem(currencyItem, static_cast<int16>(count), 0, 0, 0, 0, 0, 0, false, EQ::invslot::slotCursor)) {
+                throw std::runtime_error(fmt::format("the item of currency [{}] could not be put on [{}]'s cursor", currency, client->GetCleanName()));
+              }
+            }
+            else if (currency != 0) {
               purse.addCurrency(currency, static_cast<int64>(count));
             }
             else if (request.type == withdrawAmount) {
