@@ -1,13 +1,15 @@
 """Writes sql/loyaltyMerchant.sql: Pagus Nonad, Live's loyalty merchant in the neighborhood (AUD-41).
 
 On Live Pagus Nonad (New Tanaan Tax Authority) walks the neighborhood's arrival square and sells for Loyalty Crowns. His look is
-Live's captures of him, and his wares are content/loyaltyMerchantWares.tsv: Live's list in its order with
-the crown prices (livedumps master/vendorItems.tsv; each run rewrites the file's Live columns and keeps its platinum column).
+Live's captures of him, and his wares are content/loyaltyMerchantWares.tsv: Live's list in its order with the crown prices
+(livedumps master/vendorItems.tsv; each run rewrites the file).
 His body is the same on every Live server and the tools he holds differ from server to server, so the held ones are Bristlebane's.
-Peridot has no Crowns yet (the owner, 2026-12-17: platinum for now), so he is an ordinary merchant selling the rows that carry a
-platinum price. EQEmu prices a ware by its item, so such a row sets the item's price, and the SQL refuses an item that has a
-price of its own or stands on another merchant's list; the other rows wait for Crowns. He stands where Live's first capture
-found him: his rounds are not captured. The SQL refuses existing rows and loads in one transaction.
+Peridot has no Crowns yet, so he is an ordinary merchant and a crown costs 10 platinum (the owner, 2026-12-17 and 2026-12-18).
+EQEmu prices a ware by its item, so a ware's price is written to the item, which any merchant would then pay for it; he
+therefore sells the wares Peridot's items hold (content/peridotExports/loyaltyWares.tsv, from tools/exportLoyaltyWares.sql)
+that are NO TRADE, which no merchant buys, with no price of their own and on no ordinary merchant's list. The others wait for
+Crowns, and the SQL refuses a ware that no longer fits. He stands where Live's first capture found him: his rounds are not
+captured. The SQL refuses existing rows and loads in one transaction.
 
 Usage: python makeLoyaltyMerchantSql.py --live <livedumps clone>
 """
@@ -18,6 +20,7 @@ import makeNpcItemsSql as npcItems
 
 here = os.path.dirname(os.path.abspath(__file__))
 waresPath = os.path.join(here, '..', 'content', 'loyaltyMerchantWares.tsv')
+peridotWaresPath = os.path.join(npcItems.exportsDirectory, 'loyaltyWares.tsv')
 sqlPath = os.path.join(here, '..', 'sql', 'loyaltyMerchant.sql')
 
 liveZone, liveName, heldItemsServer = 'neighborhood', 'Pagus_Nonad', 'bristle'
@@ -25,8 +28,8 @@ liveZone, liveName, heldItemsServer = 'neighborhood', 'Pagus_Nonad', 'bristle'
 npcTypeId = 712024
 merchantClass = 41
 respawnSeconds = 640
-copperPerPlatinum = 1000
-waresColumns = ('item', 'name', 'liveIndex', 'crowns', 'lastSeen', 'platinum')
+copperPerPlatinum, platinumPerCrown = 1000, 10
+waresColumns = ('item', 'name', 'liveIndex', 'crowns', 'lastSeen')
 
 
 def liveWares(live):
@@ -34,27 +37,33 @@ def liveWares(live):
           if row['zone'] == liveZone and row['vendor'].rstrip('0123456789') == liveName]
   if not rows:
     raise ValueError(f'{live} has no vendor capture of {liveName} in {liveZone}')
-  return sorted(rows, key=lambda row: int(row['index']))
-
-
-def keptPlatinum():
-  if not os.path.exists(waresPath):
-    return {}
-  return {row['item']: row['platinum'] for row in npcItems.readTsv(waresPath, 'utf-8')}
+  return sorted(rows, key=lambda row: (int(row['index']), int(row['itemId'])))
 
 
 def writeWares(live):
-  platinum = keptPlatinum()
-  wares = [{'item': row['itemId'], 'name': row['itemName'], 'liveIndex': row['index'], 'crowns': row['price'], 'lastSeen': row['lastSeen'][:8],
-            'platinum': platinum.get(row['itemId'], '')} for row in liveWares(live)]
-  dropped = set(platinum) - {ware['item'] for ware in wares}
-  if any(platinum[item] for item in dropped):
-    raise ValueError(f'items {sorted(dropped)} carry a platinum price and are no longer in Live\'s list')
+  wares = [{'item': row['itemId'], 'name': row['itemName'], 'liveIndex': row['index'], 'crowns': row['price'], 'lastSeen': row['lastSeen'][:8]}
+           for row in liveWares(live)]
   with open(waresPath, 'w', newline='\n', encoding='utf-8') as file:
     writer = csv.DictWriter(file, waresColumns, delimiter='\t', quoting=csv.QUOTE_NONE, lineterminator='\n')
     writer.writeheader()
     writer.writerows(wares)
   return wares
+
+
+def soldWares(wares):
+  """(item, copper) for each ware he sells, and (item, name, reason) for each Peridot holds and he does not."""
+  peridot = {row['id']: row for row in npcItems.readTsv(peridotWaresPath, 'utf-8')}
+  sold, held = [], []
+  for ware in wares:
+    row = peridot.get(ware['item'])
+    if row is None:
+      continue
+    reason = ('tradable' if row['nodrop'] != '0' else '') or ('priced' if row['price'] != '0' else '') or ('sold by ' + row['merchants'] if row['merchants'] else '')
+    if reason:
+      held.append((int(ware['item']), ware['name'], reason))
+    else:
+      sold.append((int(ware['item']), int(ware['crowns']) * platinumPerCrown * copperPerPlatinum))
+  return sold, held
 
 
 def merchant(live):
@@ -83,24 +92,24 @@ def standingPoint(live):
   return x, y, z, heading
 
 
-def renderSql(npc, tint, point, wares):
-  sold = [(int(ware['item']), int(ware['platinum']) * copperPerPlatinum) for ware in wares if ware['platinum']]
+def renderSql(npc, tint, point, sold, held):
   if not sold:
-    raise ValueError('no ware carries a platinum price')
+    raise ValueError('he would sell nothing')
   soldIds = ', '.join(str(item) for item, _ in sold)
   spawnGroup = f'{liveZone}_{liveName}'
   x, y, z, heading = point
-  out = ['-- Generated by playerHousing/tools/makeLoyaltyMerchantSql.py: Pagus Nonad, the loyalty merchant, selling for platinum the rows of',
-         '-- content/loyaltyMerchantWares.tsv that carry a platinum price (AUD-41).',
+  out = ['-- Generated by playerHousing/tools/makeLoyaltyMerchantSql.py: Pagus Nonad, the loyalty merchant, selling Live\'s wares of',
+         f'-- content/loyaltyMerchantWares.tsv at {platinumPerCrown} platinum a crown (AUD-41). Held back until Crowns, as items with a use for their own price:',
+         *(f'--   {item} {name} ({reason})' for item, name, reason in held),
          'DELIMITER //', 'BEGIN NOT ATOMIC', '  DECLARE spawnGroupId INT;', '  DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;',
          f'  IF EXISTS (SELECT 1 FROM npc_types WHERE id = {npcTypeId}) OR EXISTS (SELECT 1 FROM merchantlist WHERE merchantid = {npcTypeId})',
          f"    OR EXISTS (SELECT 1 FROM npc_types_tint WHERE id = {npcTypeId}) OR EXISTS (SELECT 1 FROM spawngroup WHERE name = '{spawnGroup}') THEN",
          "    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'the loyalty merchant already has rows';", '  END IF;',
          f'  IF (SELECT COUNT(*) FROM items WHERE id IN ({soldIds})) <> {len(sold)} THEN',
          "    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'a ware the loyalty merchant sells is not in items';", '  END IF;',
-         f'  IF EXISTS (SELECT 1 FROM items WHERE id IN ({soldIds}) AND price <> 0) THEN',
-         "    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'a ware the loyalty merchant sells has a price of its own';", '  END IF;',
-         f'  IF EXISTS (SELECT 1 FROM merchantlist WHERE item IN ({soldIds})) THEN',
+         f'  IF EXISTS (SELECT 1 FROM items WHERE id IN ({soldIds}) AND (price <> 0 OR nodrop <> 0)) THEN',
+         "    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'a ware the loyalty merchant sells is tradable or has a price of its own';", '  END IF;',
+         f'  IF EXISTS (SELECT 1 FROM merchantlist m JOIN npc_types n ON n.merchant_id = m.merchantid AND n.`class` = {merchantClass} WHERE m.item IN ({soldIds})) THEN',
          "    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'a ware the loyalty merchant sells is on another merchant''s list';", '  END IF;',
          '  START TRANSACTION;',
          f'  INSERT INTO npc_types ({", ".join(f"`{column}`" for column in npcItems.npcTypeColumns)}) VALUES',
@@ -128,7 +137,8 @@ if __name__ == '__main__':
   if not os.path.isdir(os.path.join(live, 'master')):
     raise SystemExit(f'{live} is not a livedumps clone with master tables')
   wares = writeWares(live)
+  sold, held = soldWares(wares)
   npc, tint = merchant(live)
   with open(sqlPath, 'w', newline='\n', encoding='ascii') as file:
-    file.write(renderSql(npc, tint, standingPoint(live), wares))
-  print(f'{len(wares)} wares in {os.path.basename(waresPath)}, {sum(1 for ware in wares if ware["platinum"])} sold for platinum; wrote {os.path.basename(sqlPath)}')
+    file.write(renderSql(npc, tint, standingPoint(live), sold, held))
+  print(f'{len(wares)} wares on Live, {len(sold)} sold at {platinumPerCrown} platinum a crown, {len(held)} held back; wrote {os.path.basename(sqlPath)}')
