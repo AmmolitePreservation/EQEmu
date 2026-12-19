@@ -543,6 +543,7 @@ Special houses (later; Live's deeds, definitions and interiors, from the livedum
 | 6 | tradeskill station | 100 (1g) |
 | 17 / 18 / 19 / 20 | three-room House / Hut / Residence / Domicile | 4,200 / 1,400 / 5,250 / 7,350 |
 | 21 / 22 / 23 / 24 | one-room House / Hut / Residence / Domicile | 2,100 / 700 / 2,625 / 3,675 |
+| 25 | special house (Hermit's Hideaway, Evantil's Abode) | -42,000 (42pp a day off the plot's upkeep, never below nothing) |
 | 26 / 27 / 28 / 29 / 30 | Small / Hut and All Hallows Eve / Medium / Domicile / Large storage crate | 20 / 40 / 80 / 100 / 120 |
 | 31 / 32 / 33 / 34 / 35 | House / Giant / Mansion / Enormous / Estate storage crate | 140 / 160 / 180 / 200 / 220 |
 

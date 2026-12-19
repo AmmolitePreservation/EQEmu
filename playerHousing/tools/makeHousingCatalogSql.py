@@ -41,7 +41,13 @@ threeRoomTiers, oneRoomTiers = {'Hut', 'House', 'Residence', 'Domicile', 'Manor'
 threeRoomZones = {'Stucco': 714, 'Wood': 716, 'Stone': 717}
 oneRoomZones = {'Stucco': 715, 'Wood': 718, 'Stone': 719}
 guildHallZones = {'Standard Guild Hall': 345, 'Grand Guild Hall': 738, 'Palatial Guild Hall': 737, 'Modest Guild Hall': 751}
-storageCrates = {'Small', 'Hut', 'All Hallows Eve', 'Medium', 'Domicile', 'Large', 'House', 'Giant', 'Mansion', 'Enormous', 'Estate'}
+# The special houses whose interiors RoF2 ships (CAT-4): each is its own item, definition and zone.
+specialHouseZones = {"Hermit's Hideaway": 723, "Evantil's Abode": 766}
+storageCrates = {'Small', 'Hut', 'All Hallows Eve', 'Medium', 'Domicile', 'Large', 'House', 'Giant', 'Mansion', 'Enormous', 'Estate',
+                 "Fearslayer's"}
+# Definitions Peridot's items name and the catalog leaves out, so the items cannot be placed: RoF2 has no interior for the
+# two houses (Q12), and Live's own catalog has no definition 99.
+leftOutDefinitions = {43: 'Hive of the Bixie', 44: 'The Wayward Lady', 99: 'ABTest Guild Hall'}
 typeGuildHall, typePlayerHouse, typePlot, typeNeighborhood, typeMovingCrate, typeGuildPlot = 2, 3, 4, 5, 7, 8
 placeableInPlots, placeableInGuildPlots = 0x08, 0x80
 # Live's arrival points (x, y, z, heading), EQEmu's x and y (INT-2, INT-3): the house interiors' and the Grand and Modest halls'
@@ -52,6 +58,8 @@ arrivalPoints = {
   712: (2042.0, -2958.0, 3.19254, 481.0),
   714: (0.0, -12.0, 5.0, 0.0), 715: (0.0, -12.0, 5.0, 0.0), 716: (0.0, -12.0, 5.0, 0.0),
   717: (0.0, -12.0, 5.0, 0.0), 718: (0.0, -12.0, 5.0, 0.0), 719: (0.0, -12.0, 5.0, 0.0),
+  # The special houses' zone headers' safe points, as the other houses' are; not yet read on Live (CAT-11).
+  723: (0.0, -12.0, 5.0, 0.0), 766: (0.0, 0.0, 3.0, 0.0),
   345: (-1.0, -1.0, 3.4, 0.0), 737: (71.0, -1.0, 1.56, 386.0), 738: (255.0, 2.0, -10.0, 386.0), 751: (255.0, 2.0, -10.0, 386.0),
 }
 # Where Live's front doors put a player (x, y, z, heading), by plot definition (INT-11, AUD-44). Each lies within three units
@@ -85,7 +93,7 @@ def readPlanItemUpkeeps():
       break
     ids, _, amounts = [cell.strip() for cell in line.strip('|').split('|')]
     ids = [int(value) for value in re.findall(r'\d+', ids)]
-    amounts = [int(value.replace(',', '')) for value in re.findall(r'\d[\d,]*', amounts.split('(')[0])]
+    amounts = [int(value.replace(',', '')) for value in re.findall(r'-?\d[\d,]*', amounts.split('(')[0])]
     if len(ids) != len(amounts):
       raise ValueError(f'upkeep table row: {line}')
     upkeeps.update(zip(ids, amounts))
@@ -147,6 +155,10 @@ def itemDefinition(group):
   if len(names) != 1:
     raise ValueError(f"definition {group['definition']}: unrecognized items {names}")
   name = names[0]
+  if name in specialHouseZones:
+    if not group['placeable'] & placeableInPlots:
+      raise ValueError(f'{name}: not placeable in yards')
+    return dict(name=name, segment=name, type=typePlayerHouse, zone=specialHouseZones[name])
   if name in guildHallZones:
     if not group['placeable'] & placeableInGuildPlots:
       raise ValueError(f'{name}: not placeable in guild yards')
@@ -291,6 +303,10 @@ def main():
     if costId not in liveCosts or coin(costId) != amount:
       raise ValueError(f"item upkeep {costId}: the plan's {amount} copper is not Live's {coin(costId) if costId in liveCosts else 'missing cost'}")
   for group in sorted(groups, key=lambda g: g['definition']):
+    if group['definition'] in leftOutDefinitions:
+      if group['names'] != [leftOutDefinitions[group['definition']]]:
+        raise ValueError(f"definition {group['definition']} is left out as {leftOutDefinitions[group['definition']]!r}, not {group['names']}")
+      continue
     entry = itemDefinition(group)
     live = liveDefinitions.get(group['definition'])
     if live is None:
@@ -323,7 +339,9 @@ def main():
   for d in definitions:
     if d['purchase']:
       costNames.setdefault(d['purchase'], f"Plot purchase, {coin(d['purchase']) / 1000:g}pp")
-    if d['upkeep']:
+    if d['upkeep'] and coin(d['upkeep']) < 0:
+      costNames.setdefault(d['upkeep'], f"Special house, {-coin(d['upkeep']) / 1000:g}pp a day off the plot's upkeep")
+    elif d['upkeep']:
       kind = 'House' if d['type'] == typePlayerHouse else 'Plot'
       costNames.setdefault(d['upkeep'], f"{kind} upkeep, {coin(d['upkeep']) / 1000:g}pp a day")
   for costId in itemUpkeeps:
@@ -373,7 +391,7 @@ def main():
          + 'SELECT ' + ', '.join(f"(SELECT COUNT(*) FROM {t}) AS {t.replace('real_estate_', '')}" for t in catalogTables) + ';\n')
   assert all(ord(ch) < 128 for ch in sql)
   open(os.path.join(here, '..', 'sql', 'housingCatalog.sql'), 'w').write(sql)
-  print(f'wrote sql/housingCatalog.sql: {len(definitions)} definitions ({len(children)} plots, {len(groups)} named by items), '
+  print(f'wrote sql/housingCatalog.sql: {len(definitions)} definitions ({len(children)} plots, {len(definitions) - len(children) - 1} named by items), '
         f'{len(costNames)} costs with {len(optionRows)} options, {len(regions)} regions, {len(templates)} zone templates, {len(wordRows)} words')
 
 

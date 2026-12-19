@@ -11,6 +11,7 @@ import argparse, csv, json, math, os, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 import itemInstancesTable
+import makeHousingCatalogSql
 from regionMatrix import boxToMatrix, clientContains
 
 catalogPath = os.path.join(here, '..', 'sql', 'housingCatalog.sql')
@@ -47,8 +48,9 @@ print('the committed catalog equals a fresh generation')
 
 freshDatabase()
 sql(catalog)
-check('counts', "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM real_estate_definitions), (SELECT COUNT(*) FROM real_estate_definition_children), (SELECT COUNT(*) FROM real_estate_costs), (SELECT COUNT(*) FROM real_estate_cost_options), (SELECT COUNT(*) FROM real_estate_cost_items), (SELECT COUNT(*) FROM real_estate_regions), (SELECT COUNT(*) FROM real_estate_zone_templates), (SELECT COUNT(*) FROM real_estate_neighborhood_words))", '119 75 29 79 79 75 11 30')
-check('each cost has one ungated positive coin option', "SELECT COUNT(*) FROM real_estate_costs c WHERE (SELECT COUNT(*) FROM real_estate_cost_items i JOIN real_estate_cost_options o USING (cost_id, option_key) WHERE i.cost_id = c.id AND i.currency = 0 AND i.sub_key = 0 AND i.amount > 0 AND o.min_expansion = -1) <> 1", '0')
+check('counts', "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM real_estate_definitions), (SELECT COUNT(*) FROM real_estate_definition_children), (SELECT COUNT(*) FROM real_estate_costs), (SELECT COUNT(*) FROM real_estate_cost_options), (SELECT COUNT(*) FROM real_estate_cost_items), (SELECT COUNT(*) FROM real_estate_regions), (SELECT COUNT(*) FROM real_estate_zone_templates), (SELECT COUNT(*) FROM real_estate_neighborhood_words))", '122 75 30 80 80 75 13 30')
+check('each cost has one ungated coin option', "SELECT COUNT(*) FROM real_estate_costs c WHERE (SELECT COUNT(*) FROM real_estate_cost_items i JOIN real_estate_cost_options o USING (cost_id, option_key) WHERE i.cost_id = c.id AND i.currency = 0 AND i.sub_key = 0 AND i.amount <> 0 AND o.min_expansion = -1) <> 1", '0')
+check("the one cost below nothing is the special houses' 42pp a day off the plot's upkeep", "SELECT GROUP_CONCAT(CONCAT_WS(':', cost_id, option_key, currency, amount)) FROM real_estate_cost_items WHERE amount <= 0", '25:0:0:-42000')
 check('currency options open at their expansion (TBS 13, SoF 14, SoD 15)', "SELECT GROUP_CONCAT(DISTINCT CONCAT(i.currency, ':', o.min_expansion) ORDER BY i.currency) FROM real_estate_cost_items i JOIN real_estate_cost_options o USING (cost_id, option_key) WHERE i.currency <> 0", '10:13,11:13,12:13,14:14,15:15')
 check('option keys run 0, 1, 2, ... in each cost', "SELECT COUNT(*) FROM (SELECT MAX(option_key) + 1 AS keyCount, COUNT(*) AS optionCount FROM real_estate_cost_options GROUP BY cost_id) k WHERE keyCount <> optionCount", '0')
 check("Live's plot costs: upkeep 7-11, purchase 12-16, in copper", "SELECT GROUP_CONCAT(CONCAT(cost_id, ':', amount) ORDER BY cost_id) FROM real_estate_cost_items WHERE cost_id BETWEEN 7 AND 16 AND currency = 0", '7:8400,8:12600,9:16800,10:4200,11:2100,12:84000,13:126000,14:168000,15:42000,16:21000')
@@ -58,12 +60,17 @@ check('only plots are sold', "SELECT COUNT(*) FROM real_estate_definitions WHERE
 check('every reference resolves', "SELECT (SELECT COUNT(*) FROM real_estate_definitions d WHERE (d.area_id <> 0 AND NOT EXISTS (SELECT 1 FROM real_estate_regions r WHERE r.id = d.area_id))) + (SELECT COUNT(*) FROM real_estate_definition_children h WHERE NOT EXISTS (SELECT 1 FROM real_estate_definitions d WHERE d.id = h.child_id) OR NOT EXISTS (SELECT 1 FROM real_estate_definitions d WHERE d.id = h.parent_id)) + (SELECT COUNT(*) FROM real_estate_definitions d WHERE (d.cost_definition_id <> 0 AND NOT EXISTS (SELECT 1 FROM real_estate_costs c WHERE c.id = d.cost_definition_id)) OR (d.upkeep_definition_id <> 0 AND NOT EXISTS (SELECT 1 FROM real_estate_costs c WHERE c.id = d.upkeep_definition_id))) + (SELECT COUNT(*) FROM real_estate_definitions d WHERE d.dz_id <> 0 AND NOT EXISTS (SELECT 1 FROM real_estate_zone_templates t WHERE t.dz_id = d.dz_id)) + (SELECT COUNT(*) FROM real_estate_zone_templates t WHERE NOT EXISTS (SELECT 1 FROM real_estate_definitions d WHERE d.dz_id = t.dz_id))", '0')
 
 groups = [row for row in csv.reader(open(os.path.join(here, '..', 'content', 'itemDefinitions.txt')), delimiter='\t') if row and row[0] == 'items']
+leftOut = [row for row in groups if int(row[1]) in makeHousingCatalogSql.leftOutDefinitions]
+if sorted(int(row[1]) for row in leftOut) != sorted(makeHousingCatalogSql.leftOutDefinitions):
+  raise AssertionError(f'the item export names {[row[1] for row in leftOut]} of the left-out definitions {sorted(makeHousingCatalogSql.leftOutDefinitions)}')
+check('the definitions left out have no row', f"SELECT COUNT(*) FROM real_estate_definitions WHERE id IN ({', '.join(row[1] for row in leftOut)})", '0')
+groups = [row for row in groups if row not in leftOut]
 upkeepIds = sorted({int(row[2]) for row in groups if int(row[2])})
 check("player plots are Live's 101-173", "SELECT CONCAT(MIN(id), '-', MAX(id), ' ', COUNT(*)) FROM real_estate_definitions WHERE type = 4", '101-173 71')
 check("guild plots are Live's 187-190", "SELECT CONCAT(MIN(id), '-', MAX(id), ' ', COUNT(*)) FROM real_estate_definitions WHERE type = 8", '187-190 4')
 check('every item-named definition exists', f"SELECT COUNT(*) FROM real_estate_definitions WHERE id IN ({', '.join(row[1] for row in groups)})", str(len(groups)))
 check('every item upkeep id is a cost', f"SELECT COUNT(*) FROM real_estate_costs WHERE id IN ({', '.join(map(str, upkeepIds))})", str(len(upkeepIds)))
-check('item definition types (houses, halls, crates)', "SELECT CONCAT_WS(' ', SUM(type = 3), SUM(type = 2), SUM(type = 7)) FROM real_estate_definitions WHERE type IN (2, 3, 7)", '27 4 12')
+check('item definition types (houses, halls, crates)', "SELECT CONCAT_WS(' ', SUM(type = 3), SUM(type = 2), SUM(type = 7)) FROM real_estate_definitions WHERE type IN (2, 3, 7)", '29 4 13')
 check('no NPC item cap on houses, halls, crates and the neighborhood; plots 4-6, guild plots 12', "SELECT CONCAT_WS(' ', SUM(type IN (2, 3, 5, 7) AND max_npc_items <> -1), (SELECT GROUP_CONCAT(DISTINCT max_npc_items ORDER BY max_npc_items) FROM real_estate_definitions WHERE type = 4), (SELECT GROUP_CONCAT(DISTINCT max_npc_items) FROM real_estate_definitions WHERE type = 8)) FROM real_estate_definitions", '0 4,5,6 12')
 
 check('Sunrise Hills is definition 2', "SELECT CONCAT_WS(' ', name, type, max_children, max_npc_items, max_items, dz_id) FROM real_estate_definitions WHERE id = 2", 'Sunrise Hills 5 1711 -1 0 20504')
@@ -93,10 +100,12 @@ check('guild plot 200 Guild Way', "SELECT CONCAT_WS(' ', id BETWEEN 187 AND 190,
       '1 8 210 0 12 16 11')
 check('houses: three-room House, one-room House, Stone Manor, each with its interior zone', "SELECT GROUP_CONCAT(CONCAT_WS(':', d.id, t.zone_id, t.zone_version, d.max_items, d.max_non_real_estate_items, d.max_npc_items, d.upkeep_definition_id) ORDER BY d.id) FROM real_estate_definitions d JOIN real_estate_zone_templates t USING (dz_id) WHERE d.id IN (5, 18, 34)",
       '5:714:0:500:75:-1:17,18:715:0:300:60:-1:21,34:717:0:500:300:-1:0')
+check("the special houses and Fearslayer's crate, with Live's caps", "SELECT GROUP_CONCAT(CONCAT_WS(':', d.id, d.name, d.name_segment, d.type, COALESCE(t.zone_id, 0), d.max_items, d.max_non_real_estate_items, d.upkeep_definition_id) ORDER BY d.id SEPARATOR ' | ') FROM real_estate_definitions d LEFT JOIN real_estate_zone_templates t USING (dz_id) WHERE d.id IN (30, 42, 191)",
+      "30:Hermit's Hideaway:Hermit's Hideaway:3:723:400:300:25 | 42:Evantil's Abode:Evantil's Abode:3:766:600:300:25 | 191:Fearslayer's Storage Crate:Fearslayer's Storage Crate:7:0:500:100:0")
 check('halls: Standard (345 version 2), Grand, Palatial, Modest', "SELECT GROUP_CONCAT(CONCAT_WS(':', d.id, d.dz_id, t.zone_id, t.zone_version, d.max_items, d.max_non_real_estate_items, d.max_npc_items) ORDER BY d.id) FROM real_estate_definitions d JOIN real_estate_zone_templates t USING (dz_id) WHERE d.type = 2",
       '38:35633:345:2:1000:0:-1,39:35634:738:0:1500:0:-1,40:35635:737:0:2000:0:-1,41:35642:751:0:1500:0:-1')
 check("zone templates: Live's dz ids, their zones and arrival points", "SELECT GROUP_CONCAT(CONCAT_WS(':', dz_id, zone_id, zone_version, zone_in_x, zone_in_y, zone_in_z, zone_in_heading) ORDER BY dz_id SEPARATOR ' ') FROM real_estate_zone_templates",
-      '20504:712:0:2042:-2958:3.193:481 23000:714:0:0:-12:5:0 23001:716:0:0:-12:5:0 23002:717:0:0:-12:5:0 23003:715:0:0:-12:5:0 23004:718:0:0:-12:5:0 23005:719:0:0:-12:5:0 '
+      '20504:712:0:2042:-2958:3.193:481 23000:714:0:0:-12:5:0 23001:716:0:0:-12:5:0 23002:717:0:0:-12:5:0 23003:715:0:0:-12:5:0 23004:718:0:0:-12:5:0 23005:719:0:0:-12:5:0 23015:723:0:0:-12:5:0 23016:766:0:0:0:3:0 '
       '35633:345:2:-1:-1:3.4:0 35634:738:0:255:2:-10:386 35635:737:0:71:-1:1.56:386 35642:751:0:255:2:-10:386')
 check("the neighborhood's arrival is Live's (2042, -2958, 3.19254) facing 481, not its header's safe point (2035, -2940, 6)", "SELECT CONCAT_WS(' ', zone_in_x, zone_in_y, ROUND(zone_in_z, 3), zone_in_heading) FROM real_estate_zone_templates WHERE dz_id = 20504", '2042 -2958 3.193 481')
 check("exit points: Live's measured ones on 105 Terminus Street, 101 and 104 Market Street and 200 Terminus Heights", "SELECT GROUP_CONCAT(CONCAT_WS(':', id, exit_zone_id, exit_zone_version, exit_x, exit_y, ROUND(exit_z, 2), exit_heading) ORDER BY id SEPARATOR ' ') FROM real_estate_definitions WHERE id IN (132, 171, 173, 188)",
@@ -120,7 +129,7 @@ for row in liveProperties.values():
   compared += 1
   if composed != row['dynamicName']:
     mismatches.append((row['id'], composed, row['dynamicName']))
-if mismatches or compared != 236:
+if mismatches or compared != 242:
   raise AssertionError(f'{compared} Live names compared; composed from the catalog differ: {mismatches[:5]}')
 print(f"Live's property names: all {compared} whose definitions the catalog holds compose from the catalog exactly")
 check('crates: Small, Estate, All Hallows Eve, the Crate of Eviction', "SELECT GROUP_CONCAT(CONCAT_WS(':', id, max_items, max_non_real_estate_items, max_npc_items) ORDER BY id) FROM real_estate_definitions WHERE id IN (31, 174, 183, 184)",
@@ -156,7 +165,7 @@ assert 'the housing catalog tables are not empty' in error, error[:300]
 error = sql("INSERT INTO real_estate_definitions (id, type) VALUES (997, 9)", expectError=True)
 assert 'real_estate_definition_type' in error, error[:300]
 print('rejected: a definition type out of range')
-check('a second run is refused and changes nothing', 'SELECT COUNT(*) FROM real_estate_definitions', '119')
+check('a second run is refused and changes nothing', 'SELECT COUNT(*) FROM real_estate_definitions', '122')
 freshDatabase()
 broken = catalog.replace('  COMMIT;\n', "  INSERT INTO real_estate_regions (id, size_x, size_y, size_z) VALUES (999, 0, 1, 1);\n  COMMIT;\n")
 assert broken != catalog

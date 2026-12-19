@@ -23,6 +23,7 @@ items	26	23	8	4	61921	Behroe Style Brick Residence, Stone interior | Behroe Styl
 items	27	24	8	4	61931	Behroe Style Brick Domicile, Stucco interior | Behroe Style Stone Domicile, Stucco interior | Cobbler Style Plaster Domicile, Stucco interior | Cobbler Style Stone Domicile, Stucco interior
 items	28	24	8	4	61932	Behroe Style Brick Domicile, Wood interior | Behroe Style Stone Domicile, Wood interior | Cobbler Style Plaster Domicile, Wood interior | Cobbler Style Stone Domicile, Wood interior
 items	29	24	8	4	61933	Behroe Style Brick Domicile, Stone interior | Behroe Style Stone Domicile, Stone interior | Cobbler Style Plaster Domicile, Stone interior | Cobbler Style Stone Domicile, Stone interior
+items	30	25	8	1	54999	Hermit's Hideaway
 items	31	0	142	1	52147	Crate of Eviction
 items	32	0	8	12	57501	Monel Style Brick Manor, Stucco interior | Monel Style Country Manor, Stucco interior | Monel Style Plaster Manor, Stucco interior | Zimel Style Plaster Manor, Stucco interior | Zimel Style Stone Manor, Stucco interior | Zimel Style Stucco Manor, Stucco interior
 items	33	0	8	12	57502	Monel Style Brick Manor, Wood interior | Monel Style Country Manor, Wood interior | Monel Style Plaster Manor, Wood interior | Zimel Style Plaster Manor, Wood interior | Zimel Style Stone Manor, Wood interior | Zimel Style Stucco Manor, Wood interior
@@ -31,6 +32,10 @@ items	38	0	128	1	66618	Standard Guild Hall
 items	39	0	128	1	66619	Grand Guild Hall
 items	40	0	128	1	66620	Palatial Guild Hall
 items	41	0	128	1	66660	Modest Guild Hall
+items	42	25	8	1	77407	Evantil's Abode
+items	43	25	8	1	85369	Hive of the Bixie
+items	44	25	8	1	72299	The Wayward Lady
+items	99	17	128	1	54311	ABTest Guild Hall
 items	174	26	142	1	62586	Small Storage Crate
 items	175	27	142	1	62587	Hut Storage Crate
 items	176	28	142	1	62588	Medium Storage Crate
@@ -42,6 +47,7 @@ items	181	33	142	1	62593	Mansion Storage Crate
 items	182	34	142	1	62594	Enormous Storage Crate
 items	183	35	142	1	62595	Estate Storage Crate
 items	184	27	142	1	62596	All Hallows Eve Storage Crate
+items	191	0	12	1	90346	Fearslayer's Storage Crate
 result	alternate_currency_id	item_id	item_name
 currencies	4	40903	Radiant Crystal
 currencies	5	40902	Ebon Crystal
