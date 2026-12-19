@@ -606,7 +606,7 @@ Live runs no polls, so Peridot runs none by default. **The client asks for the p
 
 **Content:** zone rows for the interiors and guild halls, with their safe points; the interior exit doors; the trophy benefits (`tributes`, `tribute_levels`).
 
-**Verified in game:** each interior zone's files exist, and zoning in works with no housing messages and with all of them (Q11, `robustness.md`, ZIN-7). The safe points of the interiors Live never sold wait for INT-5 and INT-18.
+**Verified in game:** each interior zone's files exist. Entered on peridothousing as a placed house or hall, with its housing data, the arrival on the floor and the front door leading to the plot's exit point: the three-room houses 714, 716 and 717, the one-room houses 715, 718 and 719, the Hermit's Hideaway's 723, and the halls 345 (version 2), 737, 738 and 751 (ZIN-7, AUD-46, CAT-4); Evantil's Abode's 766 was entered by `#zone` alone (CAT-12). The safe points of the interiors Live never sold wait for INT-5 and INT-18.
 
 ## Chunk 8: validation
 
