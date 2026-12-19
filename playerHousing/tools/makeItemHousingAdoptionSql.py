@@ -4,7 +4,8 @@ Sources, from a livedumps clone: master/fields/itemDefinitions.tsv (the Live cli
 itemsTxt/itemsTxtExtract.tsv (MQ2LinkDB's items.txt, its housing fields decoded under the client's names). For an id in both,
 the client's record wins (ITM-11, ITM-12). Every Live id with a placeable mask is staged; each item in Peridot's table,
 whatever its own mask, takes the mask, placement type, ignore-collisions, scale range and default, default heading, pitch and
-roll, rotation and free-placement locks, per-property limit and house-pet name; no other column changes. A record whose scale
+roll, rotation and free-placement locks, real estate definition and upkeep ids (CAT-4), per-property limit and house-pet name; no
+other column changes. A record whose scale
 minimum is above its maximum is refused. Every statement can be repeated.
 
 Usage: python makeItemHousingAdoptionSql.py --live <livedumps clone>
@@ -25,8 +26,12 @@ adopted = [('placeable', 'INT(11) NOT NULL', 'Placeable', 'placeablebitfield', i
            ('placeable_default_roll', 'FLOAT NOT NULL', 'PlaceableDefRoll', 'PlaceableDefRoll', float),
            ('disable_placement_rotation', 'TINYINT(3) UNSIGNED NOT NULL', 'bDisablePlacementRotation', 'bDisablePlacementRotation', int),
            ('disable_free_placement', 'TINYINT(3) UNSIGNED NOT NULL', 'bDisableFreePlacement', 'bDisableFreePlacement', int),
+           ('real_estate_definition_id', 'INT(11) NOT NULL', 'RealEstateDefID', 'realEstateDefinitionId', int),
+           ('real_estate_upkeep_id', 'INT(11) NOT NULL', 'RealEstateUpkeepID', 'RealEstateUpkeepID', int),
            ('max_per_real_estate', 'INT(11) NOT NULL', 'MaxPerRealEstate', 'MaxPerRealEstate', int),
            ('housepet_file_name', 'VARCHAR(31) NOT NULL', 'HousepetFileName', 'placeablenpcname', str)]
+# The items.txt extract leaves a definition id of 0 blank (makeItemsTxtExtract.py).
+blankForZero = {'realEstateDefinitionId'}
 capturedFields = [(column, definition, client, kind) for column, definition, client, _, kind in adopted]
 listedFields = [(column, definition, extract, kind) for column, definition, _, extract, kind in adopted]
 
@@ -55,7 +60,8 @@ def stagedRows(rows, idColumn, fields):
     minimum, maximum = float(row[source['placeable_scale_min']]), float(row[source['placeable_scale_max']])
     if minimum > maximum:
       raise ValueError(f'item {itemId}: its scale minimum {minimum} is above its maximum {maximum}')
-    staged.append(f"({itemId}, {', '.join(literal(row[source], kind, itemId, name) for name, _, source, kind in fields)})")
+    value = lambda field: '0' if field in blankForZero and row[field] == '' else row[field]
+    staged.append(f"({itemId}, {', '.join(literal(value(source), kind, itemId, name) for name, _, source, kind in fields)})")
   return staged
 
 
