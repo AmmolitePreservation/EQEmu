@@ -58,7 +58,7 @@ arrivalPoints = {
   712: (2042.0, -2958.0, 3.19254, 481.0),
   714: (0.0, -12.0, 5.0, 0.0), 715: (0.0, -12.0, 5.0, 0.0), 716: (0.0, -12.0, 5.0, 0.0),
   717: (0.0, -12.0, 5.0, 0.0), 718: (0.0, -12.0, 5.0, 0.0), 719: (0.0, -12.0, 5.0, 0.0),
-  # The special houses' zone headers' safe points, as the other houses' are; not yet read on Live (CAT-11).
+  # The special houses' zone headers' safe points, as the other houses' are; not yet read on Live (CAT-12).
   723: (0.0, -12.0, 5.0, 0.0), 766: (0.0, 0.0, 3.0, 0.0),
   345: (-1.0, -1.0, 3.4, 0.0), 737: (71.0, -1.0, 1.56, 386.0), 738: (255.0, 2.0, -10.0, 386.0), 751: (255.0, 2.0, -10.0, 386.0),
 }
