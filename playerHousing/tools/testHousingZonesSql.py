@@ -5,7 +5,8 @@ copying the template and the neighborhood's gates, adds nothing a second time, a
 then sets Live's header values, the discard delay and the bypass on all 25 and the neighborhood.
 
 Usage: python testHousingZonesSql.py <schema json> <sql folder>   (a local MariaDB with a `peq` database, root without a password; the
-folder holds housingZones.sql, housingZoneSettings.sql and zoneHeaderColumns.sql, which runs first as world's migration does)
+folder holds housingZones.sql, housingZoneSettings.sql, and zoneHeaderColumns.sql and zoneNewEngineColumn.sql, which run first as world's
+migrations do)
 """
 import json, os, re, subprocess, sys
 
@@ -52,6 +53,7 @@ zones = open(os.path.join(sqlFolder, 'housingZones.sql'), encoding='utf-8').read
 settings = open(os.path.join(sqlFolder, 'housingZoneSettings.sql'), encoding='utf-8').read()
 sql(createTable('zone'))
 sql(open(os.path.join(sqlFolder, 'zoneHeaderColumns.sql'), encoding='utf-8').read())
+sql(open(os.path.join(sqlFolder, 'zoneNewEngineColumn.sql'), encoding='utf-8').read())
 # Peridot's rows: the template and the gate rows, then the 24 housing rows as PEQ ships them (its own safe points, an hour's delay).
 sql("INSERT INTO zone (zoneidnumber, short_name, version, long_name, min_expansion, max_expansion, expansion, safe_x, safe_y, safe_z, ztype, canbind, shutdowndelay, bypass_expansion_check, min_status, min_level, max_level, flag_needed) VALUES (345, 'guildhall', 0, 'Guild Hall', -1, -1, 9, 0, 1, 3, 1, 0, 3600000, 1, 80, 5, 60, 'hallFlag');")
 sql("INSERT INTO zone (zoneidnumber, short_name, version, long_name, min_expansion, max_expansion, expansion, safe_x, safe_y, safe_z, ztype, canbind, shutdowndelay, bypass_expansion_check, min_status, min_level, max_level, flag_needed) VALUES (712, 'neighborhood', 0, 'Sunrise Hills', -1, -1, 17, -1800, -1900, 6, 0, 0, 3600000, 1, 80, 5, 60, 'neighborhoodFlag');")
@@ -87,6 +89,9 @@ check("Live's fog switch goes to ztype and its zone type to time_type: the house
       "SELECT GROUP_CONCAT(DISTINCT CONCAT(ztype, '/', time_type)) FROM zone WHERE zoneidnumber BETWEEN 714 AND 766 UNION ALL "
       "SELECT CONCAT(ztype, '/', time_type) FROM zone WHERE short_name = 'guildhall' AND version = 2 UNION ALL "
       "SELECT CONCAT(ztype, '/', time_type) FROM zone WHERE short_name = 'neighborhood'", '0/1\n0/2\n1/1')
+check("Live's new-engine zones: the neighborhood, every house interior and the three later halls, not the classic hall",
+      "SELECT new_engine_zone, COUNT(*), SUM(short_name = 'guildhall') FROM zone WHERE short_name IN ('neighborhood', 'guildhall') OR short_name LIKE 'ph%' OR short_name LIKE 'plh%' OR short_name LIKE 'guildhall_%' GROUP BY new_engine_zone ORDER BY new_engine_zone",
+      '0\t2\t2\n1\t25\t0')
 check("phinterior3a1 gets Live's safe point and floor", "SELECT safe_x, safe_y, safe_z, safe_heading, underworld, ceiling FROM zone WHERE short_name = 'phinterior3a1'", '0\t-12\t5\t128\t-60\t100')
 check("a zone Live never sent keeps its derived safe point", "SELECT safe_x, safe_y, safe_z FROM zone WHERE short_name = 'plhogrinteriors1a1'", '-1.6\t2.9\t-1.4')
 check("the neighborhood gets Live's header values, its safe point among them, and the bypass", "SELECT safe_x, safe_y, bypass_expansion_check, canbind FROM zone WHERE short_name = 'neighborhood'", '2035\t-2940\t1\t0')
