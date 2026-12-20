@@ -72,7 +72,7 @@ def zoneColumns():
   columns = columnsOf('zone')
   needed = ['zoneidnumber', 'version', 'short_name', 'long_name', 'file_name', 'map_file_name', 'note', 'underworld', 'safe_x', 'safe_y', 'safe_z',
             'safe_heading', 'ztype', 'time_type', 'minclip', 'maxclip', 'fog_density', 'canbind', 'shutdowndelay', 'bypass_expansion_check', 'ceiling',
-            'filter_id', 'disallow_mana_stone'] + gateColumns
+            'filter_id', 'disallow_mana_stone', 'new_engine_zone'] + gateColumns
   needed += [column for _, names in fogColumns for column in names]
   if any(column not in columns for column in needed):
     raise ValueError(f'unexpected zone columns: {columns}')
@@ -91,7 +91,7 @@ def headerValues(header, geometry):
   values = dict(ztype=str(int(header['FogOnOff'])), time_type=str(int(header['ZoneType'])), minclip=number(header['MinClip']),
                 maxclip=number(header['MaxClip']),
                 fog_density=number(header['FogDensity']), canbind='0', ceiling=number(header['Ceiling']), filter_id=str(int(header['FilterID'])),
-                disallow_mana_stone=str(int(header['bDisallowManaStone'])))
+                disallow_mana_stone=str(int(header['bDisallowManaStone'])), new_engine_zone=str(int(header['NewEngineZone'])))
   for field, names in fogColumns:
     parts = header[field].split(',')
     if len(parts) != len(names):

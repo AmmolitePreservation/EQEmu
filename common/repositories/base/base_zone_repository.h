@@ -121,6 +121,7 @@ public:
 		float       ceiling;
 		int32_t     filter_id;
 		int8_t      disallow_mana_stone;
+		uint8_t     new_engine_zone;
 	};
 
 	static std::string PrimaryKey()
@@ -233,6 +234,7 @@ public:
 			"ceiling",
 			"filter_id",
 			"disallow_mana_stone",
+			"new_engine_zone",
 		};
 	}
 
@@ -341,6 +343,7 @@ public:
 			"ceiling",
 			"filter_id",
 			"disallow_mana_stone",
+			"new_engine_zone",
 		};
 	}
 
@@ -483,6 +486,7 @@ public:
 		e.ceiling                   = 0;
 		e.filter_id                 = 2008;
 		e.disallow_mana_stone       = 1;
+		e.new_engine_zone           = 0;
 
 		return e;
 	}
@@ -621,6 +625,7 @@ public:
 			e.ceiling                   = row[99] ? strtof(row[99], nullptr) : 0;
 			e.filter_id                 = row[100] ? static_cast<int32_t>(atoi(row[100])) : 2008;
 			e.disallow_mana_stone       = row[101] ? static_cast<int8_t>(atoi(row[101])) : 1;
+			e.new_engine_zone           = row[102] ? static_cast<uint8_t>(strtoul(row[102], nullptr, 10)) : 0;
 
 			return e;
 		}
@@ -755,6 +760,7 @@ public:
 		v.push_back(columns[99] + " = " + std::to_string(e.ceiling));
 		v.push_back(columns[100] + " = " + std::to_string(e.filter_id));
 		v.push_back(columns[101] + " = " + std::to_string(e.disallow_mana_stone));
+		v.push_back(columns[102] + " = " + std::to_string(e.new_engine_zone));
 
 		auto results = db.QueryDatabase(
 			fmt::format(
@@ -878,6 +884,7 @@ public:
 		v.push_back(std::to_string(e.ceiling));
 		v.push_back(std::to_string(e.filter_id));
 		v.push_back(std::to_string(e.disallow_mana_stone));
+		v.push_back(std::to_string(e.new_engine_zone));
 
 		auto results = db.QueryDatabase(
 			fmt::format(
@@ -1009,6 +1016,7 @@ public:
 			v.push_back(std::to_string(e.ceiling));
 			v.push_back(std::to_string(e.filter_id));
 			v.push_back(std::to_string(e.disallow_mana_stone));
+			v.push_back(std::to_string(e.new_engine_zone));
 
 			insert_chunks.push_back("(" + Strings::Implode(",", v) + ")");
 		}
@@ -1144,6 +1152,7 @@ public:
 			e.ceiling                   = row[99] ? strtof(row[99], nullptr) : 0;
 			e.filter_id                 = row[100] ? static_cast<int32_t>(atoi(row[100])) : 2008;
 			e.disallow_mana_stone       = row[101] ? static_cast<int8_t>(atoi(row[101])) : 1;
+			e.new_engine_zone           = row[102] ? static_cast<uint8_t>(strtoul(row[102], nullptr, 10)) : 0;
 
 			all_entries.push_back(e);
 		}
@@ -1270,6 +1279,7 @@ public:
 			e.ceiling                   = row[99] ? strtof(row[99], nullptr) : 0;
 			e.filter_id                 = row[100] ? static_cast<int32_t>(atoi(row[100])) : 2008;
 			e.disallow_mana_stone       = row[101] ? static_cast<int8_t>(atoi(row[101])) : 1;
+			e.new_engine_zone           = row[102] ? static_cast<uint8_t>(strtoul(row[102], nullptr, 10)) : 0;
 
 			all_entries.push_back(e);
 		}
@@ -1446,6 +1456,7 @@ public:
 		v.push_back(std::to_string(e.ceiling));
 		v.push_back(std::to_string(e.filter_id));
 		v.push_back(std::to_string(e.disallow_mana_stone));
+		v.push_back(std::to_string(e.new_engine_zone));
 
 		auto results = db.QueryDatabase(
 			fmt::format(
@@ -1570,6 +1581,7 @@ public:
 			v.push_back(std::to_string(e.ceiling));
 			v.push_back(std::to_string(e.filter_id));
 			v.push_back(std::to_string(e.disallow_mana_stone));
+			v.push_back(std::to_string(e.new_engine_zone));
 
 			insert_chunks.push_back("(" + Strings::Implode(",", v) + ")");
 		}

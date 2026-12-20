@@ -84,6 +84,10 @@ tableConversionFiles = [
 columnTypeFiles = [
   (18, '2026_12_13_real_estate_properties_name_width', 'propertyNameWidth.sql', 'real_estate_properties', 'name', 'varchar(64)', 'false'),
 ]
+# As columnFiles; a second list so the entries stay in version order.
+laterColumnFiles = [
+  (19, '2026_12_20_zone_new_engine_zone', 'zoneNewEngineColumn.sql', 'zone', 'new_engine_zone', 'true'),
+]
 
 itemTail = statements(open(os.path.join(here, '..', 'sql', 'itemHousingTail.sql')).read())
 itemAdoption = statements(open(os.path.join(here, '..', 'sql', 'itemHousingAdoption.sql')).read())
@@ -112,4 +116,7 @@ print(entry(1, '2026_09_26_items_housing_tail', "SHOW COLUMNS FROM `items` LIKE 
                 for version, description, file, table, content in tableConversionFiles)
       + ''.join(entry(version, description, f"SHOW COLUMNS FROM `{table}` LIKE '{column}'", 'contains',
                       statements(open(os.path.join(here, '..', 'sql', file)).read()), content, oldType)
-                for version, description, file, table, column, oldType, content in columnTypeFiles), end='')
+                for version, description, file, table, column, oldType, content in columnTypeFiles)
+      + ''.join(entry(version, description, f"SHOW COLUMNS FROM `{table}` LIKE '{column}'", 'empty',
+                      statements(open(os.path.join(here, '..', 'sql', file)).read()), content)
+                for version, description, file, table, column, content in laterColumnFiles), end='')

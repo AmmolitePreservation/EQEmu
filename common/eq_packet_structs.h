@@ -413,6 +413,7 @@ struct NewZone_Struct {
 /*0740*/	int32 filter_id;
 /*0744*/	uint8 disallow_mana_stone;
 /*0745*/	uint8 no_bind;
+/*0746*/	uint8 new_engine_zone;
 };
 
 /*

@@ -613,7 +613,7 @@ struct NewZone_Struct {
 	/*0680*/	uint32	scriptIDNPCLoot;		// These are IDs of scripts
 	/*0684*/	uint32	scriptIDAdventureFailed;	// These are IDs of scripts
 	/*0688*/	uint32	CanExploreTasks;
-	/*0692*/	uint32	UnknownFlag;			// not sure, neither is MQ2!
+	/*0692*/	uint32	NewEngineZone;			// avatars stand at 1/1.3 of their size where it is set
 	/*0696*/	uint32	scriptIDOnFishing;		// THese are IDs of scripts
 	/*0700*/	uint32	scriptIDOnForage;		// THese are IDs of scripts
 	/*0704*/	char	zone_short_name2[32];	//zone file name? excludes instance number which can be in previous version.

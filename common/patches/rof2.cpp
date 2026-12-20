@@ -2437,6 +2437,7 @@ namespace RoF2
 		OUT(min_lava_damage);
 		eq->bDisallowManaStone     = emu->disallow_mana_stone;
 		eq->bNoBind                = emu->no_bind;
+		eq->NewEngineZone          = emu->new_engine_zone;
 		eq->bNoAttack              = 0;
 		eq->bNoCallOfHero          = 0;
 		eq->bNoFlux                = 0;

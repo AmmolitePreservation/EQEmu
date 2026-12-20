@@ -907,6 +907,18 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 )",
 		.content_schema_update = false,
 	},
+	ManifestEntry{
+		.version = 19,
+		.description = "2026_12_20_zone_new_engine_zone",
+		.check = "SHOW COLUMNS FROM `zone` LIKE 'new_engine_zone'",
+		.condition = "empty",
+		.match = "",
+		.sql =
+			R"(ALTER TABLE `zone`
+  ADD COLUMN `new_engine_zone` TINYINT(3) UNSIGNED NOT NULL DEFAULT 0 AFTER `disallow_mana_stone`;
+)",
+		.content_schema_update = true,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,
