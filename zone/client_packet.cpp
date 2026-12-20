@@ -1135,6 +1135,10 @@ void Client::Handle_Connect_OP_ReqClientSpawn(const EQApplicationPacket *app)
 	outapp = new EQApplicationPacket(OP_SendAAStats, 0);
 	FastQueuePacket(&outapp);
 
+	// RoF2 ends its zone-entry wait on OP_SendExpZonein (0x5f8e, its MSG_SND_WOBJECTS_RESPONSE) and names the
+	// zone-entry line at once, so the housing records go out before it (INT-37).
+	housing::onZoneContents(this);
+
 	// Tell client they can continue we're done
 	outapp = new EQApplicationPacket(OP_ZoneServerReady, 0);
 	FastQueuePacket(&outapp);
@@ -1143,8 +1147,6 @@ void Client::Handle_Connect_OP_ReqClientSpawn(const EQApplicationPacket *app)
 
 	outapp = new EQApplicationPacket(OP_ClientReady, 0);
 	FastQueuePacket(&outapp);
-
-	housing::onZoneContents(this);
 
 	// New for Secrets of Faydwer - Used in Place of OP_SendExpZonein
 	outapp = new EQApplicationPacket(OP_WorldObjectsSent, 0);
