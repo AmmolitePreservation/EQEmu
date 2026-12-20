@@ -119,7 +119,7 @@ The Neighborhood window's **Go** button sends **`0x218c` `{u32 neighborhood id, 
 
 ## Server obligation: guild names
 
-Guild names in these lists come from the client's guild-name cache (`[0xdd5cf8]->0x425670`, fallback "Unknown Guild"). **On a cache miss the client sends its own request**, so the server must answer guild-name requests for any guild id it lists here. That is expected to be EQEmu's existing guild-name opcode; not verified.
+Guild names in these lists come from the client's guild-name cache (`[0xdd5cf8]->0x425670`, fallback "Unknown Guild"). **On a cache miss the client sends its own request**, so the server must answer guild-name requests for any guild id it lists here. The request is `0x01ed` with the character's name, sent at most every third second while the name is missing (`0x425727`); EQEmu's `OP_GetGuildsList`, mapped for RoF2 by OPC-4, answers it with the whole guild list (`OP_GuildsList`, `0x507a`).
 
 ## Open
 

@@ -63,7 +63,7 @@ Ready: standard housing does what Live does wherever Live can be read, the rehea
 
 1. **In order first (done 2026-12-02).** rof2's notes merged through guids into this branch; peridothousing rebuilt at this branch's tip; the Live records name today's characters (C:\Onyx\reports\liveEverquestHandoff\housingLiveChecks.md).
 2. **The known bugs:** MNU-26, which waits for the crafter's reads; PRC-12, changed and built when no Live client runs.
-3. **Client analysis:** first what a player would notice (OPC-4, INT-24, NPC-16, NPC-36, REC-13, OPC-8, MNU-5, PLC-19, CAT-7, ZIN-11, ACC-16), then the confirmations (OPC-3, REC-8, REC-10, PLC-2, PLC-8, PLC-11, WOB-7, DOR-11); TRO-3 and OPC-6 go with the trophies.
+3. **Client analysis:** first what a player would notice (INT-24, NPC-16, NPC-36, REC-13, OPC-8, MNU-5, PLC-19, CAT-7, ZIN-11, ACC-16), then the confirmations (OPC-3, REC-8, REC-10, PLC-2, PLC-8, PLC-11, WOB-7, DOR-11); TRO-3 and OPC-6 go with the trophies.
 4. **The Live checks, all that can be read.** With Lafence and one of the new characters: INT-29's last line, MNU-9, NPC-20, AUD-39, INT-23. In a hall of our own: NPC-21, NPC-25, NPC-26, INT-21, MNU-17's restricted recipes, and INT-17 if a Grand hall can be had for coin. ITM-13 and NPC-38 as their items can be seen. By the calendar, free to follow go-live: RCL-2 (now; after 2026-12-10 20:00 UTC; 2026-12-28 07:29 UTC with Pariator in the world), UPK-6's later notices, RCL-4 (about 2027-01-31), NPC-33. Not readable: PLC-16 (nothing forged is sent on Live), NBH-9 (a writ costs Daybreak Cash). After a Live patch the Live plugin's layouts come first. guids RES-8 follows everything in steps 2 to 4.
 5. **Trophies, the last build step:** TRO-5, TRO-1, TRO-7, PLC-21, TRO-3, OPC-6; then stage 8.
 6. **The rehearsal.** The suites of stages 3 to 8 (PRC-5) and stage 9's restated evidence (AUD-56); the documents brought to the code (the open DOC entries, AUD-30, AUD-47, AUD-48, AUD-54); then, on a fresh copy of Peridot's database, serverPlan.md's 'Deploying the one build' as written, the migrations through the updater with a rollback and a second run, the client package through a released Ankh, stages 0 to 9 and the GUID side's checks.
@@ -626,7 +626,7 @@ Questions: Q19, Q20.
   <sub>Sources: report:peridottest-7</sub>
 - **OPC-3** `clientAnalysis` **Confirm 0x65c7 and 0xcadf are not housing.** Trace 0x65c7 (0x476676, 0x506ea8, 0x53f375) and 0xcadf (0x50657e) to confirm they are movement reports; the other exclusions hold.
   <sub>Sources: C2-41</sub>
-- **OPC-4** `clientAnalysis` **Guild-name cache miss reply.** Find which message answers a guild-name cache miss in RoF2 (serverPlan.md:432 S6, :640). Live resolves it within seconds ('Unknown Guild' 20260927-165138, named at 165142).
+- **OPC-4** `done` **Guild-name cache miss reply.** Find which message answers a guild-name cache miss in RoF2 (serverPlan.md:432 S6, :640). Live resolves it within seconds ('Unknown Guild' 20260927-165138, named at 165142). **Found and fixed (2026-12-20, b3c1af640, peridothousing):** on a miss the name lookup (0x425670) sends opcode 0x01ed with the character's own name, at most every third second, and the full guild list (0x507a) is what fills the cache. EQEmu has the handler (`Handle_OP_GetGuildsList`, which sends the list) but no RoF2 value for `OP_GetGuildsList`, so the request went unanswered. World sends the list at login and a zone sends it at zone-in only to a guilded character, so a guildless character kept 'Unknown Guild' for any guild made after its login until it logged in again. Shown in the lab: with Claudevisitor guildless at character select a guild was made (id 4), he came in and was set into it; his client read no name for 24 seconds while the trace showed the lookup sending its request six times in twelve seconds. With `OP_GetGuildsList=0x01ed` in patch_RoF2.conf and `#reload opcodes`, the name ('Opc Four Guild C') was there within four seconds. The test guilds are deleted. `#guild create` with an offline leader answers 'Unable to put <leader> in to <guild> in the database' and leaves the guild with a leader who is no member: EQEmu's own, outside housing.
   <sub>Sources: report:clientanalysis-5</sub>
 - **OPC-5** `done` **0x2691 single-property: the four skipped u32s.** RoF2 reads and skips them; Live's 2018 capture labels them Capacity, Vault, Pets: send max items, max non-real-estate items, max pet items, then 0. **Checked against the code (2026-11-16, PRC-15):** Built: housingSearch.cpp:357-360 sends max_items, max_non_real_estate_items, max_npc_items, 0 (070fb0c63). Proof: proven: RoF2 skips them and still parses: the border-stone Purchase window bought 104 Market Street on peridothousing (peridothousing.md:29).
   <sub>Sources: opcode2691PropertySearch.md:126</sub>
@@ -1641,7 +1641,7 @@ From the PRC-2 audit: AUD-15, AUD-23, AUD-42, AUD-44, AUD-55, AUD-60, AUD-61, AU
 
 ### Client analysis
 
-EXT-18, EXT-19, EXT-20, EXT-25, CAT-7, OPC-3, OPC-4, OPC-6, OPC-8, REC-8, REC-10, REC-13, ZIN-11, PLC-2, PLC-8, PLC-11, PLC-19, WOB-7, NPC-16, NPC-36, INT-24, DOR-11, TRO-3, MNU-5.
+EXT-18, EXT-19, EXT-20, EXT-25, CAT-7, OPC-3, OPC-6, OPC-8, REC-8, REC-10, REC-13, ZIN-11, PLC-2, PLC-8, PLC-11, PLC-19, WOB-7, NPC-16, NPC-36, INT-24, DOR-11, TRO-3, MNU-5.
 
 ### Peridot tests
 
