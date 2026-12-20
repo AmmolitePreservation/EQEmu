@@ -1,4 +1,4 @@
-"""Audits recipe containers before they move to kind rows and exact-container rows (worklist MNU-17).
+"""Audits recipe containers before they move to kind rows and exact-container rows (MNU-17).
 
 Reads a server's recipe data exported as TSV (recipes, entries, items, objects; exportQueries names the columns), the reviewed list
 of container rulings (content/recipeContainerRulings.tsv) and, when given, the local EQ Traders database. Writes

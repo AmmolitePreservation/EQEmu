@@ -1,4 +1,4 @@
--- Peridot's own, outside the housing migration and deployHousingContent.py (worklist, Owner decisions: Expansion gating): its Planes of
+-- Peridot's own, outside the housing migration and deployHousingContent.py (decisions.md, Owner decisions: Expansion gating): its Planes of
 -- Power server (Expansion:CurrentExpansion 4) runs Live's Guild Lobby, version 1 (guildLobby.sql, DOR-17), from Planes of Power on and the
 -- 2005 lobby, version 0, before it. Applied by hand after guildLobby.sql; refuses a lobby not split at House of Thule, and a second run.
 DELIMITER //

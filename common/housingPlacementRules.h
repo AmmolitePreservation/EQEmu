@@ -313,7 +313,7 @@ namespace housing {
   }
 
   // The client's rule set for the source; the inventory set holds the per-item limit (0x1f) itself, and the other two are followed by
-  // it until their own place in them is traced (worklist.md PLC-19).
+  // it until their own place in them is traced (PLC-19).
   inline ItemResult placementResult(const PlacementFacts &facts) {
     switch (facts.source) {
       case PlacementSource::inventory:

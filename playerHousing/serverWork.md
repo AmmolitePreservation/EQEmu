@@ -168,7 +168,7 @@ The code is built in `codeReconciliation.md`'s eight steps, which follow this or
 
 ## Open design decisions
 
-None remains: Live settled upkeep, access and its enforcement, interiors, menus, transfers, the guild-size rule, polls and searches, and the owner's decisions the rest (`worklist.md`, `codeReconciliation.md`). What is still unknown is in `codeReconciliation.md`, *Still unknown*.
+None remains: Live settled upkeep, access and its enforcement, interiors, menus, transfers, the guild-size rule, polls and searches, and the owner's decisions the rest (`decisions.md`, `codeReconciliation.md`). What is still unknown is in `codeReconciliation.md`, *Still unknown*.
 
 ## To verify by test or Live comparison
 

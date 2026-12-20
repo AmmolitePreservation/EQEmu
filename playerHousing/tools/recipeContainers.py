@@ -1,4 +1,4 @@
-"""Turns recipe container rows into kind rows and exact-container rows (worklist MNU-17).
+"""Turns recipe container rows into kind rows and exact-container rows (MNU-17).
 
 A recipe's containers move out of tradeskill_recipe_entries into two tables: tradeskill_recipe_container_kinds (the recipe may be
 made in any container of that kind) and tradeskill_recipe_exact_containers (the recipe may be made in that container item). The

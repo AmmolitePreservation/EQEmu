@@ -1,4 +1,4 @@
-"""Writes sql/recipeComponentFixes.sql from the Live-confirmed rows of content/recipeComponentFixes.tsv (worklist MNU-27).
+"""Writes sql/recipeComponentFixes.sql from the Live-confirmed rows of content/recipeComponentFixes.tsv (MNU-27).
 
 A row is a candidate until its liveConfirmed column records the Live read that shows the recipe's components (Live is the
 oracle, and a recipe Live changed in a patch keeps its old version beside the new one); candidates, whatever their source

@@ -168,7 +168,7 @@ Total size is 0xbc (188) bytes. **Five opcodes carry this struct**:
 
 ## `0x21ec` — Placed-item interaction menu (server → client)
 
-Handled by the Items window (`[0xd1fcb8]->0x7375f0`). This is a **raw fixed-size struct** (at least 0x300 bytes): the handler indexes the buffer directly. It builds and **pops up a context menu of interaction actions for one placed item**. The client's request is the same struct with the property id and the record id set, sent on a right click on a list row or on a placed item in the world. Peridot's reply is the request with the GUID, the title, the entries and the NPC's spawn id filled in; the rest goes back as sent. The filter flag is the client's own: in game a list row's menu comes filtered and a world click's whole (worklist.md REC-14).
+Handled by the Items window (`[0xd1fcb8]->0x7375f0`). This is a **raw fixed-size struct** (at least 0x300 bytes): the handler indexes the buffer directly. It builds and **pops up a context menu of interaction actions for one placed item**. The client's request is the same struct with the property id and the record id set, sent on a right click on a list row or on a placed item in the world. Peridot's reply is the request with the GUID, the title, the entries and the NPC's spawn id filled in; the rest goes back as sent. The filter flag is the client's own: in game a list row's menu comes filtered and a world click's whole (REC-14).
 
 Verified as a context menu from the client's own menu code: `[0x15d391c]` is the context-menu manager; `0x85b590`, instantiated for each new submenu, uses the menu-template strings "Item", "SubMenu", and "Check"; `0x85b7b0` (233 callers) adds a menu item; and `0x862220` pops up the menu with the window's menu (window `+0x358`) at a point.
 
