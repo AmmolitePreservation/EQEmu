@@ -23,9 +23,10 @@ to the lowest texture.
 Merchant lists are Live's General Supply Merchant's 24 items in Live's order and the Teleportation Assistant's keys, those the
 portal module takes (makeGuildServicesSql) and Peridot's items table has; prices are EQEmu's from the items (NPC-9). A pet's
 actions are the type-9 entries Live's menus showed for the item, or the four movement actions every captured mount and familiar
-offers when no menu of it was captured; a training dummy's come with its flag. The race tag RoF2 previews an item with is the one
-Live's client gives the race Peridot spawns (by gender, then by race), else the item's own Live look's. The SQL refuses existing
-rows and loads in one transaction.
+offers when no menu of it was captured; a training dummy's come with its flag. The race tag RoF2 previews an item with is RoF2's
+own for the race and gender Peridot spawns (content/rof2RaceTable.tsv, NPC-36), so the preview is the creature the yard gets;
+where RoF2 registers no such race and gender it is the one Live's client gives that race (by gender, then by race), else the
+item's own Live look's. The SQL refuses existing rows and loads in one transaction.
 
 Usage: python makeNpcItemsSql.py --live <livedumps clone>
 """
@@ -34,6 +35,7 @@ import argparse, collections, csv, glob, os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 import makeGuildServicesSql as guildServices  # noqa: E402
+import rof2RaceTable  # noqa: E402
 
 exportsDirectory = os.path.join(here, '..', 'content', 'peridotExports')
 authoringPath = os.path.join(here, '..', 'content', 'npcItemsToAuthor.md')
@@ -218,8 +220,17 @@ def raceTags(captures):
 
 
 def raceTag(tags, race, gender, look):
-  """The tag RoF2 previews the item with: Live's for the spawned race and gender, else for the race, else the item's own Live look's."""
+  """Live's tag for the spawned race and gender, else for the race, else the item's own Live look's."""
   return tags.get((race, gender)) or tags.get((race, None)) or (look['raceTag'] if look else None)
+
+
+def previewTag(rof2Tags, npc, liveTag, report):
+  """The tag RoF2 previews the item with: its own for the race and gender spawned, Live's where it registers none."""
+  tag = rof2Tags.get((npc['race'], npc['gender']))
+  if tag is None:
+    report['race tags from Live (RoF2 registers no such race and gender)'] += 1
+    return liveTag
+  return tag
 
 
 # --- the owner's section 1 ---------------------------------------------------------------------------------------------
@@ -378,7 +389,7 @@ def compose(live):
   sources = {'tags': raceTags(captures), 'analogues': creatureAnalogues(captures), 'liveItems': liveNpcItems(live), 'creatures': clickCreatures(),
              'services': authoredServices(), 'mounts': authoredMounts(), 'actions': menuActions(live), 'vendors': vendorLists(live),
              'peridotIds': peridotItemIds(), 'moduleKeys': {key['itemId'] for key in guildServices.keys(guildServices.readDestinations())},
-             'captures': captures}
+             'captures': captures, 'rof2Tags': rof2RaceTable.readTable()}
   report = collections.Counter()
   notes, gaps = [], []
   rows = {'npcTypes': [], 'tints': [], 'merchants': [], 'npcItems': [], 'actions': [], 'housepetNames': []}
@@ -504,6 +515,7 @@ def composeItem(itemId, item, sources, rows, report, notes):
                    f'{len([k for k in vendors[assistantVendor] if k in moduleKeys and k not in peridotIds])} are items Peridot lacks')
     if itemId in parcelMerchants:
       npc['is_parcel_merchant'] = 1
+    raceTag = previewTag(sources['rof2Tags'], npc, raceTag, report)
     if len(raceTag) != 3 or not all(character.isdigit() or character.isupper() for character in raceTag):
       raise ValueError(f'{what}: race tag {raceTag!r} is not three upper-case characters')
     rows['npcTypes'].append(npc)

@@ -94,9 +94,18 @@ check("a training dummy: Peridot's sequence name, Live's kind as surname and ski
 check("the last dummy's kind and skin", (npcs[66716]['name'], npcs[66716]['lastname'], npcs[66716]['texture'], npcs[66716]['level']),
       ('Combat_Dummy_Qela', 'Type - Veil of Alaris [Hard]', 6, 95))
 horse = npcs[7867]
-check("a bridle spawns Peridot's horse row with Live's name, level and size", (horse['name'], horse['race'], horse['gender'], horse['texture'], horse['level'], horse['size'],
-                                                                              horse['bodytype'], horse['runspeed'], tags[7867]),
-      ('black_horse', 216, 0, 2, 30, 6.0, 21, 1.25, ('HSF', 0)))
+check("a bridle spawns Peridot's horse row with Live's name, level and size, under RoF2's tag for that race and gender",
+      (horse['name'], horse['race'], horse['gender'], horse['texture'], horse['level'], horse['size'], horse['bodytype'], horse['runspeed'], tags[7867]),
+      ('black_horse', 216, 0, 2, 30, 6.0, 21, 1.25, ('HSM', 0)))
+rof2Tags = generator.rof2RaceTable.readTable()
+check("every tag is RoF2's for the spawned race and gender wherever RoF2 registers one",
+      [itemId for itemId, npc in npcs.items() if (npc['race'], npc['gender']) in rof2Tags and tags[itemId][0] != rof2Tags[(npc['race'], npc['gender'])]], [])
+check('the races RoF2 does not register keep a tag from Live, and the report counts their items',
+      (sorted({npc['race'] for npc in npcs.values() if (npc['race'], npc['gender']) not in rof2Tags}),
+       report['race tags from Live (RoF2 registers no such race and gender)']),
+      ([734, 751, 752, 753, 754, 757, 774, 780, 781, 794, 825, 835, 836], 32))
+check("RoF2's table: 859 entries, the old horse by gender, the newer horse and the two kinds of cat",
+      (len(rof2Tags), rof2Tags[(216, 0)], rof2Tags[(216, 1)], rof2Tags[(492, 2)], rof2Tags[(713, 2)], (825, 2) in rof2Tags), (859, 'HSM', 'HSF', 'HRS', 'CAT', False))
 check('a pet with no captured menu gets the four movement actions', actions[7867], list(generator.movementActions))
 check("the Skeleton Pet's captured actions add Play Dead", actions[55445], [16175, 16176, 16177, 16178, 16179])
 check('the Punting Gnome only gets kicked', actions[107350], [16394])
