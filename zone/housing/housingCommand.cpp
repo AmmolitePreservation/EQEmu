@@ -441,6 +441,19 @@ namespace housing {
           "DELETE FROM real_estate_poll_options WHERE poll_id = {} AND option_key = {}", id, value)});
       }
       else if ((action == "prompt" || action == "hideresults") && parseInteger(sep->arg[4], value) && (value == 0 || value == 1)) {
+        // RoF2 keeps a poll's results until it gets that poll's results again (0x7fb660) and nothing takes them away, so results
+        // already out cannot be hidden (AUD-53).
+        if (action == "hideresults" && value == 1) {
+          auto published = database.QueryDatabase(fmt::format("SELECT published FROM real_estate_polls WHERE id = {}", id));
+          if (!published.Success() || published.RowCount() != 1) {
+            refuse(client, published.Success() ? "Refused: no such poll." : fmt::format("Refused: {}", published.ErrorMessage()));
+            return;
+          }
+          if (Strings::ToInt(published.begin()[0])) {
+            refuse(client, fmt::format("Refused: poll {} is published and players hold its results; results are hidden before a poll is published.", id));
+            return;
+          }
+        }
         pollEdit(client, fmt::format("Poll {}'s {} set to {}", id, action, value), {fmt::format(
           "UPDATE real_estate_polls SET {} = {} WHERE id = {}", action == "prompt" ? "prompt_players" : "results_unpublished", value, id)});
       }

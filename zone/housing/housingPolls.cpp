@@ -174,8 +174,10 @@ namespace housing {
         }
         const auto ranked = rankPollResults(tally);
         entries.u32(poll.id).u32(static_cast<uint32>(ranked.size()));
-        for (const auto &result : ranked) {
-          entries.u32(result.key).lengthString(keyText(poll, result.key, texts)).u32(result.votes).u32(result.rank);
+        // Last rank first: RoF2's results list puts each row it adds above the rows already there (0x793300 adds the row empty to a
+        // sorted list, 0x857eb0), so the window reads in the reverse of the order sent (AUD-53).
+        for (auto result = ranked.rbegin(); result != ranked.rend(); ++result) {
+          entries.u32(result->key).lengthString(keyText(poll, result->key, texts)).u32(result->votes).u32(result->rank);
         }
         count++;
       }
