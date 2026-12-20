@@ -1,0 +1,799 @@
+item	name	model	definition
+6730	Fire Shield	IT0	0
+38494	Wand of Hopecutting	IT0	0
+38495	Wand of Dire Doubtfall	IT0	0
+38496	Wand of Fearful Unminding	IT0	0
+50873	Brell's Hammer Ornament	IT0	0
+56784	Portrait of Jalena	IT60345	0
+56785	Portrait of an Adventurer	IT60346	0
+56786	Portrait of Firiona Vie	IT60347	0
+56787	Portrait of Keeshar	IT60348	0
+66209	Painting: The Broken Mirror	IT101081	0
+67712	Painting: Lump of Coal	IT60484	0
+67713	Painting: Santug's List	IT60485	0
+67714	Painting: Santug Claugg	IT60486	0
+67715	Painting: Frostfell Snowglobe	IT60487	0
+67716	Painting: Cap of Frostfell	IT60488	0
+67717	Painting: Santug's Stockings	IT60489	0
+67743	Snowfall Effect	IT60478	0
+67744	Holly Effect	IT60479	0
+72292	Painting: Speed of Faith	IT60156	0
+72293	Painting: Coastal Brigand	IT60155	0
+72294	Painting: Forgetful Strike	IT60154	0
+72295	Painting: The Darkened Sea	IT60157	0
+72299	The Wayward Lady	IT60153	44
+77926	Phantom Blade	IT0	0
+81575	Copper-Lined Stone Bathtub	IT23998	0
+81576	Breakfast Skillet	IT23999	0
+84961	Rustic Kitchen Pantry	IT40000	0
+84962	Small Rustic Kitchen Cabinet	IT40001	0
+84963	Rustic Kitchen Counter	IT40002	0
+84964	Rustic Kitchen Baking Rack	IT40003	0
+84965	Large Rustic Kitchen Cabinet	IT40004	0
+84966	Painting: Forlorn Aviak	IT40005	0
+84967	Wild Yucca Plant	IT40006	0
+84982	Demented Aviak Door Knocker	IT40007	0
+84991	Bat Cauldron	IT40016	0
+85363	Gargoyle Statue	IT60021	0
+85365	Painting: Naythox Thex	IT60024	0
+85366	Painting: Cristanos Thex	IT60025	0
+85367	Mark of Neriak	IT60026	0
+85369	Hive of the Bixie	IT60022	43
+85401	Bat-Wing Crunchies Cake	IT40031	0
+85402	Pumpkin & Spider CupCake Platter	IT40032	0
+85403	Spooky Ghost Cake	IT40033	0
+88731	Stool of Love Ornament	IT40194	0
+88732	Chair of Love Ornament	IT40195	0
+88818	Round Stone Tower	IT40008	0
+88819	Blood Crystal Chandelier	IT40009	0
+88820	Crumbling Brick Wall	IT40010	0
+88821	Crimson Teir`Dal Estate Gate	IT40011	0
+88822	Simple Cask of Mead	IT40012	0
+88823	Book of Acclaro	IT40013	0
+88824	Book of Pyroclasm	IT40014	0
+88825	Reapers Decree	IT40015	0
+88826	Ornate Glass Window	IT40017	0
+88827	Light Castle Stone Fence Post	IT40018	0
+88828	Light Castle Stone Fence Piece	IT40019	0
+88829	Light Castle Stone Fence	IT40020	0
+88830	Cherry Rose Diamond Lattice Wine Cabinet	IT40021	0
+88831	Cherry Rose Wine Cart	IT40022	0
+88832	Cherry Rose Mini Bar Wine Cabinet	IT40023	0
+88833	Rustic Large Wine Rack	IT40024	0
+88834	Cherry Rose Square Lattice Wine Cabinet	IT40025	0
+88835	Rope Bridge	IT40026	0
+88836	Highborn Painting	IT40027	0
+88837	Portrait of a Ratongan Lady	IT40028	0
+88838	Feir`Dal Swordsman Painting	IT40029	0
+88839	The Great Mage, Erud Painting	IT40030	0
+88840	Frostfell Chocolate Mint Fence	IT40037	0
+88841	Frostfell Chocolate Mint Fence Section	IT40038	0
+88842	Frostfell Chocolate Mint Fence Post	IT40039	0
+88843	Frostfell Peppermint Candy Fence Section	IT40040	0
+88844	Frostfell Peppermint Candy Fence	IT40041	0
+88845	Frostfell Peppermint Candy Fence Post	IT40042	0
+88846	Frostfell Candy Cane Gumdrop Fence Post	IT40043	0
+88847	Frostfell Candy Cane Gumdrop Fence	IT40044	0
+88848	Frostfell Candy Cane Gumdrop Fence Section	IT40045	0
+88849	Frostfell Red & Green Formal Place Setting	IT40046	0
+88850	Miniature Frostfell Gingerbread House Replica	IT40047	0
+88851	Gold Formal Place Setting	IT40048	0
+88852	Giant Frostfell Mint Candy Cane	IT40049	0
+88853	Giant Frostfell Chocolate Mint Candy Cane	IT40050	0
+88854	Old Fashioned Pull Duck Toy	IT40051	0
+88855	Grinnuch's Grimp Roast Dinner	IT40052	0
+88856	Frostfell Gingerbread Cookie Set	IT40053	0
+88857	Santug Claugg's Old Boot Mug	IT40054	0
+88858	Frostfell Snow Sled	IT40055	0
+88859	Frostfell Candy Cane Gift	IT40056	0
+88860	Frostfell Snowman Gift	IT40057	0
+88861	Frostfell Snowflake Gift	IT40058	0
+88862	Festive Gingerbread House	IT40059	0
+88863	Decorated Gingerbread Wall	IT40060	0
+88864	Decorated Gingerbread Column	IT40061	0
+88865	Velium Ice Wine	IT40062	0
+88866	Coldain Iced Rum	IT40063	0
+88867	I Love You Teddy Bear	IT40069	0
+88868	Sweetheart Chocolate Box	IT40070	0
+88869	Sweetheart Cake Platter	IT40071	0
+88870	Berry Sweet Desserts	IT40073	0
+88871	Erollisi Day Wedding Cake	IT40075	0
+88877	Stone Wall Section	IT40035	0
+88878	Old Fashioned Music Stand	IT40036	0
+90500	Bixie Hive Parts	IT60027	0
+90501	Wet River Warfront Catapult	IT60028	0
+90502	Honey Bucket	IT60029	0
+90503	Bixie Hive Table	IT60030	0
+90504	Bixie Hive Mound	IT60031	0
+90505	Perfect Replica of Selo's Drum	IT60032	0
+90506	Bixie Hive Portion	IT60033	0
+90507	Stone Hive Ornamental Table	IT60034	0
+90508	Bixie Hex Table	IT60035	0
+90509	Bixie Circle Table	IT60036	0
+90510	Stone Hive Flower Pot	IT60037	0
+90511	Stone Hive Pot	IT60038	0
+90512	Bixie Honey Kettle	IT60039	0
+90513	Bixie Honey Cauldron	IT60040	0
+90514	Bixie Bowl	IT60041	0
+90515	Bixie Honey Bowl	IT60042	0
+90516	Bixie Flower	IT60043	0
+90517	Bixie Flower Arrangement	IT60044	0
+90518	Stone Hive Weed	IT60045	0
+90519	Stone Hive Grass	IT60046	0
+90520	Stone Hive Bush	IT60047	0
+90521	Stone Hive Moss	IT60048	0
+90522	Bixie Orb	IT60049	0
+90523	Honey Pail	IT60050	0
+90524	Cobwebs	IT60051	0
+90625	Stone Hive Mushroom	IT60330	0
+90626	Empty Bixie Pail	IT60331	0
+90627	Bixie Trough	IT60332	0
+90628	Stone Hive Hanging Coccoon	IT60333	0
+90629	Bixie Post	IT60334	0
+90635	Base Camp Tent	IT60400	0
+90636	Base Camp Barrel	IT60401	0
+90637	Ogre Graveyard Tombstone	IT60402	0
+90638	Ogre Graveyard Large Tombstone	IT60403	0
+90639	Ogre Bowl	IT60404	0
+90640	Ogre Graveyard Coffin	IT60405	0
+90641	Ogre Graveyard Open Coffin	IT60406	0
+90642	Ogre Graveyard Grave Dirt	IT60407	0
+90643	Excavator's Makeshift Table	IT60408	0
+90644	Excavator's Broken Makeshift Table	IT60409	0
+90645	Excavator's Makeshift Chair	IT60410	0
+90646	Excavator's Broken Makeshift Chair	IT60411	0
+90647	Dead Hills Bed	IT60412	0
+90648	Dead Hills Broken Bed	IT60413	0
+90650	McMannus' Fishing Hut	IT60415	0
+90651	McMannus' Fishing Palafitte	IT60416	0
+90652	West Karana Tent	IT60417	0
+90653	Irregular Banner of the Guard	IT60418	0
+90654	Irregular Weapon Rack of the Guard	IT60419	0
+90655	West Karana Hitch	IT60420	0
+90656	West Karana Boulder	IT60424	0
+90657	West Karana Stone Spike	IT60422	0
+90658	West Karana Stone Cluster	IT60423	0
+90659	West Karana Post	IT60421	0
+90660	Teir`Dal Candle Assortment	IT60425	0
+90661	Teir`Dal Candle	IT60426	0
+90662	Teir`Dal Single Candle	IT60427	0
+90663	Violet Chalice	IT60428	0
+90664	Darklight Palace Book	IT60429	0
+90665	Darklight Palace Decoration	IT60430	0
+90666	Darklight Palace Sofa	IT60431	0
+90667	Darklight Palace Chair	IT60432	0
+90668	Darklight Palace Ottoman	IT60433	0
+90669	Darklight Palace Treasure Chest	IT60434	0
+90670	Banner of the Indigo Brotherhood	IT60435	0
+90671	Banner of the Priests of Innoruuk	IT60436	0
+90672	Banner of the Darklight Sun	IT60437	0
+90673	Banner of the Darklight Moon	IT60438	0
+90674	Neriak Candelabra	IT60439	0
+90675	Neriak Candelabra Stand	IT60440	0
+90676	Neriak Obelisk	IT60441	0
+90677	Neriak Brazier	IT60442	0
+90678	Neriak Chandelier	IT60443	0
+90679	Neriak Bench	IT60444	0
+90680	Teir`Dal Female Warrior Statue	IT60446	0
+90681	Teir`Dal Male Warrior Statue	IT60445	0
+90682	Teir`Dal Male Warrior Painting	IT60447	0
+90683	Teir`Dal Female Warrior Painting	IT60448	0
+90684	Neriak Star Sigil	IT60449	0
+90685	Neriak Sun Sigil	IT60450	0
+90686	Neriak Chain Table	IT60451	0
+90687	Neriak Table	IT60452	0
+90688	Neriak Curtains	IT60453	0
+90689	Neriak Canopy Bed	IT60454	0
+90690	Neriak Elegant Bed	IT60455	0
+90691	Perfect Replica of Naythox's Throne	IT60456	0
+90692	Neriak Stone Decoration	IT60457	0
+90693	Neriak Double Doors	IT60458	0
+90694	Perfect Replica of Cristanos' Throne	IT60459	0
+90695	Neriak Wooden Throne	IT60460	0
+90696	Neriak Stone Bench	IT60461	0
+90697	Neriak Flying Skull Icon	IT60462	0
+90698	Neriak Glowing Sigil	IT60463	0
+90699	Neriak Library Shelf	IT60464	0
+90700	Neriak Library Table	IT60465	0
+93880	Legatus Knife	IT60128	0
+93881	Magister Knife	IT60130	0
+93882	Centurio Knife	IT60131	0
+93889	The Blue Tower	IT60139	0
+93890	Emerald Aegis	IT60142	0
+93891	Screaming Buckler	IT60123	0
+93892	Cisum	IT60052	0
+93893	Ferio	IT60070	0
+93894	Tritum	IT60084	0
+93895	Caedes	IT60061	0
+93896	Sentio	IT60078	0
+93897	Mordeo	IT60124	0
+93898	Castus	IT60133	0
+93899	Peremo	IT60077	0
+93900	Secare	IT60108	0
+93901	Percutio	IT60106	0
+93902	Bruma	IT60116	0
+93903	Terebro	IT60103	0
+94392	Abandoned Bulwark	IT60135	0
+94393	Aegis of Prince's Court	IT60145	0
+94394	Thexian Kite Shield	IT60136	0
+94395	Spiritist's Ornate Aegis	IT60143	0
+94415	Broadaxe of the Bixies	IT60055	0
+94416	Hate's Bleeder	IT60065	0
+94417	Ethergem Skullmasher	IT60074	0
+94418	Lava-Hardened Sledge	IT60097	0
+94419	Wentera's Sharpened Branch	IT60126	0
+94420	Spite	IT60131	0
+94421	Tu'gar, the Eternal Grudge	IT60086	0
+94422	Scavenged Bone Handblade	IT60089	0
+94423	Cerulean Thumper	IT60073	0
+94424	Ethereal Steel Axe	IT60056	0
+94425	Bloodletting Epee	IT60058	0
+94426	Royal Bixie Scepter	IT60134	0
+94427	Ethereal Scepter	IT60133	0
+94428	Emerald-Encrusted Club	IT60076	0
+94429	Flame Etched Halberd	IT60112	0
+94430	Em'ath, Stave of Agony	IT60113	0
+94431	The Long Stinger	IT60121	0
+94432	Phantom Spear	IT60094	0
+94433	Guardsman's Battle Club	IT60095	0
+94434	Plundered Sceptre of the Court	IT60115	0
+94435	Surefall Outrider Longbow	IT60098	0
+94436	Longbow of the Royal Court	IT60099	0
+94660	Buckler of the Turncoat's Anguish	IT60144	0
+94785	Defender's Brilliant Grey Targe	IT60328	0
+94786	Targe of the Hive Hunter	IT60340	0
+94787	Buckler of the Roaring Lion	IT60327	0
+94790	Cold Steel Wingblade	IT60316	0
+94791	Plundered Blue Steelforce Wingblade	IT60342	0
+94792	Royal Thex Mallet	IT60315	0
+94793	Naythox's Keeper of Order	IT60150	0
+94794	Lampyrid Stiletto	IT60325	0
+94795	Lieutenant's Ornamental Blade	IT60321	0
+94796	Royal Thex Katar	IT60312	0
+94797	Cristanos' Kiss	IT60305	0
+94798	Ripoli, the Warrior's Havoc	IT60322	0
+94799	Cold Steel Axe	IT60149	0
+94800	Sansea, the Barbed Dirk	IT60318	0
+94801	Mace of Dire Straits	IT60323	0
+94802	Holy Rod of the Xulous	IT60323	0
+94803	Royal Scepter of Thex	IT60150	0
+94804	Burning Steel Broadblade	IT60320	0
+94805	Dragoon's Crusher	IT60148	0
+94806	Lance of the Icestorm	IT60314	0
+94807	Lance of the Bloodfiend	IT60326	0
+94808	Soulsavior's Blued Steelforce Crusher	IT60148	0
+94809	Wand of Wanton Disease	IT60317	0
+94810	Lampyrid Longbow	IT60151	0
+94811	Blued Steelforce Longbow	IT60324	0
+94812	Eye of Lxanvom	IT60113	0
+94936	Stoneoak Tower Shield	IT60329	0
+96993	Handmaiden's Skull	IT60532	0
+98592	Shield of Bayle	IT99253	0
+98593	Fenn's Targe	IT99251	0
+98594	Burning Soul Bulwark	IT99252	0
+98615	Adana's Blade	IT99233	0
+98616	Serrated Limb Lopper	IT99232	0
+98617	Gurlon, the Bonebreaker	IT99237	0
+98618	Sol Shestopyor	IT99240	0
+98619	Grael's Letter Opener	IT99243	0
+98620	Sol Short Spear	IT99247	0
+98621	Sol Cestus	IT99235	0
+98622	Captain's Ceremonial Club	IT99234	0
+98623	Iron Bloodsaber	IT99245	0
+98624	Runic Chamberlain's Blade	IT99239	0
+98625	Sol Stiletto	IT99241	0
+98626	Scepter of the Fire Priest	IT99250	0
+98627	Flame Keeper's Enforcer	IT99234	0
+98628	Ritual Blade of Heretics	IT99244	0
+98629	Steel-horned Blood Fountain	IT99230	0
+98630	Sol Staff	IT99249	0
+98631	Sol Spear	IT99248	0
+98632	Sol Honorblade	IT99231	0
+98633	Sledge of Sagacity	IT60096	0
+98634	Firemage's Staff	IT99242	0
+98635	Vye`Lithiar, Varken's Longbow	IT99238	0
+98636	Scaled Bow of Fire	IT99246	0
+98637	Narius' Staff	IT60114	0
+98856	Oathbound Hammer	IT60072	0
+98857	Sword of the Sanative	IT60067	0
+98985	Dresovir Shard, Ro's Fiery Tower	IT99278	0
+98986	Royal Vicar's Ornamental Buckler	IT99276	0
+98987	Death Scarab Shield	IT99277	0
+98990	Officer's Ornamental Gladius	IT99258	0
+98991	Edge of the Void	IT99257	0
+98992	Kyrenvale, the Sol`Dal's Hammer	IT99262	0
+98993	Brilliant Crusher of Intermittent Flame	IT99265	0
+98994	Royal Scout's Vermillion Saber	IT99268	0
+98995	Spear of the Lost Aeon	IT99272	0
+98996	Hands of the Destroyer	IT99260	0
+98997	Flamewind, the Keeper's Light	IT99259	0
+98998	Cutlass of the Emboldened	IT99270	0
+98999	Royal Guardian's Vermilion Saber	IT99264	0
+99000	Sekrivitax, Kris of the Sol`Dal	IT99266	0
+99001	Heartflame, Guide of the Sol`Dal	IT99275	0
+99002	Royal Adjudicator's Order Keeper	IT99259	0
+99003	Brilliant Sorcerer's Anelace	IT99269	0
+99004	Brilliant Flame Edged Cleaver	IT99255	0
+99005	Staff of Elemental Transfiguration	IT99274	0
+99006	Glaive of Intermittent Flame	IT99273	0
+99007	Royal Executioner's Ornamental Bastardsword	IT99256	0
+99008	Decorative Ecclesiastical Skullcrusher	IT60137	0
+99009	Staff of the First Light	IT99267	0
+99010	Longbow of Intermittent Flame	IT99263	0
+99011	Aylinvar, Longbow of the Sol`Dal	IT99271	0
+99137	Gilded Hammer of Ro's Light	IT60097	0
+99138	Shield of Immaculate Light	IT60146	0
+99214	Gatehouse	IT40034	0
+99224	Fippy's Demise	IT40067	0
+99225	The Elusive Gnome	IT40068	0
+99232	Wood Inlaid Living Room Sofa Table	IT40064	0
+99233	Wood Inlaid Living Room End Table	IT40065	0
+99234	Wood Inlaid Living Room Coffee Table	IT40066	0
+99237	Worg House	IT40072	0
+99239	Blacksmith's Ingot Stack	IT40074	0
+99241	Ancient Barrow	IT40076	0
+99242	Relic of Crushbone	IT40078	0
+99243	Round Stone Keep	IT40077	0
+99244	Gnomish Air Transport Mark III	IT40079	0
+99245	Cherry Rose Baby Grand Piano	IT40084	0
+99246	Cherry Rose Piano Bench	IT40085	0
+99249	Painting of a Blood Rose	IT40101	0
+99250	Forgotten Knight's Tomb	IT40081	0
+99251	Rustic Dining Table	IT40107	0
+99252	Rustic Bench	IT40108	0
+99253	Rustic Dining Chair	IT40109	0
+99254	Rustic Dining Hutch	IT40110	0
+99255	Rustic Wall Pot Rack	IT40087	0
+99257	Stone Sun Throne	IT40080	0
+99258	Antique Spinning Wheel	IT40083	0
+99259	Jungle Vine Cluster	IT40086	0
+99262	Cherry Rose Grand Harp Stool	IT40095	0
+99263	Cherry Rose Grand Harp	IT40096	0
+99264	Country Estates Open Stable	IT40082	0
+99267	Cherry Rose Sleigh Style Bed	IT40100	0
+99271	Gigantic Teir`Dal Tome of Malevolent Justification	IT40088	0
+99272	Midnight Koi	IT40092	0
+99273	Orange Koi	IT40093	0
+99274	Rising Koi	IT40094	0
+99275	Ride a White Swan	IT40091	0
+99276	Common Rowboat	IT40089	0
+99277	Moonlit Rowboat	IT40090	0
+99279	Crimson Teir`Dal Estate Gate Arch	IT40099	0
+99280	Ratonga Sharp Cheddar Cheese	IT40098	0
+99281	Teir`Dal Crimson Canopy Bed	IT40102	0
+99282	Elaborate Ruby Granite Spiral Staircase	IT40097	0
+99285	Rose Stained Glass Chandelier	IT40103	0
+99286	Rose Stained Glass Wall Sconce	IT40104	0
+99287	Rustic Wall Sconce	IT40105	0
+99288	Rustic Chadelier	IT40106	0
+99291	Deep Sea Starfish	IT40112	0
+99292	Broken Jar	IT40111	0
+99293	Stone Archway	IT40117	0
+99294	Crimson Teir`Dal Stained Glass Door	IT40113	0
+99295	Crimson Teir`Dal Stained Glass Thin Window	IT40114	0
+99296	Crimson Teir`Dal Stained Glass Wide Window	IT40115	0
+99297	Crimson Teir`Dal Entry Door	IT40116	0
+99299	Jade Egg with Gold Filigree	IT40118	0
+99301	Crimson Teir`Dal Dressing Mirror	IT40123	0
+99302	Crimson Teir`Dal Mirrored Dresser	IT40120	0
+99303	Crimson Teir`Dal Nightstand	IT40121	0
+99304	Crimson Teir`Dal Settee	IT40122	0
+99305	Crimson Teir`Dal Wardrobe	IT40119	0
+99307	Simple Stacked Logs	IT40126	0
+99308	Storybook Portal	IT40124	0
+99310	Two Wood China Cabinet	IT40127	0
+99311	Plush Leather Bar Stool	IT40128	0
+99312	Plush Leather Chair	IT40129	0
+99313	Plush Leather Loveseat	IT40130	0
+99314	Plush Leather Ottoman	IT40131	0
+99316	Norrathian Mailbox	IT40125	0
+99425	Crimson Teir`Dal Bench	IT40132	0
+99426	Crimson Teir`Dal Chair	IT40133	0
+99427	Crimson Teir`Dal Dining Hutch	IT40134	0
+99428	Crimson Teir`Dal Dining Table	IT40135	0
+99430	Simple Rustic Rocking Chair	IT40136	0
+99432	Cherry Rose Curio Cabinet	IT40137	0
+99434	Cherry Rose Large Book Shelf	IT40138	0
+99435	Cherry Rose Formal Dining Table	IT40139	0
+99436	Small Hookah	IT40141	0
+99437	Ancient Hookah	IT40140	0
+99439	Cherry Rose Formal Armless Dining Chair	IT40142	0
+99443	Closed Castle Drawbridge	IT40143	0
+99444	Open Castle Drawbridge	IT40144	0
+99913	Long Stone Wall Section	IT40146	0
+99914	Stone Wall Section with Archway	IT40145	0
+99915	Stone Wall Section with Ramp	IT40147	0
+100183	Explorer's Flag	IT60480	0
+100184	Settler's Flag	IT60481	0
+100185	Trailblazer's Flag	IT60482	0
+100960	Country Estates Kitchen Cooking Pots	IT40158	0
+100961	Country Estates Kitchen Fireplace	IT40156	0
+100962	Country Estates Kitchen Oven	IT40161	0
+100963	Country Estates Kitchen Rotisserie Spit	IT40160	0
+100964	Country Estates Kitchen Stove	IT40162	0
+100965	Country Estates Fireplace	IT40159	0
+100966	Straight Moat Section	IT40153	0
+100967	Corner Moat Section	IT40154	0
+100972	Barbarian's Portrait	IT40168	0
+100973	Druidic Bookshelf	IT40151	0
+100974	High Elf's Portrait	IT40167	0
+100976	Dark Elf Portrait	IT40169	0
+100978	Country Estates Column	IT40148	0
+100979	Country Estates Full Wall	IT40149	0
+100980	Country Estates Half Wall	IT40150	0
+100986	Animal Spirit Totem	IT40164	0
+100987	Harvest Wagon	IT40152	0
+100990	Country Estates Kitchen Sink	IT40155	0
+101687	Cynosure of Health	IT99290	0
+107885	Flaming Pumpkin Pike	IT60490	0
+107886	Burning Pumpkin Pike	IT60491	0
+107887	Burning EverQuest Pumpkin	IT60492	0
+107888	Burning Norrath Pumpkin	IT60493	0
+107889	Burning Halas Pumpkin	IT60494	0
+107890	Burning Crescent Reach Pumpkin	IT60495	0
+107891	Burning Kaladim Pumpkin	IT60496	0
+107892	Burning Neriak Pumpkin	IT60497	0
+107893	Burning Gukta Pumpkin	IT60498	0
+107894	Burning Ak`Anon Pumpkin	IT60499	0
+107895	Burning Qeynos Pumpkin	IT60500	0
+107896	Burning Freeport Pumpkin	IT60501	0
+107897	Burning Felwithe Pumpkin	IT60502	0
+107898	Burning Grobb Pumpkin	IT60503	0
+107899	Burning Kelethin Pumpkin	IT60504	0
+107900	Burning Oggok Pumpkin	IT60505	0
+107901	Burning Rivervale Pumpkin	IT60506	0
+107902	Burning Cabilis Pumpkin	IT60507	0
+107903	Burning Shar Vahl Pumpkin	IT60508	0
+107904	EverQuest Pumpkin	IT60509	0
+107905	Norrath Pumpkin	IT60510	0
+107906	Halas Pumpkin	IT60519	0
+107907	Crescent Reach Pumpkin	IT60513	0
+107908	Kaladim Pumpkin	IT60520	0
+107909	Neriak Pumpkin	IT60522	0
+107910	Gukta Pumpkin	IT60518	0
+107911	Ak`Anon Pumpkin	IT60511	0
+107912	Qeynos Pumpkin	IT60524	0
+107913	Freeport Pumpkin	IT60516	0
+107914	Felwithe Pumpkin	IT60515	0
+107915	Grobb Pumpkin	IT60517	0
+107916	Kelethin Pumpkin	IT60521	0
+107917	Oggok Pumpkin	IT60523	0
+107918	Rivervale Pumpkin	IT60525	0
+107919	Cabilis Pumpkin	IT60512	0
+107920	Shar Vahl Pumpkin	IT60534	0
+107921	Spider Web - Short	IT60526	0
+107922	Spider Web - Medium	IT60527	0
+107923	Spider Web - Long	IT60528	0
+107924	Corner Spider Web - Medium	IT60529	0
+107925	Corner Spider Web - Short	IT60530	0
+107926	Corner Spider Web - Long	IT60531	0
+107927	Flaming Skull	IT60532	0
+107930	Innoruuk's Pleasure	IT40173	0
+107931	Freeport Justice	IT40170	0
+107932	The Headmaster's Ritual	IT40171	0
+107933	Finger Food	IT40172	0
+107934	Bringer of the Dead	IT40181	0
+107938	Erudin Pumpkin	IT60514	0
+107939	Burning Erudin Pumpkin	IT60533	0
+107940	Dark Elf Snowman	IT40163	0
+107943	Brasse's Golden Brandy	IT40165	0
+107944	Winterberry Wine	IT40166	0
+107945	Colorful Gingerbread House	IT40177	0
+108866	Human Frostfell Stocking	IT60918	0
+108867	Barbarian Frostfell Stocking	IT60919	0
+108868	Dwarf Frostfell Stocking	IT60920	0
+108869	Dark Elf Frostfell Stocking	IT60921	0
+108870	Drakkin Frostfell Stocking	IT60922	0
+108871	Erudite Frostfell Stocking	IT60923	0
+108872	Froglok Frostfell Stocking	IT60924	0
+108873	Gnome Frostfell Stocking	IT60925	0
+108874	Half Elf Frostfell Stocking	IT60926	0
+108875	Halfling Frostfell Stocking	IT60927	0
+108876	High Elf Frostfell Stocking	IT60928	0
+108877	Iksar Frostfell Stocking	IT60929	0
+108878	Ogre Frostfell Stocking	IT60930	0
+108879	Troll Frostfell Stocking	IT60931	0
+108880	Vah Shir Frostfell Stocking	IT60932	0
+108881	Wood Elf Frostfell Stocking	IT60933	0
+108882	Frostfell Train	IT60934	0
+108883	Movable Frostfell Bells	IT60935	0
+108884	Frostfell Dancing Candy Cane	IT60936	0
+108885	Frostfell Candy Cane	IT60937	0
+108886	Frostfell Pole	IT60938	0
+108887	EverQuest Pole	IT60939	0
+108888	Frosted Pine Tree	IT60940	0
+108889	Frosted Maple Tree	IT60941	0
+108890	Frosted Tree Root	IT60942	0
+108891	Peppermint Step	IT60943	0
+108892	Medium Decorative Rock	IT60944	0
+108893	Large Decorative Rock	IT60945	0
+108894	Small Decorative Rock	IT60946	0
+108895	Large Column Structure	IT60947	0
+108896	Small Column Structure	IT60948	0
+108897	Arch Structure	IT60949	0
+108898	Frosted Bush	IT60950	0
+108899	Small Poinsettia	IT60951	0
+108900	Frostfell Wreath	IT60952	0
+108901	Frostfell Plaid Gift	IT60953	0
+108902	Frostfell Gift	IT60954	0
+108903	Single Icicle	IT60955	0
+108904	Medium Icicle	IT60956	0
+108905	Large Icicle	IT60957	0
+108906	Poinsettia	IT60958	0
+108907	Large Poinsettia	IT60959	0
+108908	Frostfell Green Ornament	IT60960	0
+108909	Frostfell Red Ornament	IT60961	0
+108910	Frostfell Gold Ornament	IT60962	0
+108911	Frostfell Green Multiple Ornament	IT60963	0
+108912	Frostfell Red Multiple Ornament	IT60964	0
+108913	Frostfell Gold Multiple Ornament	IT60965	0
+108932	Pavilion Tent	IT40174	0
+108934	Felwithe Gate	IT40176	0
+108937	Pinewood Water Wheel	IT40175	0
+108942	Ornate Display Case	IT40178	0
+108947	Felwithe Wall Section	IT40179	0
+108951	Cherry Rose Regal Lyre	IT40180	0
+108958	Short Cherry Rose Glass Dome Display Case	IT40183	0
+108959	Tall Cherry Rose Glass Dome Display Case	IT40182	0
+108960	Rocky Shores Lighthouse Painting	IT40184	0
+108961	Dragon's Rest Painting	IT40187	0
+108962	Dragon Fighter's Shadow Lamp	IT40188	0
+108963	Forest Light Shadow Pedestal Lamp	IT40185	0
+108964	Forest At Dawn Painting	IT40186	0
+108968	Wickerweave Chair	IT40189	0
+108975	Felwithe Tower	IT40192	0
+108976	Felwithe Bridge	IT40193	0
+108977	Felwithe Base Section	IT40191	0
+108978	Felwithe Bridge Endcap	IT40190	0
+109036	Boomerang of Wonders	IT11383	0
+110807	Scary Oni Mask	IT40202	0
+110808	Terrifying Oni Mask	IT40203	0
+110814	Grave Manor	IT40201	0
+110823	Curved Stone Wall Section	IT40200	0
+110824	Felwithe Door	IT40197	0
+110847	Frostfell Green Gift	IT40209	0
+110859	Lady of a Certain Age	IT40204	0
+117084	Frost-Coated Shield	IT12640	0
+117085	Fear Crystal Shield	IT12641	0
+117086	Dreadwidow Guard	IT12642	0
+117105	Dreadstone Guardian's Blade	IT12616	0
+117106	Dreadstone Templar's Scepter	IT12617	0
+117107	Dreadstone Crusader's Hammer	IT12618	0
+117108	Dreadstone Huntsman's Axe	IT12619	0
+117109	Dreadstone Life Reaver	IT12620	0
+117110	Dreadstone Warden's Scimitar	IT12621	0
+117111	Dreadstone Master's Katar	IT12622	0
+117112	Dreadstone Minstrel's Rapier	IT12623	0
+117113	Dreadstone Assassin's Knife	IT12624	0
+117114	Dreadstone Mystic Spear	IT12625	0
+117115	Dreadstone Defiled Dagger	IT12626	0
+117116	Dreadstone Evoker's Staff	IT12627	0
+117117	Dreadstone Summoner's Orb	IT12628	0
+117118	Dreadstone Beguiler's Wand	IT12629	0
+117119	Dreadstone Primal Claws	IT12630	0
+117120	Dreadstone Ravager's Scythe	IT12631	0
+117121	Wailing Blade	IT12632	0
+117122	Staff of the Demented	IT12633	0
+117123	Gutripper	IT12634	0
+117124	Shiv of Madness	IT12635	0
+117125	Frightful Spire	IT12636	0
+117126	Deathly Reaver	IT12637	0
+117127	Mindshatter	IT12639	0
+117128	Ooze Covered Warbow	IT12638	0
+117426	Vairos, the Savior's Aegis	IT12667	0
+117427	M`ntongo, the Ever-Watching Aegis	IT12668	0
+117428	Terrorguard, Aegis of Pain	IT12669	0
+117430	Possessed Dreadstone Guardian's Blade	IT12643	0
+117431	Possessed Dreadstone Templar's Scepter	IT12644	0
+117432	Possessed Dreadstone Crusader's Hammer	IT12645	0
+117433	Possessed Dreadstone Huntsman's Axe	IT12646	0
+117434	Possessed Dreadstone Life Reaver	IT12647	0
+117435	Possessed Dreadstone Warden's Scimitar	IT12648	0
+117436	Possessed Dreadstone Master's Katar	IT12649	0
+117437	Possessed Dreadstone Minstrel's Rapier	IT12650	0
+117438	Possessed Dreadstone Assassin's Knife	IT12651	0
+117439	Possessed Dreadstone Mystic Spear	IT12652	0
+117440	Possessed Dreadstone Defiled Dagger	IT12653	0
+117441	Possessed Dreadstone Evoker's Staff	IT12654	0
+117442	Possessed Dreadstone Summoner's Orb	IT12655	0
+117443	Possessed Dreadstone Beguiler's Wand	IT12656	0
+117444	Possessed Dreadstone Primal Claws	IT12657	0
+117445	Possessed Dreadstone Ravager's Scythe	IT12658	0
+117446	Hand of Xaric	IT12659	0
+117447	Fearbrand	IT12660	0
+117448	Toba`o the Fearless	IT12661	0
+117449	Tolvak, the Dirk of Madness	IT12662	0
+117450	Milratus, the Heart's Fang	IT12663	0
+117451	Ogier, Greatblade of Thule	IT12664	0
+117452	Darkthorn, Bow of Deadly Rain	IT12666	0
+117453	Nalem the Sting	IT12665	0
+127552	Replica of the Qeynos Claymore	IT60152	0
+129783	Trophy of the Seafarer	IT60153	0
+129827	Mensil Cil Mentis Azia	IT67601	0
+129828	Mensil Cil Mentis Beza	IT67618	0
+129829	Decras Cil Mentis	IT67602	0
+129830	Cathiras Cil Mentis	IT67603	0
+129831	Thetricas Cil Mentis	IT67612	0
+129832	Scirniscia Cil Mentis	IT67638	0
+129833	Lectarin Cil Mentis	IT67640	0
+129834	Arc Vanitas Cil Mentis	IT67641	0
+129835	Loricilun-Ornia Cil Mentis	IT67656	0
+129836	Codex Cil Mentis Azia	IT67626	0
+129837	Codex Cil Mentis Beza	IT67627	0
+129838	Codex Cil Mentis Caza	IT67628	0
+129839	Codex Compendus Azia	IT67629	0
+129840	Codex Compendus Beza	IT67630	0
+129841	Sturdy Rucksack	IT67755	0
+129842	Extinguished Campfire	IT67836	0
+129843	Salvaged Decor Azia	IT67819	0
+129844	Salvaged Decor Beza	IT67829	0
+129845	Pillar of Katta Castrum	IT67806	0
+129846	Ornate Square Pedestal of Katta Castrum	IT67817	0
+129847	Ornate Pedestal of Katta Castrum	IT67818	0
+129848	Decaying Spire of Katta Castrum	IT67809	0
+129849	Decorative Green Shrub	IT67663	0
+129850	Decorative Amethyst Shrub	IT67664	0
+129851	Decorative Daffodil Shrub	IT67665	0
+129852	Decorative Azurite	IT67761	0
+129853	Decorative Amethyst	IT67762	0
+129854	Decorative Citrine	IT67763	0
+129855	Decorative Ruby	IT67764	0
+129856	Sigil of Arx Mentis	IT67657	0
+129857	Combine Artifact Azia	IT67658	0
+129858	Combine Artifact Beza	IT67659	0
+129859	Combine Artifact Caza	IT67660	0
+129860	Jungle Birch	IT67613	0
+129861	Sunglow Fir	IT67671	0
+129862	Tall Sunglow Fir	IT67672	0
+129863	Carmine Fir	IT67673	0
+129864	Tall Carmine Fir	IT67674	0
+129865	Statue of Silisia	IT60158	0
+139698	August Infused Smoldering Short Spear	IT99247	0
+139699	August Infused Mace of Flames	IT99240	0
+139706	August Infused Firemage's Staff	IT99242	0
+139708	August Infused Waterforged Blade	IT60058	0
+139711	August Infused Flamedancer's Sword	IT99239	0
+139722	August Uninfused Smoldering Short Spear	IT99247	0
+139723	August Uninfused Mace of Flames	IT99240	0
+139730	August Uninfused Firemage's Staff	IT99242	0
+139732	August Uninfused Waterforged Blade	IT60058	0
+139735	August Uninfused Flamedancer's Sword	IT99239	0
+140092	Stormguard's Crest	IT12698	0
+140093	Thundering Spirit Bulwark	IT12697	0
+140094	Darkwater Buckler	IT12696	0
+140209	Fused Coral Axe	IT12699	0
+140210	Fused Coral Sword	IT12674	0
+140211	Fused Coral Bludgeon	IT12675	0
+140212	Fused Coral Club	IT12676	0
+140213	Fused Coral Knife	IT12677	0
+140214	Fused Coral Pike	IT12678	0
+140215	Fused Coral Mace	IT12679	0
+140216	Fused Coral Spear	IT12680	0
+140217	Fused Coral Claw	IT12681	0
+140218	Fused Coral Rod	IT12676	0
+140219	Fused Coral Javelin	IT12683	0
+140220	Fused Coral Scepter	IT12684	0
+140221	Fused Coral Hammer	IT12685	0
+140222	Fused Coral Wand	IT12686	0
+140223	Fused Coral Greataxe	IT12687	0
+140224	Fused Coral Crusher	IT12688	0
+140225	Fused Coral Partisan	IT12689	0
+140226	Fused Coral Greatmace	IT12690	0
+140227	Fused Coral Greathammer	IT12691	0
+140228	Fused Coral Staff	IT12692	0
+140229	Fused Coral Quarterstaff	IT12693	0
+140230	Fused Coral Longbow	IT12694	0
+140231	Fused Coral Bow	IT12695	0
+140492	Siren's War Shield	IT12749	0
+140493	Siren's Raider Shield	IT12751	0
+140494	Siren's Buckler	IT12750	0
+140609	Siren's Blade	IT12726	0
+140610	Ocean's Wrath Axe	IT12727	0
+140611	Siren's Hammer	IT12728	0
+140612	Mace of Violent Waters	IT12729	0
+140613	Siren's Rapier	IT12730	0
+140614	Tidespear	IT12731	0
+140615	Alfred's Stolen Spear	IT12732	0
+140616	Neplin's Blade	IT12733	0
+140617	Siren's Ulak	IT12734	0
+140618	Oaken Knuckledusters	IT60085	0
+140619	Siren's Knife	IT12736	0
+140620	Siren's Mace	IT12737	0
+140621	Siren's Bludgeon	IT12738	0
+140622	Dagger of Sinister Waters	IT12739	0
+140623	Siren's Boarding Axe	IT12740	0
+140624	Crabcrusher Hammer	IT12741	0
+140625	Siren's Fishing Spear	IT12742	0
+140626	Siren's War Mace	IT12743	0
+140627	Siren's Sledge	IT12744	0
+140628	Siren's Tidal Staff	IT12745	0
+140629	Siren's Kraken Staff	IT12746	0
+140630	Siren's Hunting Bow	IT12747	0
+140631	Siren's War Bow	IT12748	0
+140892	Guard of the Blood Raven	IT67919	0
+140893	Protection of the Penitent	IT12723	0
+140894	Buffer of the Quastori	IT67918	0
+140895	Indigatoris Guard	IT12724	0
+141009	Instructor's Blade	IT12700	0
+141010	Wingblade	IT67900	0
+141011	Desperation	IT67901	0
+141012	Mariner's Mace	IT67902	0
+141013	Vnayyanye's Transfixion	IT67904	0
+141014	Spike of Rituals	IT67911	0
+141015	Talon of Rexsaurkarus	IT67909	0
+141016	Guardian's Blade	IT67915	0
+141017	Praetor's Claws	IT12708	0
+141018	Voracious	IT67906	0
+141019	Living Dagger	IT67914	0
+141020	Wohda's Mace of Assuring Death	IT12712	0
+141021	Vicarium's Hammer	IT12711	0
+141022	Rod of the Cuisinier	IT67917	0
+141023	Blade of Rage	IT67916	0
+141024	Praetor's Crusher	IT12715	0
+141025	Praetor's Lance	IT12716	0
+141026	Praetor's Cleaver	IT12717	0
+141027	Vicarium's Wrath	IT12718	0
+141028	Armelium	IT67912	0
+141029	Staff of the Indagator	IT12720	0
+141030	Thassis' Pride	IT67907	0
+141031	Arcus Spiritus	IT67908	0
+141584	Obexa Primia	IT12778	0
+141585	Obexa Animus	IT12776	0
+141586	Obexa Magicae	IT12777	0
+141587	Guard of the Northern Star	IT67939	0
+141590	Aduroacer	IT12753	0
+141591	Incidiorex	IT12754	0
+141592	Mactabli	IT12755	0
+141593	Frendia	IT12756	0
+141594	Faclutictus	IT12757	0
+141595	Tornacius	IT12758	0
+141596	Leatum	IT12759	0
+141597	Farrum Ventus	IT12760	0
+141598	Pugnoriu	IT12761	0
+141599	Vifensa	IT12762	0
+141600	Transfigerea	IT12763	0
+141601	Nitora	IT12765	0
+141602	Gavel of the August	IT12764	0
+141603	Sicarria Auctus	IT12766	0
+141604	Scindio	IT12767	0
+141605	Faculta Primia	IT12768	0
+141606	Festinata Lemmai	IT12769	0
+141607	Hastaduria	IT12770	0
+141608	Sledge of the Indagatorum	IT12771	0
+141609	Magna Fulgia	IT12772	0
+141610	Adbreviura	IT12773	0
+141611	Proculias	IT12775	0
+141612	Arcus Eminus	IT12774	0
+146627	Writhing Rubbery Shield	IT12641	0
+146631	Fleshbiter	IT60054	0
+146642	Barbed Royal Impaler	IT60105	0
+146643	Pestilent Shortbow	IT12639	0
+147015	Oscillating Stone	IT99288	0
+147016	Severed Head of Severity	IT99287	0
+147028	Bulwark of Vanity	IT101037	0
+147030	Buckler of Shimmering Light	IT101025	0
+147031	Prepusterously Strong Slasher	IT101028	0
+147032	Broadsword of the Stranger	IT101017	0
+147034	Cudgel of the Stranger	IT101023	0
+147038	Fists of the Stranger	IT101022	0
+147039	Smoking Fracturespikes	IT101046	0
+147041	Glamouring Wand	IT101018	0
+147042	Parasol of Flaming Beauty	IT99285	0
+147044	Shadowthorn	IT101038	0
+147045	Festering Fusillader	IT101056	0
+147280	Preserved Peacock Feather	IT101013	0
+147292	Shield of Dreams	IT101025	0
+147300	Stalker's Guillotine	IT101016	0
+147304	Scepter of Dark Dedication	IT101058	0
+147305	High Priestess' Purifier	IT101059	0
+147306	Beater of the Teeth	IT101019	0
+147307	Bureaucracy Cleaver	IT101020	0
+147309	Bow of Hope	IT101045	0
+147389	Neglection Flayer	IT101052	0
+147396	Dark Feral Ravagers	IT101057	0
+147401	Frigid Pike of Isolation	IT101035	0
+147402	Curtaincaller	IT12822	0
+147407	Terror Condenser of the Faceless	IT60114	0
+147408	Trepidus Evocator	IT12627	0
+147409	Prick of Fear	IT12665	0
+147410	Gilded Prodigal Harrier	IT101021	0
