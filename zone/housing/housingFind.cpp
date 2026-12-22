@@ -54,7 +54,7 @@ namespace housing {
         throw std::runtime_error(fmt::format("property [{}] has no definition", propertyId));
       }
       LogHousing("[{}] takes the teleflinger to property [{}]", client->GetCleanName(), propertyId);
-      client->Fling(teleflingerSpeed, definition->row.exit_x, definition->row.exit_y, definition->row.exit_z, true, false, false);
+      client->Fling(teleflingerSpeed, definition->row.exit_x, definition->row.exit_y, definition->row.exit_z, true, true, false);
     }
   }
 

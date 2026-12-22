@@ -167,7 +167,7 @@ namespace housing {
 
     void kick(Client *client) {
       client->Message(Chat::Yellow, kickLines[zone->random.Int(0, static_cast<int>(kickLines.size()) - 1)]);
-      client->Fling(kickSpeed, kickLanding.x, kickLanding.y, kickLanding.z, true, false, false);
+      client->Fling(kickSpeed, kickLanding.x, kickLanding.y, kickLanding.z, true, true, false);
     }
 
     // The lines are Live's (2026-12-21, a Pre-Planes of Power dummy); none has a string id.
