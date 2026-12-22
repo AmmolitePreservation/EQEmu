@@ -135,7 +135,7 @@ namespace housing {
     }
 
     // Where a yard's exit leaves to: its root's running place when the exit is in the root's zone, else that zone at instance 0.
-    ExitPoint exitPointOf(Client *client, const Property &plot) {
+    void moveToExit(Client *client, const Property &plot) {
       const Definition *definition = catalog().definition(plot.definition_id);
       if (!definition || !definition->row.exit_zone_id) {
         throw std::runtime_error(fmt::format("plot [{}] has no exit point", plot.id));
@@ -156,12 +156,7 @@ namespace housing {
         throw std::runtime_error(fmt::format("plot [{}] exits to zone [{}] version [{}], which no property of its runs", plot.id, exit.exit_zone_id, exit.exit_zone_version));
       }
       LogHousing("[{}] leaves for plot [{}]'s exit in zone [{}] instance [{}]", client->GetCleanName(), plot.id, exit.exit_zone_id, instance);
-      return {exit.exit_zone_id, instance, {exit.exit_x, exit.exit_y, exit.exit_z, exit.exit_heading}};
-    }
-
-    void moveToExit(Client *client, const Property &plot) {
-      const ExitPoint exit = exitPointOf(client, plot);
-      client->MovePC(exit.zoneId, exit.instanceId, exit.position.x, exit.position.y, exit.position.z, exit.position.w);
+      client->MovePC(exit.exit_zone_id, instance, exit.exit_x, exit.exit_y, exit.exit_z, exit.exit_heading);
     }
 
     bool mayEnter(Client *client, const Property &property, const std::map<uint32, Property> &chain) {
@@ -344,21 +339,6 @@ namespace housing {
     }
     catch (const std::exception &error) {
       LogError("Housing: [{}] could not leave property [{}]: {}", client->GetCleanName(), root->id, error.what());
-    }
-  }
-
-  // Where a zone line whose row names no zone leads in a copy (EXT-8): the property's exit point; nowhere outside an interior.
-  std::optional<ExitPoint> zoneLineExit(Client *client) {
-    if (!hostsInterior()) {
-      return std::nullopt;
-    }
-    try {
-      const auto plot = hostedInteriorPlot();
-      return plot ? std::optional<ExitPoint>(exitPointOf(client, *plot)) : std::nullopt;
-    }
-    catch (const std::exception &error) {
-      LogError("Housing: [{}] could not leave property [{}] by its zone line: {}", client->GetCleanName(), root->id, error.what());
-      return std::nullopt;
     }
   }
 
