@@ -31,6 +31,7 @@ namespace housing {
     constexpr uint32 addDayItem = 5;
     constexpr uint32 addWeekItem = 6;
     constexpr uint32 withdrawAll = 7;
+    constexpr uint32 noWithdrawAccess = 5412;
     constexpr uint32 depositedAlternateCurrency = 6423;
     constexpr uint32 depositedCoin = 6424;
     constexpr uint32 withdrewAlternateCurrency = 6425;
@@ -275,7 +276,7 @@ namespace housing {
         case withdrawAmount:
         case withdrawAll: {
           if (!permitted(client, Permission::withdrawUpkeep, plot, lookup, listOf)) {
-            throw Refusal("the player may not withdraw upkeep", nullptr);
+            throw Refusal("the player may not withdraw upkeep", [](Client *player) { player->MessageString(Chat::Red, noWithdrawAccess); });
           }
           auto balances = readBalances(database, plot.id);
           std::map<uint32, uint64> units;

@@ -2912,6 +2912,7 @@ void Client::RemoveNoRent(bool client_update)
 }
 
 // Two new methods to alleviate perpetual login desyncs
+// Only twins held in the inventory: an item with its twin in the character's real estate is not destroyed (EQPOP-132).
 void Client::RemoveDuplicateLore()
 {
 	for (auto slot_id : GetInventorySlots()) {
@@ -2939,7 +2940,7 @@ void Client::RemoveDuplicateLore()
 			continue;
 		}
 
-		if (CheckLoreConflict(inst->GetItem())) {
+		if (HoldsLoreItem(inst->GetItem())) {
 			LogError(
 				"Lore Duplication Error | Deleting [{}] ({}) from slot [{}] client [{}]",
 				inst->GetItem()->Name,
@@ -2971,7 +2972,7 @@ void Client::RemoveDuplicateLore()
 			if (!inst) {
 				continue;
 			}
-			if (CheckLoreConflict(inst->GetItem())) {
+			if (HoldsLoreItem(inst->GetItem())) {
 				LogError(
 					"Lore Duplication Error | Deleting [{}] ({}) from `Limbo` client [{}]",
 					inst->GetItem()->Name,
