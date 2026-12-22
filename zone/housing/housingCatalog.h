@@ -55,7 +55,15 @@ namespace housing {
     kickTheGnome = 10,
     petTheBear = 11,
     // Live's entry shows nothing when picked (the Decorative Bears' illusion).
-    nothing = 12
+    nothing = 12,
+    // Never an action: what a pet does when its running tires it.
+    nap = 13
+  };
+
+  // A pet tires of what it was told after a while and says so (real_estate_npc_item_behavior_ends); one without a row goes on.
+  struct PetBehaviorEnd {
+    uint32 seconds;
+    std::string line;
   };
 
   struct NpcItemAction {
@@ -78,6 +86,7 @@ namespace housing {
     std::string raceTag;
     std::optional<TrainingDummy> trainingDummy;
     std::vector<NpcItemAction> actions;
+    std::map<PetBehavior, PetBehaviorEnd> behaviorEnds;
   };
 
   // A placed item's aura (real_estate_auras): the auras row (EQEmu's, by its type) its spawn runs, and that row's spell.

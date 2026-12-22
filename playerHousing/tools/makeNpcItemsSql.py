@@ -40,6 +40,7 @@ import rof2RaceTable  # noqa: E402
 
 exportsDirectory = os.path.join(here, '..', 'content', 'peridotExports')
 labelledActionsPath = os.path.join(here, '..', 'content', 'npcItemActions.tsv')
+behaviorEndsPath = os.path.join(here, '..', 'content', 'petBehaviorEnds.tsv')
 trainingDummiesPath = os.path.join(here, '..', 'content', 'trainingDummies.tsv')
 assumedMenusPath = os.path.join(here, '..', 'content', 'npcItemAssumedMenus.tsv')
 authoringPath = os.path.join(here, '..', 'content', 'npcItemsToAuthor.md')
@@ -53,7 +54,7 @@ class LookGap(ValueError):
 npcTypeBase, npcTypeLimit = 3000000, 3999999
 # What an action does (PetBehavior, housingCatalog.h), and Live's b codes of the actions its menus showed, each the id of its own label.
 behaviors = {name: number for number, name in enumerate(('stay', 'walkAround', 'runAround', 'followMe', 'playDead', 'sitDown', 'sitOrStand', 'crouch',
-                                                         'stand', 'kickTheGnome', 'petTheBear', 'nothing'), 1)}
+                                                         'stand', 'kickTheGnome', 'petTheBear', 'nothing', 'nap'), 1)}
 petActions = {16175: 'stay', 16176: 'walkAround', 16177: 'runAround', 16178: 'followMe', 16179: 'playDead', 16394: 'kickTheGnome', 16492: 'sitDown'}
 # Stay, Walk Around, Run Around and Follow Me: every mount and familiar whose menu Live's captures hold offers these four, so a pet
 # with no captured menu gets them until its menu is captured (NPC-20), and content/npcItemAssumedMenus.tsv lists it; Play Dead, Sit Down
@@ -328,6 +329,14 @@ def labelledActions():
   return dict(actions)
 
 
+def behaviorEnds():
+  """Item id -> the behaviors the pet tires of: number, seconds and its line, each timed and read on Live (content/petBehaviorEnds.tsv)."""
+  ends = collections.defaultdict(list)
+  for row in readTsv(behaviorEndsPath, 'utf-8'):
+    ends[int(row['itemId'])].append((behaviors[row['behavior']], int(row['seconds']), row['line']))
+  return dict(ends)
+
+
 def trainingDummyStats():
   """Item id -> level, hit points and armor class by level, each dummy's report and level steps read on Live (content/trainingDummies.tsv)."""
   stats = {}
@@ -417,12 +426,12 @@ def compose(live):
   npcItems = peridotNpcItems(live)
   captures = spawnCaptures(live)
   sources = {'tags': raceTags(captures), 'analogues': creatureAnalogues(captures), 'liveItems': liveNpcItems(live), 'creatures': clickCreatures(),
-             'services': authoredServices(), 'mounts': authoredMounts(), 'actions': menuActions(live), 'labelledActions': labelledActions(), 'dummies': trainingDummyStats(), 'vendors': vendorLists(live),
+             'services': authoredServices(), 'mounts': authoredMounts(), 'actions': menuActions(live), 'labelledActions': labelledActions(), 'behaviorEnds': behaviorEnds(), 'dummies': trainingDummyStats(), 'vendors': vendorLists(live),
              'peridotIds': peridotItemIds(), 'moduleKeys': {key['itemId'] for key in guildServices.keys(guildServices.readDestinations())},
              'captures': captures, 'rof2Tags': rof2RaceTable.readTable()}
   report = collections.Counter()
   notes, gaps = [], []
-  rows = {'npcTypes': [], 'tints': [], 'merchants': [], 'npcItems': [], 'dummyLevels': [], 'actions': [], 'housepetNames': [], 'itemNames': [], 'assumedMenus': []}
+  rows = {'npcTypes': [], 'tints': [], 'merchants': [], 'npcItems': [], 'dummyLevels': [], 'actions': [], 'housepetNames': [], 'itemNames': [], 'assumedMenus': [], 'behaviorEnds': []}
   for itemId, item in npcItems.items():
     try:
       composeItem(itemId, item, sources, rows, report, notes)
@@ -574,6 +583,7 @@ def composeItem(itemId, item, sources, rows, report, notes):
       report['pets given the movement actions (no captured menu)'] += 1
     else:
       rows['actions'].extend((itemId, code, code, behaviors[petActions[code]]) for code in actions.get(itemId, []))
+    rows['behaviorEnds'].extend((itemId, *end) for end in sources['behaviorEnds'].get(itemId, []))
     if item['source'] == 'peridot':
       rows['housepetNames'].append((itemId, npc['name']))
       report['names given'] += 1
@@ -617,6 +627,10 @@ def renderSql(rows):
   out.append(',\n'.join(f'    ({itemId}, {level}, {armorClass})' for itemId, level, armorClass in rows['dummyLevels']) + ';')
   out.append('  INSERT INTO real_estate_npc_item_actions (item_id, action_id, label_id, behavior) VALUES')
   out.append(',\n'.join(f'    ({itemId}, {code}, {label}, {behavior})' for itemId, code, label, behavior in rows['actions']) + ';')
+  if rows['behaviorEnds']:
+    out.append('  INSERT INTO real_estate_npc_item_behavior_ends (item_id, behavior, seconds, line) VALUES')
+    out.append(',
+'.join(f'    ({itemId}, {behavior}, {seconds}, {guildServices.quote(line)})' for itemId, behavior, seconds, line in rows['behaviorEnds']) + ';')
   for itemId, name in rows['housepetNames']:
     out.append(f"  UPDATE items SET housepet_file_name = {guildServices.quote(name)} WHERE id = {itemId} AND housepet_file_name = '';")
   for itemId, name, liveName in rows['itemNames']:

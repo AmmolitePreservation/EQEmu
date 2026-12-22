@@ -99,6 +99,10 @@ laterTableFiles = [
 lastColumnFiles = [
   (23, '2026_12_22_forage_fishing_version', 'forageVersionColumns.sql', 'fishing', 'version', 'true'),
 ]
+# As tableFiles; a third list so the entries stay in version order.
+lastTableFiles = [
+  (24, '2026_12_22_real_estate_npc_item_behavior_ends', 'npcItemBehaviorEnds.sql', 'real_estate_npc_item_behavior_ends', 'true'),
+]
 
 itemTail = statements(open(os.path.join(here, '..', 'sql', 'itemHousingTail.sql')).read())
 itemAdoption = statements(open(os.path.join(here, '..', 'sql', 'itemHousingAdoption.sql')).read())
@@ -135,4 +139,6 @@ print(entry(1, '2026_09_26_items_housing_tail', "SHOW COLUMNS FROM `items` LIKE 
                 for version, description, file, table, content in laterTableFiles)
       + ''.join(entry(version, description, f"SHOW COLUMNS FROM `{table}` LIKE '{column}'", 'empty',
                       statements(open(os.path.join(here, '..', 'sql', file)).read()), content)
-                for version, description, file, table, column, content in lastColumnFiles), end='')
+                for version, description, file, table, column, content in lastColumnFiles)
+      + ''.join(entry(version, description, f"SHOW TABLES LIKE '{table}'", 'empty', statements(open(os.path.join(here, '..', 'sql', file)).read()), content)
+                for version, description, file, table, content in lastTableFiles), end='')

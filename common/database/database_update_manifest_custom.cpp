@@ -1012,6 +1012,25 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 )",
 		.content_schema_update = true,
 	},
+	ManifestEntry{
+		.version = 24,
+		.description = "2026_12_22_real_estate_npc_item_behavior_ends",
+		.check = "SHOW TABLES LIKE 'real_estate_npc_item_behavior_ends'",
+		.condition = "empty",
+		.match = "",
+		.sql =
+			R"(CREATE TABLE IF NOT EXISTS `real_estate_npc_item_behavior_ends` (
+  `item_id` INT(11) UNSIGNED NOT NULL,
+  `behavior` TINYINT(3) UNSIGNED NOT NULL,
+  `seconds` INT(10) UNSIGNED NOT NULL,
+  `line` VARCHAR(255) NOT NULL,
+  PRIMARY KEY (`item_id`, `behavior`),
+  CONSTRAINT `real_estate_npc_item_behavior_end_item` FOREIGN KEY (`item_id`) REFERENCES `real_estate_npc_items` (`item_id`) ON DELETE CASCADE,
+  CONSTRAINT `real_estate_npc_item_behavior_end` CHECK (`behavior` IN (1, 3, 4, 5, 6, 13) AND `seconds` > 0 AND `line` <> '')
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+)",
+		.content_schema_update = true,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,

@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <map>
 #include <optional>
 #include <stdexcept>
@@ -42,6 +43,8 @@ namespace housing {
     constexpr uint32 tooFarFromItem = 5231;
     // Squared: a pet told to follow inside a house stops 13 to 14 units off.
     constexpr uint32 followDistanceSquared = 200;
+    // How far off a pet's line is read; how far it carries on Live is unread.
+    constexpr float lineDistance = 200.0f;
     // Live throws the kicker to this one point by the neighborhood's entrance, from wherever the gnome stands (six kicks, 2026-12-22).
     const glm::vec3 kickLanding{2030.4f, -2965.2f, 3.2f};
     constexpr float kickSpeed = 25.0f;
@@ -64,6 +67,10 @@ namespace housing {
       int64 respawnAt = 0;
       int64 mountRespawnAt = 0;
       std::optional<Roam> roam;
+      // What it returns to when a run, a chase or a pose is over: walking around or staying put.
+      PetBehavior ground = PetBehavior::stay;
+      PetBehavior behavior = PetBehavior::stay;
+      int64 endsAt = 0;
     };
 
     std::map<uint32, Spawned> spawned;
@@ -174,6 +181,13 @@ namespace housing {
       npc->SetAppearance(appearance);
     }
 
+    // Live opens a pet's line with its name, its first letter a capital, and two spaces.
+    std::string petLine(NPC *npc, const std::string &words) {
+      std::string name = npc->GetCleanName();
+      name[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(name[0])));
+      return name + "  " + words;
+    }
+
     // The plot the item stands on; none inside a house or a hall.
     std::optional<RegionBox> yardOf(const PlacedItem &row) {
       const auto holders = propertiesById({row.property_id});
@@ -213,6 +227,47 @@ namespace housing {
         roam.running ? npc->RunTo(goal.x, goal.y, goal.z) : npc->WalkTo(goal.x, goal.y, goal.z);
       }
       roam.nextMoveAt = now + roamPauseMilliseconds;
+    }
+
+    void behave(NPC *npc, Spawned &entry, const NpcItem &npcItem, PetBehavior behavior) {
+      switch (behavior) {
+        case PetBehavior::stay:
+          endMovement(npc, entry);
+          entry.ground = behavior;
+          break;
+        case PetBehavior::walkAround:
+          startRoaming(npc, entry, false);
+          entry.ground = behavior;
+          break;
+        case PetBehavior::runAround:
+          startRoaming(npc, entry, true);
+          break;
+        case PetBehavior::playDead:
+        case PetBehavior::nap:
+          pose(npc, entry, eaDead);
+          break;
+        case PetBehavior::sitDown:
+          pose(npc, entry, eaSitting);
+          break;
+        default:
+          break;
+      }
+      entry.behavior = behavior;
+      const auto end = npcItem.behaviorEnds.find(behavior);
+      entry.endsAt = end == npcItem.behaviorEnds.end() ? 0 : currentTime() + end->second.seconds;
+    }
+
+    // It tires of what it was told: it says so, naps after a run, and goes back to walking around or staying put.
+    void endBehavior(NPC *npc, Spawned &entry, const NpcItem &npcItem) {
+      const PetBehavior ended = entry.behavior;
+      entity_list.MessageClose(npc, false, lineDistance, Chat::White, "%s", petLine(npc, npcItem.behaviorEnds.at(ended).line).c_str());
+      if (ended == PetBehavior::runAround && npcItem.behaviorEnds.count(PetBehavior::nap)) {
+        behave(npc, entry, npcItem, PetBehavior::nap);
+        return;
+      }
+      endMovement(npc, entry);
+      npc->SetAppearance(eaStanding);
+      behave(npc, entry, npcItem, ended == PetBehavior::stay ? PetBehavior::walkAround : entry.ground);
     }
 
     bool walksAround(const NpcItem &npcItem) {
@@ -429,7 +484,11 @@ namespace housing {
       if (entry.npcId && !npc) {
         entry.npcId = 0;
         entry.roam.reset();
+        entry.endsAt = 0;
         entry.respawnAt = now + respawnSeconds(entry.row.item_id);
+      }
+      if (npc && entry.endsAt && now >= entry.endsAt) {
+        endBehavior(npc, entry, *npcItem);
       }
       if (npc && entry.roam) {
         stepRoam(npc, *entry.roam);
@@ -454,8 +513,9 @@ namespace housing {
     spawnNpcItem(row);
     Spawned &entry = spawned.at(row.id);
     NPC *npc = liveSpawn(entry.npcId, row.id, false);
-    if (npc && walksAround(*catalog().npcItem(row.item_id))) {
-      startRoaming(npc, entry, false);
+    const NpcItem &npcItem = *catalog().npcItem(row.item_id);
+    if (npc && walksAround(npcItem)) {
+      behave(npc, entry, npcItem, PetBehavior::walkAround);
     }
   }
 
@@ -488,30 +548,23 @@ namespace housing {
     // Live keeps a pet's action in the zone's memory only (NPC-45): nothing here is saved, and a booted zone spawns the pet as placed.
     switch (offered->behavior) {
       case PetBehavior::stay:
-        endMovement(npc, entry);
-        break;
       case PetBehavior::walkAround:
-        startRoaming(npc, entry, false);
-        break;
       case PetBehavior::runAround:
-        startRoaming(npc, entry, true);
+      case PetBehavior::playDead:
+      case PetBehavior::sitDown:
+        behave(npc, entry, *npcItem, offered->behavior);
         break;
       case PetBehavior::followMe:
         if (yardOf(row)) {
-          client->Message(Chat::White, "%s  is far too busy enjoying the freedom of your yard to follow you around right now.", npc->GetCleanName());
+          client->Message(Chat::White, "%s", petLine(npc, "is far too busy enjoying the freedom of your yard to follow you around right now.").c_str());
           break;
         }
         endMovement(npc, entry);
+        behave(npc, entry, *npcItem, PetBehavior::followMe);
         npc->SetAppearance(eaStanding);
         npc->SetFollowDistance(followDistanceSquared);
         npc->SetFollowCanRun(false);
         npc->SetFollowID(client->GetID());
-        break;
-      case PetBehavior::playDead:
-        pose(npc, entry, eaDead);
-        break;
-      case PetBehavior::sitDown:
-        pose(npc, entry, eaSitting);
         break;
       case PetBehavior::sitOrStand:
         pose(npc, entry, npc->GetAppearance() == eaSitting ? eaStanding : eaSitting);
@@ -529,6 +582,7 @@ namespace housing {
         client->Message(Chat::White, "You reach down to pet the tiny bear and suddenly music fills your ears!");
         break;
       case PetBehavior::nothing:
+      case PetBehavior::nap:
         break;
     }
     LogHousing("[{}] used pet action [{}] on NPC item record [{}]", client->GetCleanName(), action, row.id);

@@ -332,7 +332,7 @@ namespace housing {
           continue;
         }
       }
-      npcItems[row.item_id] = NpcItem{row.npc_type_id, row.mount_npc_type_id, row.race_tag, trainingDummy, {}};
+      npcItems[row.item_id] = NpcItem{row.npc_type_id, row.mount_npc_type_id, row.race_tag, trainingDummy, {}, {}};
     }
     auto actions = content_db.QueryDatabase("SELECT item_id, action_id, label_id, behavior FROM real_estate_npc_item_actions ORDER BY item_id, label_id");
     if (!actions.Success()) {
@@ -352,6 +352,18 @@ namespace housing {
         continue;
       }
       npcItem->second.actions.push_back(NpcItemAction{action, Strings::ToUnsignedInt(row[2]), static_cast<PetBehavior>(behavior)});
+    }
+    auto behaviorEnds = content_db.QueryDatabase("SELECT item_id, behavior, seconds, line FROM real_estate_npc_item_behavior_ends");
+    if (!behaviorEnds.Success()) {
+      problems.push_back(fmt::format("the ends of the pets' behaviors could not be read: {}", behaviorEnds.ErrorMessage()));
+    }
+    for (auto row : behaviorEnds) {
+      auto npcItem = npcItems.find(Strings::ToUnsignedInt(row[0]));
+      if (npcItem == npcItems.end()) {
+        itemProblems.push_back(fmt::format("a behavior's end names item [{}], which has no usable real_estate_npc_items row", row[0]));
+        continue;
+      }
+      npcItem->second.behaviorEnds[static_cast<PetBehavior>(Strings::ToUnsignedInt(row[1]))] = PetBehaviorEnd{Strings::ToUnsignedInt(row[2]), row[3]};
     }
     for (uint32 itemId : npcItemIdSet) {
       if (!npcItems.count(itemId)) {
