@@ -703,6 +703,7 @@ namespace housing {
       for (uint32 id : state->knownIds) {
         sendRecordRemoval(client, *state, id);
       }
+      LogHousing("[{}] leaves the zone; took back [{}] properties", client->GetCleanName(), state->knownIds.size());
     }
   }
 
