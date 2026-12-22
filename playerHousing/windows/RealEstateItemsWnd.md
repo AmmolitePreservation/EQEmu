@@ -155,16 +155,16 @@ A move within one property goes to the stored-item set (vtable `+0x10`); a move 
 | `+0x5bc`, `+0x5c0` | f32 | `PlaceableScaleRangeMin` / `Max` | scale limits |
 | `+0x5c4` | u32 | `RealEstateUpkeepID` | upkeep cost id (critical finding 12) |
 | `+0x5c8` | u32 | `MaxPerRealEstate` | |
-| `+0x5cc` | char[32] | `HousepetFileName` | the wire string (at most 32 bytes) |
+| `+0x5cc` | char[32] | `HousepetFileName` | the wire string: the client keeps 31 characters and a NUL and skips the rest (`0x4048d0`); the column is `VARCHAR(31)` |
 | `+0x5ec` | u32 | `TrophyBenefitID` | trophy benefit id, -1 = none (critical finding 19) |
 | `+0x5f0`, `+0x5f1` | u8 | `bDisablePlacementRotation`, `bDisableFreePlacement` | |
 | `+0x5f4` | u32 | `NpcRespawnInterval` | |
 | `+0x5f8`-`+0x604` | f32 x4 | `PlaceableDefScale` / `Heading` / `Pitch` / `Roll` | defaults |
 | `+0x608` | u8 | `bInteractiveObject` | |
 
-**The wire order differs from the memory order** (client reader `0x7f6bf0`): `Placeable` u32, `bPlaceableIgnoreCollisions` u8, `PlacementType` u32, `RealEstateDefID` u32, scale min / max f32, `RealEstateUpkeepID` u32, `MaxPerRealEstate` u32, **`HousepetFileName` as a NUL-terminated string** (`0x4048d0`: scans to the NUL, keeps at most 31 characters, skips the whole string), **then `bInteractiveObject` u8**, `TrophyBenefitID` u32, the rotation and free-placement flags (u8 each), `NpcRespawnInterval` u32, default scale / heading / pitch / roll (f32 x4), **a u8 count at `+0x609` followed by that many u32s into an array at `+0x60c`** (loop at `0x7f7da0`; the server sends 0, so none follow); then `+0x110`-`+0x113` (u8 each), `+0x114` u32 and `+0x118` u8, where this reader returns. (Verified against the reader with `tools/traceClientReader.py`.)
+**The wire order differs from the memory order** (client reader `0x7f6bf0`): `Placeable` u32, `bPlaceableIgnoreCollisions` u8, `PlacementType` u32, `RealEstateDefID` u32, scale min / max f32, `RealEstateUpkeepID` u32, `MaxPerRealEstate` u32, **`HousepetFileName` as a NUL-terminated string** (`0x4048d0`: scans to the NUL, keeps at most 31 characters, skips the whole string), **then `bInteractiveObject` u8**, `TrophyBenefitID` u32, the rotation and free-placement flags (u8 each), `NpcRespawnInterval` u32, default scale / heading / pitch / roll (f32 x4), **a u8 count at `+0x609` (`SocketSubClassCount`) followed by that many u32s into `+0x60c` (`SocketSubClass[10]`)** (loop at `0x7f7da0`, which checks no bound, so never more than 10; the server sends 0 and none follow; Live sends 1 on 706 items); then `+0x110`-`+0x113` (u8 each), `+0x114` u32 and `+0x118` u8, where this reader returns. (Verified against the reader with `tools/traceClientReader.py`.)
 
-**How stock EQEmu's bytes read:** `SerializeItem` writes `ItemQuaternaryBodyStruct` as one block, so its fields land on the client's differently: `unknown28` (`0xffffffff`) and `unknown29`'s low byte (0) become **a 3-character housepet file name `"\xff\xff\xff"` on every item**, which absorbs the 6 bytes the struct has beyond the true layout; **`unknown30` (-1) lands on `TrophyBenefitID`** (critical finding 19); everything else in the tail reads as 0.
+**How stock EQEmu's bytes read:** `SerializeItem` writes `ItemQuaternaryBodyStruct` as one block, so its fields land on the client's differently: `unknown28` (`0xffffffff`) and `unknown29`'s low byte (0) become **a 3-character housepet file name `"\xff\xff\xff"` on every item**, which absorbs the 6 bytes the struct has beyond the true layout; **`unknown30` (-1) lands on `TrophyBenefitID`** (critical finding 19); `MaxPerRealEstate` reads `0xFF000000` and everything else in the tail 0. Peridot writes the true layout (T6).
 
 **Peridot's item tail writes all of these in the wire order** (`common/itemHousingTail.h`, from `SerializeItem` in `common/patches/rof2.cpp`), not only the three fields the findings name, with Live's housing values for each item.
 
