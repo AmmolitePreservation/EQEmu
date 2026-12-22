@@ -10248,7 +10248,6 @@ void Client::Handle_OP_Logout(const EQApplicationPacket *app)
 {
 	LogDebug("[{}] sent a logout packet", GetName());
 
-	housing::onLeavingWorldLoop(this);
 	SendLogoutPackets();
 
 	auto outapp = new EQApplicationPacket(OP_LogoutReply);
