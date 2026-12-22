@@ -26,6 +26,7 @@ namespace housing {
     notAllowedHere = 17,
     containerHoldsItems = 19,
     crateRequired = 22,
+    ownerOnly = 23,
     plotUpkeepExpired = 24,
     itemUpkeepExpired = 25,
     intoOwnProperty = 30,
@@ -49,6 +50,7 @@ namespace housing {
     ownItem = 66,
     carriesRealEstate = 67,
     hallLimit = 68,
+    noModifyTrophies = 70,
     noAddItem = 71,
     noRemoveItem = 72,
     noMoveItem = 73,
@@ -112,6 +114,12 @@ namespace housing {
     bool mayRemoveHouse = false;
     int32 maxPerRealEstate = -1;
     uint32 sameItemCount = 0;
+    // A trophy is personal by its house or yard bit and the guild's by its guild hall or guild yard bit (0x7b0bd0, 0x7b0c10).
+    bool personalTrophy = false;
+    bool guildTrophy = false;
+    bool ownsDestination = false;
+    bool underOwnGuildPlot = false;
+    bool mayModifyTrophies = false;
   };
 
   inline bool isHouseKind(CarriedKind kind) {
@@ -273,6 +281,9 @@ namespace housing {
     if (facts.splitsStack && facts.realEstateCount >= facts.maxItems) {
       return ItemResult::stackSplitFull;
     }
+    if (facts.personalTrophy && facts.fromPlaced && facts.intoStorage && !facts.ownsDestination) {
+      return ItemResult::ownerOnly;
+    }
     return ItemResult::success;
   }
 
@@ -312,15 +323,25 @@ namespace housing {
     return ItemResult::success;
   }
 
+  // The last word of the inventory and same-property wrappers (0x5b1da0, 0x5b1e40), once their rule set has passed.
+  inline ItemResult trophyRuleResult(const PlacementFacts &facts) {
+    return facts.guildTrophy && facts.underOwnGuildPlot && !facts.mayModifyTrophies ? ItemResult::noModifyTrophies : ItemResult::success;
+  }
+
   // The client's rule set for the source; the inventory set holds the per-item limit (0x1f) itself, and the other two are followed by
   // it until their own place in them is traced (PLC-19).
   inline ItemResult placementResult(const PlacementFacts &facts) {
     switch (facts.source) {
-      case PlacementSource::inventory:
-        return inventoryPlacementResult(facts);
+      case PlacementSource::inventory: {
+        const ItemResult result = inventoryPlacementResult(facts);
+        return result == ItemResult::success ? trophyRuleResult(facts) : result;
+      }
       case PlacementSource::sameProperty: {
         const ItemResult result = samePropertyPlacementResult(facts);
-        return result == ItemResult::success && atItemLimit(facts) ? ItemResult::itemLimit : result;
+        if (result != ItemResult::success) {
+          return result;
+        }
+        return atItemLimit(facts) ? ItemResult::itemLimit : trophyRuleResult(facts);
       }
       case PlacementSource::otherProperty: {
         // 0x5b5ff0 keeps its own set within one plot; between plots, or with no plot on either side, it runs the remove rule on

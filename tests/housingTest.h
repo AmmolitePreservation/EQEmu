@@ -76,6 +76,8 @@ public:
     TEST_ADD(HousingTest::anItemOffAStoredStackNeedsRoomForItsEntry);
     TEST_ADD(HousingTest::aMoveBetweenPlotsTakesTheRemoveRuleThenTheInventorySet);
     TEST_ADD(HousingTest::storedAndMovedItemsNeedMoveItem);
+    TEST_ADD(HousingTest::aPlacedPersonalTrophyIsStoredByItsOwnerAlone);
+    TEST_ADD(HousingTest::aGuildTrophyInItsGuildsPlotNeedsModifyTrophies);
     TEST_ADD(HousingTest::pickUpRulesFollowTheClientsTexts);
     TEST_ADD(HousingTest::mailToOwnerNeedsMailItemAnotherPlacerAndNoRealEstate);
     TEST_ADD(HousingTest::petCapsTakeTheLowerNonNegativeCap);
@@ -456,6 +458,42 @@ private:
 
   static uint32 code(const housing::PlacementFacts &facts) {
     return static_cast<uint32>(housing::placementResult(facts));
+  }
+
+  void aPlacedPersonalTrophyIsStoredByItsOwnerAlone() {
+    auto stored = yardPlacement();
+    stored.source = housing::PlacementSource::sameProperty;
+    stored.personalTrophy = true;
+    stored.fromPlaced = true;
+    stored.intoStorage = true;
+    TEST_ASSERT_EQUALS(code(stored), 23u);
+    stored.ownsDestination = true;
+    TEST_ASSERT_EQUALS(code(stored), 0u);
+    stored.ownsDestination = false;
+    stored.intoStorage = false;
+    TEST_ASSERT_EQUALS(code(stored), 0u);
+    auto carriedIn = yardPlacement();
+    carriedIn.personalTrophy = true;
+    TEST_ASSERT_EQUALS(code(carriedIn), 0u);
+  }
+
+  void aGuildTrophyInItsGuildsPlotNeedsModifyTrophies() {
+    auto placed = yardPlacement();
+    placed.guildTrophy = true;
+    placed.underGuildPlot = true;
+    placed.underOwnGuildPlot = true;
+    TEST_ASSERT_EQUALS(code(placed), 70u);
+    placed.mayAdd = false;
+    TEST_ASSERT_EQUALS(code(placed), 71u);
+    placed.mayAdd = true;
+    placed.mayModifyTrophies = true;
+    TEST_ASSERT_EQUALS(code(placed), 0u);
+    placed.mayModifyTrophies = false;
+    placed.source = housing::PlacementSource::sameProperty;
+    placed.intoStorage = true;
+    TEST_ASSERT_EQUALS(code(placed), 70u);
+    placed.underOwnGuildPlot = false;
+    TEST_ASSERT_EQUALS(code(placed), 0u);
   }
 
   // PLC-14: Pariator's begin map on 107 Terminus Street held 0 for his region, 24 for the two expired plots he is a trustee

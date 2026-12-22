@@ -17,6 +17,7 @@
 #include "../../common/patches/rof2.h"
 #include "../../common/strings.h"
 #include "../client.h"
+#include "../guild_mgr.h"
 #include "../npc.h"
 #include "../zonedb.h"
 
@@ -459,6 +460,13 @@ namespace housing {
         }
       }
       facts.maxPerRealEstate = candidate.tail ? candidate.tail->maxPerRealEstate : -1;
+      if (candidate.tail && candidate.tail->trophyBenefitId >= 0) {
+        facts.personalTrophy = candidate.tail->placeable & (typeBit(DefinitionType::playerHouse) | typeBit(DefinitionType::plot));
+        facts.guildTrophy = candidate.tail->placeable & (typeBit(DefinitionType::guildHall) | typeBit(DefinitionType::guildPlot));
+        facts.ownsDestination = client->GetGM() || destination.owner_character_id == client->CharacterID();
+        facts.underOwnGuildPlot = facts.underGuildPlot && inOwningGuild(client, destination, lookup);
+        facts.mayModifyTrophies = client->GetGM() || guild_mgr.CheckPermission(client->GuildID(), client->GuildRank(), GUILD_ACTION_REAL_ESTATE_MODIFY_TROPHIES);
+      }
       return facts;
     }
 
