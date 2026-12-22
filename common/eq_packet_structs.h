@@ -4100,6 +4100,7 @@ struct TributeAbility_Struct {
 	uint32              tribute_id;    //backwards byte order!
 	uint32              tier_count;    //backwards byte order!
 	TributeLevel_Struct tiers[MAX_TRIBUTE_TIERS];
+	uint32              is_trophy;
 	char                name[0];
 };
 

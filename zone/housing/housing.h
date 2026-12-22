@@ -33,6 +33,10 @@ namespace housing {
   void handlePacket(Client *client, const EQApplicationPacket *app);
   void onZoneContents(Client *client);
   void onZoneIn(Client *client);
+  // The character's trophy benefits, read as the character loads so that the first bonuses hold them.
+  void loadTrophies(Client *client);
+  void saveTrophyTime(Client *client);
+  std::vector<uint32> trophyBenefitItems(Client *client);
   void onDisconnect(Client *client);
   uint32 hostedCopyPropertyId();
   void handleServerPacket(ServerPacket *pack);

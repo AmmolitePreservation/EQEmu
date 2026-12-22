@@ -16,6 +16,7 @@
 #include "housingPlacement.h"
 #include "housingPolls.h"
 #include "housingSession.h"
+#include "housingTrophies.h"
 #include "housingWorldObjects.h"
 
 #include "../../common/eqemu_logsys.h"
@@ -667,6 +668,7 @@ namespace housing {
   }
 
   void onZoneContents(Client *client) {
+    sendTrophies(client);
     sendZoneContents(client);
   }
 
@@ -685,6 +687,7 @@ namespace housing {
   void onDisconnect(Client *client) {
     closeContainerOf(client);
     forgetAnchorOffer(client);
+    forgetTrophies(client);
     sessions.erase(client);
     // A copy's discard delay runs from its last occupant's leaving, a camp included (Live kept an empty house 30.8 minutes after a camp).
     if (zone && hostedRoot() && zone->GetInstanceID()) {
@@ -829,6 +832,7 @@ namespace housing {
       }
       sessions[client] = std::move(fresh);
     }
+    recheckTrophies(propertyIds);
   }
 
   void refreshItemLists(const std::set<uint32> &propertyIds) {
@@ -846,6 +850,7 @@ namespace housing {
         sendItemLists(client, held);
       }
     });
+    recheckTrophies(propertyIds);
   }
 
   void revealProperties(Client *client, const std::set<uint32> &propertyIds) {
@@ -1000,6 +1005,12 @@ namespace housing {
       case OP_PollTeleport:
         handlePollTeleport(client, reader);
         break;
+      case OP_TrophyPersonalSlot:
+        handleTrophySlot(client, reader);
+        break;
+      case OP_TrophyWindowOpened:
+        sendTrophies(client);
+        break;
       default:
         LogHousing("Unhandled housing opcode [{}] from [{}]", static_cast<uint32>(app->GetOpcode()), client->GetCleanName());
     }
@@ -1012,6 +1023,7 @@ namespace housing {
       processContainers();
       processGuildServices();
       processPolls();
+      processTrophies();
       processYards();
     }
   }

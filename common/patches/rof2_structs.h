@@ -3850,7 +3850,7 @@ struct TributeAbility_Struct {
 /*000*/	uint32	tribute_id;	//backwards byte order!
 /*004*/	uint32	tier_count;	//backwards byte order!
 /*008*/	TributeLevel_Struct tiers[MAX_TRIBUTE_TIERS];
-/*128*/	uint32	unknown128;	// New to RoF2
+/*128*/	uint32	is_trophy;	// shown in the trophy window alone
 /*132*/	char	name[0];
 };
 

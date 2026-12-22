@@ -1090,6 +1090,7 @@ bool Client::Save(uint8 iCommitNow) {
 	p_timers.Store(&database);
 
 	database.SaveCharacterTribute(this);
+	housing::saveTrophyTime(this);
 	SaveTaskState(); /* Save Character Task */
 
 	LogFood("Client::Save - hunger_level: [{}] thirst_level: [{}]", m_pp.hunger_level, m_pp.thirst_level);

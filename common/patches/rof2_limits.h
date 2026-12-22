@@ -84,7 +84,7 @@ namespace RoF2
 		const int16 WORLD_SIZE                = 10;
 		const int16 LIMBO_SIZE                = 36;
 		const int16 TRIBUTE_SIZE              = 5;
-		const int16 TROPHY_TRIBUTE_SIZE       = 0;//unknown
+		const int16 TROPHY_TRIBUTE_SIZE       = 10;
 		const int16 GUILD_TRIBUTE_SIZE        = 2;//unverified
 		const int16 MERCHANT_SIZE             = 500;
 		const int16 DELETED_SIZE              = 0;//unknown - "Recovery Tab"
@@ -184,6 +184,9 @@ namespace RoF2
 
 		const int16 TRIBUTE_BEGIN = 400;
 		const int16 TRIBUTE_END   = (TRIBUTE_BEGIN + invtype::TRIBUTE_SIZE) - 1;
+
+		const int16 TROPHY_TRIBUTE_BEGIN = 410;
+		const int16 TROPHY_TRIBUTE_END   = (TROPHY_TRIBUTE_BEGIN + invtype::TROPHY_TRIBUTE_SIZE) - 1;
 
 		const int16 GUILD_TRIBUTE_BEGIN = 450;
 		const int16 GUILD_TRIBUTE_END   = (GUILD_TRIBUTE_BEGIN + invtype::GUILD_TRIBUTE_SIZE) - 1;

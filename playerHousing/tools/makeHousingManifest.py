@@ -87,6 +87,7 @@ columnTypeFiles = [
 # As columnFiles; a second list so the entries stay in version order.
 laterColumnFiles = [
   (19, '2026_12_20_zone_new_engine_zone', 'zoneNewEngineColumn.sql', 'zone', 'new_engine_zone', 'true'),
+  (20, '2026_12_21_tribute_levels_tier', 'tributeTierColumn.sql', 'tribute_levels', 'tier', 'true'),
 ]
 
 itemTail = statements(open(os.path.join(here, '..', 'sql', 'itemHousingTail.sql')).read())

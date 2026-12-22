@@ -27,6 +27,7 @@
 #include "mob.h"
 
 #include "bot.h"
+#include "housing/housing.h"
 
 #include "quest_parser_collection.h"
 
@@ -196,6 +197,18 @@ void Mob::CalcItemBonuses(StatBonuses* b) {
 					safe_delete(inst);
 				}
 			}
+		}
+	}
+
+	if (IsClient()) {
+		for (uint32 item_id : housing::trophyBenefitItems(CastToClient())) {
+			const EQ::ItemInstance *inst = database.CreateItem(item_id);
+			if (!inst) {
+				continue;
+			}
+
+			AddItemBonuses(inst, b, false, true);
+			safe_delete(inst);
 		}
 	}
 

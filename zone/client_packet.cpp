@@ -473,6 +473,8 @@ void MapOpcodes()
 	ConnectedOpcodes[OP_RealEstateTransfer]          = &Client::Handle_OP_Housing;
 	ConnectedOpcodes[OP_RealEstateTransferOffer]     = &Client::Handle_OP_Housing;
 	ConnectedOpcodes[OP_RealEstateUse]               = &Client::Handle_OP_Housing;
+	ConnectedOpcodes[OP_TrophyPersonalSlot]          = &Client::Handle_OP_Housing;
+	ConnectedOpcodes[OP_TrophyWindowOpened]          = &Client::Handle_OP_Housing;
 
 	LogInfo("Mapped [{}] client opcode handlers", _maxEmuOpcode);
 }
@@ -1408,6 +1410,7 @@ void Client::Handle_Connect_OP_ZoneEntry(const EQApplicationPacket *app)
 	database.LoadCharacterLanguages(cid, &m_pp); /* Load Character Languages */
 	database.LoadCharacterLeadershipAbilities(cid, &m_pp); /* Load Character Leadership AA's */
 	database.LoadCharacterTribute(this); /* Load CharacterTribute */
+	housing::loadTrophies(this);
 	database.LoadCharacterEXPModifier(this); /* Load Character EXP Modifier */
 	database.LoadCharacterTitleSets(this); /* Load Character Title Sets */
 

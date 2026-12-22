@@ -36,6 +36,8 @@ namespace EQ {
   // What RoF2 reads after Heirloom for any item: a placeable item's own tail, otherwise the values of an item that is not one.
   const ItemHousingTail &itemHousingTail(uint32 itemId);
   const std::unordered_map<uint32, ItemHousingTail> &placeableTails();
+  // Whether a placeable item names the tribute as its trophy benefit: the client shows those in the trophy window alone.
+  bool isTrophyBenefit(uint32 tributeId);
 }
 
 #endif

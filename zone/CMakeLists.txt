@@ -72,6 +72,7 @@ SET(zone_sources
     housing/housingPurse.cpp
     housing/housingStore.cpp
     housing/housingTransfer.cpp
+    housing/housingTrophies.cpp
     housing/housingWire.cpp
     housing/housingWorldObjects.cpp
     housing/housingWrits.cpp
@@ -210,6 +211,7 @@ SET(zone_headers
     housing/housingSession.h
     housing/housingPurse.h
     housing/housingStore.h
+    housing/housingTrophies.h
     housing/housingWire.h
     housing/housingWorldObjects.h
     housing/housingWrits.h

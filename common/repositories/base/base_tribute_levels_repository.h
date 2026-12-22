@@ -20,6 +20,7 @@ class BaseTributeLevelsRepository {
 public:
 	struct TributeLevels {
 		uint32_t tribute_id;
+		uint8_t  tier;
 		uint32_t level;
 		uint32_t cost;
 		uint32_t item_id;
@@ -34,6 +35,7 @@ public:
 	{
 		return {
 			"tribute_id",
+			"tier",
 			"level",
 			"cost",
 			"item_id",
@@ -44,6 +46,7 @@ public:
 	{
 		return {
 			"tribute_id",
+			"tier",
 			"level",
 			"cost",
 			"item_id",
@@ -88,6 +91,7 @@ public:
 		TributeLevels e{};
 
 		e.tribute_id = 0;
+		e.tier       = 0;
 		e.level      = 0;
 		e.cost       = 0;
 		e.item_id    = 0;
@@ -128,9 +132,10 @@ public:
 			TributeLevels e{};
 
 			e.tribute_id = row[0] ? static_cast<uint32_t>(strtoul(row[0], nullptr, 10)) : 0;
-			e.level      = row[1] ? static_cast<uint32_t>(strtoul(row[1], nullptr, 10)) : 0;
-			e.cost       = row[2] ? static_cast<uint32_t>(strtoul(row[2], nullptr, 10)) : 0;
-			e.item_id    = row[3] ? static_cast<uint32_t>(strtoul(row[3], nullptr, 10)) : 0;
+			e.tier       = row[1] ? static_cast<uint8_t>(strtoul(row[1], nullptr, 10)) : 0;
+			e.level      = row[2] ? static_cast<uint32_t>(strtoul(row[2], nullptr, 10)) : 0;
+			e.cost       = row[3] ? static_cast<uint32_t>(strtoul(row[3], nullptr, 10)) : 0;
+			e.item_id    = row[4] ? static_cast<uint32_t>(strtoul(row[4], nullptr, 10)) : 0;
 
 			return e;
 		}
@@ -165,9 +170,10 @@ public:
 		auto columns = Columns();
 
 		v.push_back(columns[0] + " = " + std::to_string(e.tribute_id));
-		v.push_back(columns[1] + " = " + std::to_string(e.level));
-		v.push_back(columns[2] + " = " + std::to_string(e.cost));
-		v.push_back(columns[3] + " = " + std::to_string(e.item_id));
+		v.push_back(columns[1] + " = " + std::to_string(e.tier));
+		v.push_back(columns[2] + " = " + std::to_string(e.level));
+		v.push_back(columns[3] + " = " + std::to_string(e.cost));
+		v.push_back(columns[4] + " = " + std::to_string(e.item_id));
 
 		auto results = db.QueryDatabase(
 			fmt::format(
@@ -190,6 +196,7 @@ public:
 		std::vector<std::string> v;
 
 		v.push_back(std::to_string(e.tribute_id));
+		v.push_back(std::to_string(e.tier));
 		v.push_back(std::to_string(e.level));
 		v.push_back(std::to_string(e.cost));
 		v.push_back(std::to_string(e.item_id));
@@ -223,6 +230,7 @@ public:
 			std::vector<std::string> v;
 
 			v.push_back(std::to_string(e.tribute_id));
+			v.push_back(std::to_string(e.tier));
 			v.push_back(std::to_string(e.level));
 			v.push_back(std::to_string(e.cost));
 			v.push_back(std::to_string(e.item_id));
@@ -260,9 +268,10 @@ public:
 			TributeLevels e{};
 
 			e.tribute_id = row[0] ? static_cast<uint32_t>(strtoul(row[0], nullptr, 10)) : 0;
-			e.level      = row[1] ? static_cast<uint32_t>(strtoul(row[1], nullptr, 10)) : 0;
-			e.cost       = row[2] ? static_cast<uint32_t>(strtoul(row[2], nullptr, 10)) : 0;
-			e.item_id    = row[3] ? static_cast<uint32_t>(strtoul(row[3], nullptr, 10)) : 0;
+			e.tier       = row[1] ? static_cast<uint8_t>(strtoul(row[1], nullptr, 10)) : 0;
+			e.level      = row[2] ? static_cast<uint32_t>(strtoul(row[2], nullptr, 10)) : 0;
+			e.cost       = row[3] ? static_cast<uint32_t>(strtoul(row[3], nullptr, 10)) : 0;
+			e.item_id    = row[4] ? static_cast<uint32_t>(strtoul(row[4], nullptr, 10)) : 0;
 
 			all_entries.push_back(e);
 		}
@@ -288,9 +297,10 @@ public:
 			TributeLevels e{};
 
 			e.tribute_id = row[0] ? static_cast<uint32_t>(strtoul(row[0], nullptr, 10)) : 0;
-			e.level      = row[1] ? static_cast<uint32_t>(strtoul(row[1], nullptr, 10)) : 0;
-			e.cost       = row[2] ? static_cast<uint32_t>(strtoul(row[2], nullptr, 10)) : 0;
-			e.item_id    = row[3] ? static_cast<uint32_t>(strtoul(row[3], nullptr, 10)) : 0;
+			e.tier       = row[1] ? static_cast<uint8_t>(strtoul(row[1], nullptr, 10)) : 0;
+			e.level      = row[2] ? static_cast<uint32_t>(strtoul(row[2], nullptr, 10)) : 0;
+			e.cost       = row[3] ? static_cast<uint32_t>(strtoul(row[3], nullptr, 10)) : 0;
+			e.item_id    = row[4] ? static_cast<uint32_t>(strtoul(row[4], nullptr, 10)) : 0;
 
 			all_entries.push_back(e);
 		}
@@ -366,6 +376,7 @@ public:
 		std::vector<std::string> v;
 
 		v.push_back(std::to_string(e.tribute_id));
+		v.push_back(std::to_string(e.tier));
 		v.push_back(std::to_string(e.level));
 		v.push_back(std::to_string(e.cost));
 		v.push_back(std::to_string(e.item_id));
@@ -392,6 +403,7 @@ public:
 			std::vector<std::string> v;
 
 			v.push_back(std::to_string(e.tribute_id));
+			v.push_back(std::to_string(e.tier));
 			v.push_back(std::to_string(e.level));
 			v.push_back(std::to_string(e.cost));
 			v.push_back(std::to_string(e.item_id));

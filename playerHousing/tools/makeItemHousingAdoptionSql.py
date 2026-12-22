@@ -4,9 +4,9 @@ Sources, from a livedumps clone: master/fields/itemDefinitions.tsv (the Live cli
 itemsTxt/itemsTxtExtract.tsv (MQ2LinkDB's items.txt, its housing fields decoded under the client's names). For an id in both,
 the client's record wins (ITM-11, ITM-12). Every Live id with a placeable mask is staged; each item in Peridot's table,
 whatever its own mask, takes the mask, placement type, ignore-collisions, scale range and default, default heading, pitch and
-roll, rotation and free-placement locks, real estate definition and upkeep ids (CAT-4), per-property limit and house-pet name; no
-other column changes. A record whose scale
-minimum is above its maximum is refused. Every statement can be repeated.
+roll, rotation and free-placement locks, real estate definition and upkeep ids (CAT-4), per-property limit, trophy benefit,
+interactive flag, NPC respawn interval and house-pet name; no other column changes. A record whose scale minimum is above its
+maximum is refused. Every statement can be repeated.
 
 Usage: python makeItemHousingAdoptionSql.py --live <livedumps clone>
 """
@@ -29,6 +29,9 @@ adopted = [('placeable', 'INT(11) NOT NULL', 'Placeable', 'placeablebitfield', i
            ('real_estate_definition_id', 'INT(11) NOT NULL', 'RealEstateDefID', 'realEstateDefinitionId', int),
            ('real_estate_upkeep_id', 'INT(11) NOT NULL', 'RealEstateUpkeepID', 'RealEstateUpkeepID', int),
            ('max_per_real_estate', 'INT(11) NOT NULL', 'MaxPerRealEstate', 'MaxPerRealEstate', int),
+           ('trophy_benefit_id', 'INT(11) NOT NULL', 'TrophyBenefitID', 'TrophyBenefitID', int),
+           ('interactive_object', 'TINYINT(3) UNSIGNED NOT NULL', 'bInteractiveObject', 'bInteractiveObject', int),
+           ('npc_respawn_interval', 'INT(11) NOT NULL', 'NpcRespawnInterval', 'NpcRespawnInterval', int),
            ('housepet_file_name', 'VARCHAR(31) NOT NULL', 'HousepetFileName', 'placeablenpcname', str)]
 # The items.txt extract leaves a definition id of 0 blank (makeItemsTxtExtract.py).
 blankForZero = {'realEstateDefinitionId'}

@@ -21,6 +21,7 @@
 #include "../common/features.h"
 #include "../common/repositories/guild_tributes_repository.h"
 #include "../common/guild_base.h"
+#include "../common/itemHousingTail.h"
 #include "guild_mgr.h"
 #include "worldserver.h"
 
@@ -190,7 +191,7 @@ void Client::ChangeTributeSettings(TributeInfo_Struct *t) {
 		if(tid == TRIBUTE_NONE)
 			continue;
 
-		if(tribute_list.count(tid) != 1)
+		if(tribute_list.count(tid) != 1 || EQ::isTrophyBenefit(tid))
 			continue;	//print a cheater warning?
 
 		TributeData &d = tribute_list[tid];
@@ -301,12 +302,17 @@ void Client::SendTributes() {
 	for(; cur != end; ++cur) {
 		if(cur->second.is_guild)
 			continue;	//skip guild tributes here
+		const bool is_trophy = EQ::isTrophyBenefit(cur->first);
+		if (is_trophy && !RuleB(Housing, EnableTrophyTribute)) {
+			continue;
+		}
 		int len = cur->second.name.length();
 		EQApplicationPacket outapp(OP_TributeInfo, sizeof(TributeAbility_Struct) + len + 1);
 		TributeAbility_Struct* tas = (TributeAbility_Struct*)outapp.pBuffer;
 
 		tas->tribute_id = htonl(cur->first);
 		tas->tier_count = htonl(cur->second.unknown);
+		tas->is_trophy = is_trophy;
 
 		//gotta copy over the data from tiers, and flip all the
 		//byte orders, no idea why its flipped here
@@ -352,7 +358,7 @@ bool ZoneDatabase::LoadTributes() {
 
 	LogInfo("Loaded [{}] tributes", Strings::Commify(results.RowCount()));
 
-	const std::string query2 = "SELECT tribute_id, level, cost, item_id FROM tribute_levels ORDER BY tribute_id, level";
+	const std::string query2 = "SELECT tribute_id, level, cost, item_id FROM tribute_levels ORDER BY tribute_id, tier, level";
 	results = QueryDatabase(query2);
 	if (!results.Success()) {
 		return false;

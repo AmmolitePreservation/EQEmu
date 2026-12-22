@@ -4366,7 +4366,7 @@ namespace RoF2
 			eq->tiers[i].cost = emu->tiers[i].cost;
 		}
 
-		eq->unknown128 = 0;
+		eq->is_trophy = emu->is_trophy;
 
 		strcpy(eq->name, emu->name);
 
@@ -7019,6 +7019,11 @@ namespace RoF2
 		else if (server_slot <= EQ::invslot::TRIBUTE_END && server_slot >= EQ::invslot::TRIBUTE_BEGIN) {
 			RoF2Slot.Type = invtype::typeTribute;
 			RoF2Slot.Slot = server_slot - EQ::invslot::TRIBUTE_BEGIN;
+		}
+
+		else if (server_slot <= EQ::invslot::TROPHY_TRIBUTE_END && server_slot >= EQ::invslot::TROPHY_TRIBUTE_BEGIN) {
+			RoF2Slot.Type = invtype::typeTrophyTribute;
+			RoF2Slot.Slot = server_slot - EQ::invslot::TROPHY_TRIBUTE_BEGIN;
 		}
 
 		else if (server_slot <= EQ::invslot::GUILD_TRIBUTE_END && server_slot >= EQ::invslot::GUILD_TRIBUTE_BEGIN) {

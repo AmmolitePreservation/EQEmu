@@ -5,11 +5,13 @@
 #include "strings.h"
 
 #include <stdexcept>
+#include <unordered_set>
 #include <vector>
 
 namespace EQ {
   namespace {
     std::unordered_map<uint32, ItemHousingTail> tails;
+    std::unordered_set<uint32> trophyBenefitIds;
     bool loaded = false;
     const ItemHousingTail notPlaceable;
 
@@ -22,6 +24,7 @@ namespace EQ {
 
   bool loadItemHousingTails(Database &content) {
     tails.clear();
+    trophyBenefitIds.clear();
     loaded = false;
     auto results = content.QueryDatabase(
       "SELECT id, placeable, placeable_ignore_collisions, placement_type, real_estate_definition_id, placeable_scale_min, "
@@ -54,6 +57,9 @@ namespace EQ {
       tail.placeableDefaultPitch = Strings::ToFloat(row[16]);
       tail.placeableDefaultRoll = Strings::ToFloat(row[17]);
       tail.interactiveObject = static_cast<uint8>(Strings::ToUnsignedInt(row[18]));
+      if (tail.trophyBenefitId >= 0) {
+        trophyBenefitIds.insert(static_cast<uint32>(tail.trophyBenefitId));
+      }
       tails[Strings::ToUnsignedInt(row[0])] = tail;
     }
     std::vector<uint32> backwards;
@@ -87,5 +93,10 @@ namespace EQ {
   const std::unordered_map<uint32, ItemHousingTail> &placeableTails() {
     requireLoaded();
     return tails;
+  }
+
+  bool isTrophyBenefit(uint32 tributeId) {
+    requireLoaded();
+    return trophyBenefitIds.count(tributeId) > 0;
   }
 }

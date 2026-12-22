@@ -198,6 +198,9 @@ namespace EQ
 		using RoF2::invslot::TRIBUTE_BEGIN;
 		using RoF2::invslot::TRIBUTE_END;
 
+		using RoF2::invslot::TROPHY_TRIBUTE_BEGIN;
+		using RoF2::invslot::TROPHY_TRIBUTE_END;
+
 		using RoF2::invslot::GUILD_TRIBUTE_BEGIN;
 		using RoF2::invslot::GUILD_TRIBUTE_END;
 
