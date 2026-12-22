@@ -9,6 +9,7 @@
 #include "../../common/eqemu_logsys.h"
 #include "../../common/spdat.h"
 #include "../client.h"
+#include "../guild_mgr.h"
 #include "../mob.h"
 #include "../zonedb.h"
 
@@ -28,15 +29,22 @@ namespace housing {
     // The client's anchor dialog closes after 30 s (0x4d3aa0).
     constexpr int64 offerSeconds = 30;
 
-    constexpr uint32 selfNoAccess = 5346;
-    constexpr uint32 selfGone = 5349;
-    constexpr uint32 selfNotInYard = 5350;
-    constexpr uint32 selfUpkeepExpired = 5351;
-    constexpr uint32 offerNoAccess = 5330;
-    constexpr uint32 offerNotInYard = 5347;
-    constexpr uint32 offerUpkeepExpired = 5348;
-    constexpr uint32 noAnchor = 5453;
-    constexpr uint32 selfNoAnchor = 5448;
+    // The caster's own lines (a self Gate whose house stood in no yard printed 5452, Live 2026-12-22), a target's, and those of an
+    // accepted offer that no longer holds.
+    constexpr uint32 castNoAnchor = 5448;
+    constexpr uint32 castNoGuildAnchor = 5449;
+    constexpr uint32 castUpkeepExpired = 5450;
+    constexpr uint32 castNoAccess = 5451;
+    constexpr uint32 castNotInYard = 5452;
+    constexpr uint32 targetNoAnchor = 5453;
+    constexpr uint32 targetNoGuildAnchor = 5447;
+    constexpr uint32 targetUpkeepExpired = 5348;
+    constexpr uint32 targetNoAccess = 5330;
+    constexpr uint32 targetNotInYard = 5347;
+    constexpr uint32 acceptedNoAccess = 5346;
+    constexpr uint32 acceptedGone = 5349;
+    constexpr uint32 acceptedNotInYard = 5350;
+    constexpr uint32 acceptedUpkeepExpired = 5351;
 
     struct Offer {
       uint32 propertyId;
@@ -85,21 +93,29 @@ namespace housing {
       LogHousing("Offered [{}] the anchor of record [{}] in property [{}]", target->GetCleanName(), anchor.id, anchor.property_id);
     }
 
-    bool refuseOn(Client *client, EntryState state, uint32 propertyId, bool self, Mob *caster) {
+    bool refuseCast(Client *client, EntryState state, uint32 propertyId, Mob *caster) {
       if (state == EntryState::open) {
         return false;
       }
-      const std::string name = state == EntryState::gone ? std::string() : propertyName(propertyId);
-      if (self) {
-        const uint32 message = state == EntryState::gone ? selfGone : state == EntryState::notInYard ? selfNotInYard
-          : state == EntryState::upkeepExpired ? selfUpkeepExpired : selfNoAccess;
-        client->MessageString(Chat::Red, message, name.c_str());
+      const std::string name = propertyName(propertyId);
+      if (client == caster) {
+        client->MessageString(Chat::Red, state == EntryState::notInYard ? castNotInYard : state == EntryState::upkeepExpired ? castUpkeepExpired : castNoAccess, name.c_str());
       }
       else {
-        const uint32 message = state == EntryState::notInYard ? offerNotInYard : state == EntryState::upkeepExpired ? offerUpkeepExpired : offerNoAccess;
+        const uint32 message = state == EntryState::notInYard ? targetNotInYard : state == EntryState::upkeepExpired ? targetUpkeepExpired : targetNoAccess;
         client->MessageString(Chat::Red, message, caster->GetCleanName(), name.c_str());
       }
       return true;
+    }
+
+    void sayNoAnchor(Client *client, Client *owner, Mob *caster, uint32 anchorItemId) {
+      const std::string guild = anchorItemId == guildHallAnchor && owner->IsInAGuild() ? guild_mgr.GetGuildNameByID(owner->GuildID()) : std::string();
+      if (client == caster) {
+        client->MessageString(Chat::Red, guild.empty() ? castNoAnchor : castNoGuildAnchor, guild.c_str());
+      }
+      else {
+        client->MessageString(Chat::Red, guild.empty() ? targetNoAnchor : targetNoGuildAnchor, caster->GetCleanName(), guild.c_str());
+      }
     }
 
     void moveToAnchor(Client *client, const PlacedItem &anchor, EntryCheck check) {
@@ -122,16 +138,11 @@ namespace housing {
       const bool selfGate = caster == target && spells[spellId].target_type == ST_Self;
       const auto anchor = anchorFor(owner, static_cast<uint32>(anchorItemId));
       if (!anchor) {
-        if (selfGate) {
-          client->MessageString(Chat::Red, selfNoAnchor);
-        }
-        else {
-          client->MessageString(Chat::Red, noAnchor, caster->GetCleanName());
-        }
+        sayNoAnchor(client, owner, caster, static_cast<uint32>(anchorItemId));
         return;
       }
       const EntryCheck check = checkEntry(client, anchor->property_id);
-      if (refuseOn(client, check.state, anchor->property_id, selfGate, caster)) {
+      if (refuseCast(client, check.state, anchor->property_id, caster)) {
         return;
       }
       if (selfGate) {
@@ -165,10 +176,13 @@ namespace housing {
       const auto anchor = placedItem(propertyId, recordId);
       const EntryCheck check = checkEntry(client, propertyId);
       if (!anchor || !anchor->placed) {
-        client->MessageString(Chat::Red, selfGone, check.property ? propertyName(propertyId).c_str() : "");
+        client->MessageString(Chat::Red, acceptedGone, check.property ? propertyName(propertyId).c_str() : "");
         return;
       }
-      if (refuseOn(client, check.state, propertyId, true, client)) {
+      if (check.state != EntryState::open) {
+        const uint32 message = check.state == EntryState::gone ? acceptedGone : check.state == EntryState::notInYard ? acceptedNotInYard
+          : check.state == EntryState::upkeepExpired ? acceptedUpkeepExpired : acceptedNoAccess;
+        client->MessageString(Chat::Red, message, check.property ? propertyName(propertyId).c_str() : "");
         return;
       }
       moveToAnchor(client, *anchor, check);
