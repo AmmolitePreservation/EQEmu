@@ -3871,6 +3871,7 @@ struct Internal_GuildMemberEntry_Struct {
 	uint32	rank;						//network byte order
 	uint32	time_last_on;				//network byte order
 	uint32	tribute_enable;				//network byte order
+	uint32	trophy_tribute_enable;		//network byte order
 	uint32	total_tribute;				//total guild tribute donated, network byte order
 	uint32	last_tribute;				//unix timestamp
 //	char	public_note[1];				//variable length.
@@ -4114,7 +4115,7 @@ struct GuildTributeAbilityDetail_Struct {
 	uint32              tribute_id;    //backwards byte order!
 	uint32              tier_count;    //backwards byte order!
 	TributeLevel_Struct tiers[MAX_TRIBUTE_TIERS];
-	uint32              unknown132;
+	uint32              is_trophy;
 	char                name[0];
 };
 

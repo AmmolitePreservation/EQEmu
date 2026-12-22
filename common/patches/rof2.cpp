@@ -1849,7 +1849,7 @@ namespace RoF2
 				PutFieldN(rank);
 				PutFieldN(time_last_on);
 				PutFieldN(tribute_enable);
-				e->unknown01 = 0;
+				PutFieldN(trophy_tribute_enable);
 				PutFieldN(total_tribute);
 				PutFieldN(last_tribute);
 				e->unknown_one = htonl(1);
@@ -7029,6 +7029,11 @@ namespace RoF2
 		else if (server_slot <= EQ::invslot::GUILD_TRIBUTE_END && server_slot >= EQ::invslot::GUILD_TRIBUTE_BEGIN) {
 			RoF2Slot.Type = invtype::typeGuildTribute;
 			RoF2Slot.Slot = server_slot - EQ::invslot::GUILD_TRIBUTE_BEGIN;
+		}
+
+		else if (server_slot <= EQ::invslot::GUILD_TROPHY_TRIBUTE_END && server_slot >= EQ::invslot::GUILD_TROPHY_TRIBUTE_BEGIN) {
+			RoF2Slot.Type = invtype::typeGuildTrophyTribute;
+			RoF2Slot.Slot = server_slot - EQ::invslot::GUILD_TROPHY_TRIBUTE_BEGIN;
 		}
 
 		else if (server_slot == EQ::invslot::SLOT_TRADESKILL_EXPERIMENT_COMBINE) {

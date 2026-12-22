@@ -17,7 +17,11 @@ namespace housing {
     itemListChanged = 4,
     writUsed = 5,
     guildNeighborhoodCreated = 6,
-    pollsChanged = 7
+    pollsChanged = 7,
+    guildTrophyRequest = 8,
+    guildTrophiesChanged = 9,
+    guildTrophyLock = 10,
+    guildTrophyOptIn = 11
   };
 
   enum class EventTarget : uint32 {
@@ -67,6 +71,47 @@ namespace housing {
     uint32 guildId;
     uint32 definitionId;
     char characterName[64];
+  };
+
+  enum class GuildTrophyAction : uint32 { state = 0, lock = 1, unlock = 2, save = 3 };
+
+  // A zone asks world for a guild's trophies, for the edit lock, or to save the edited set; a benefit of 0 is an empty slot.
+  struct GuildTrophyRequestPayload {
+    uint32 guildId;
+    uint32 characterId;
+    uint32 action;
+    uint32 benefitIds[4];
+    uint32 tiers[4];
+    char characterName[64];
+  };
+
+  // forCharacterId names the one member who asked, or 0 when the set, the clock or the favor changed for all.
+  struct GuildTrophiesChangedPayload {
+    uint32 guildId;
+    uint32 forCharacterId;
+    uint32 favor;
+    uint32 active;
+    uint32 timeRemaining;
+    uint32 benefitIds[4];
+    uint32 tiers[4];
+  };
+
+  enum class GuildTrophyLockAnswer : uint32 { released = 0, granted = 1, heldByOther = 2, saveRefused = 3 };
+
+  struct GuildTrophyLockPayload {
+    uint32 guildId;
+    uint32 characterId;
+    uint32 answer;
+    char editorName[64];
+  };
+
+  // A member opted in to the guild's trophies or out of them, or the leader opted them out.
+  struct GuildTrophyOptInPayload {
+    uint32 guildId;
+    uint32 characterId;
+    uint32 optedIn;
+    uint32 byCharacterId;
+    char byName[64];
   };
 
   // World tells the zones a guild's village exists, for 0x1d3c to the guild's members.

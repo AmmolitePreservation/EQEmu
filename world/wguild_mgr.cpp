@@ -19,6 +19,7 @@
 #include "../common/eqemu_logsys.h"
 #include "../common/global_define.h"
 #include "wguild_mgr.h"
+#include "housingGuildTrophies.h"
 #include "../common/servertalk.h"
 #include "clientlist.h"
 #include "zonelist.h"
@@ -451,7 +452,7 @@ void WorldGuildManager::SendGuildTributeFavorAndTimer(uint32 guild_id, uint32 fa
 	data->guild_id      = guild_id;
 	data->guild_favor   = favor;
 	data->tribute_timer = time;
-	data->trophy_timer  = 0;
+	data->trophy_timer  = housing::guildTrophyTime(guild_id);
 
 	ZSList::Instance()->SendPacketToZonesWithGuild(guild_id, sp);
 	safe_delete(sp)

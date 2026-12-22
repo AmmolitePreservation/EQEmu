@@ -59,6 +59,7 @@ class CharGuildInfo
 		uint32	    guild_id;
 		uint8	    rank;
 		bool	    tribute_enable;
+		bool	    trophy_tribute_enable;
 		uint32	    total_tribute;
 		uint32	    last_tribute;		//timestamp
 		bool	    banker;

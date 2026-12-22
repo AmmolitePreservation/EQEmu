@@ -1411,6 +1411,7 @@ uint8* ZoneGuildManager::MakeGuildMembers(uint32 guild_id, const char* prefix_na
 		PutField(rank);
 		PutField(time_last_on);
 		PutField(tribute_enable);
+		PutField(trophy_tribute_enable);
 		PutField(total_tribute);
 		PutField(last_tribute);
 		SlideStructString(note_buf, ci->public_note);

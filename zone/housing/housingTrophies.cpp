@@ -1,18 +1,23 @@
 #include "housingTrophies.h"
 
 #include "housing.h"
+#include "housingAccess.h"
+#include "housingEvents.h"
 #include "housingSession.h"
 #include "housingStore.h"
 
 #include "../../common/eqemu_logsys.h"
 #include "../../common/features.h"
 #include "../../common/housingLedger.h"
+#include "../../common/housingTrophies.h"
 #include "../../common/itemHousingTail.h"
 #include "../../common/item_instance.h"
 #include "../../common/repositories/character_tribute_repository.h"
 #include "../../common/rulesys.h"
 #include "../../common/strings.h"
 #include "../client.h"
+#include "../entity.h"
+#include "../guild_mgr.h"
 #include "../string_ids.h"
 #include "../zonedb.h"
 
@@ -23,12 +28,19 @@
 #include <unordered_map>
 
 extern std::map<uint32, TributeData> tribute_list;
+extern EntityList entity_list;
 
 namespace housing {
   namespace {
     constexpr uint8 trophyKind = 1;
     constexpr uint32 favorExhausted = 5253;
     constexpr uint32 slotsFull = 5254;
+    constexpr uint32 optedOutBy = 756;
+    constexpr uint32 cannotActivateLocked = 758;
+    constexpr uint32 alreadyLocked = 759;
+    constexpr uint32 noTrophyAccess = 760;
+    constexpr uint32 mayNotModifyGuildTrophies = 5437;
+    constexpr uint32 optInCommand = 0x2fb;
 
     struct TrophySlot {
       uint32 benefitId = TRIBUTE_NONE;
@@ -40,6 +52,8 @@ namespace housing {
       std::array<TrophySlot, EQ::invtype::TROPHY_TRIBUTE_SIZE> slots;
       bool active = false;
       Timer timer;
+      bool guildOptedIn = false;
+      bool editsGuildTrophies = false;
       bool holdsAny() const {
         return std::any_of(slots.begin(), slots.end(), [](const TrophySlot &slot) { return !slot.empty(); });
       }
@@ -55,35 +69,39 @@ namespace housing {
 
     std::unordered_map<Client *, TrophyState> states;
 
+    // World's word on each guild's trophies, and its clock as of then.
+    struct GuildView {
+      GuildTrophies trophies;
+      uint32 favor = 0;
+      Timer timer;
+    };
+    std::unordered_map<uint32, GuildView> guildViews;
+
     TrophyState *stateOf(Client *client) {
       auto found = states.find(client);
       return found == states.end() ? nullptr : &found->second;
     }
 
-    const TributeLevel_Struct *tierOf(uint32 benefitId, uint32 tier) {
+    const TributeLevel_Struct *definedTier(uint32 benefitId, uint32 tier, bool ofGuild) {
       auto found = tribute_list.find(benefitId);
-      if (found == tribute_list.end() || found->second.is_guild || !EQ::isTrophyBenefit(benefitId) || tier >= found->second.tier_count) {
+      if (found == tribute_list.end() || found->second.is_guild != ofGuild || !EQ::isTrophyBenefit(benefitId) || tier >= found->second.tier_count) {
         return nullptr;
       }
       return &found->second.tiers[tier];
     }
 
-    // The client lists the trophies placed on the character's plots and in the houses standing there, and leaves out what an
-    // expired plot holds (0x5b1b50, 0x5b64c0).
+    const TributeLevel_Struct *tierOf(uint32 benefitId, uint32 tier) {
+      return definedTier(benefitId, tier, false);
+    }
+
     std::set<uint32> availableBenefits(uint32 characterId) {
-      std::set<uint32> benefits;
+      std::vector<Property> plots;
       for (const auto &property : propertiesOwnedBy(characterId)) {
-        if (property.upkeep_expired_time || definitionTypes(content_db, {property.definition_id}).at(property.definition_id) != plotType) {
-          continue;
-        }
-        for (const auto &row : placedUnder(database, content_db, property).placedItems) {
-          const EQ::ItemHousingTail *tail = EQ::placeableTail(row.item_id);
-          if (tail && tail->trophyBenefitId >= 0) {
-            benefits.insert(static_cast<uint32>(tail->trophyBenefitId));
-          }
+        if (definitionTypes(content_db, {property.definition_id}).at(property.definition_id) == plotType) {
+          plots.push_back(property);
         }
       }
-      return benefits;
+      return trophyBenefitsOn(database, content_db, plots);
     }
 
     void saveSlots(Client *client, const TrophyState &state) {
@@ -185,6 +203,112 @@ namespace housing {
       }
       return {};
     }
+
+    void sendTierItem(Client *client, int slot, uint32 benefitId, uint32 tier, uint32 itemId) {
+      const std::unique_ptr<EQ::ItemInstance> item(database.CreateItem(itemId));
+      if (!item) {
+        LogError("Housing: trophy benefit [{}] tier [{}] names item [{}], which does not exist", benefitId, tier, itemId);
+        return;
+      }
+      client->SendItemPacket(static_cast<int16>(slot), item.get(), ItemPacketTributeItem);
+    }
+
+    GuildView &guildView(uint32 guildId) {
+      auto found = guildViews.find(guildId);
+      if (found != guildViews.end()) {
+        return found->second;
+      }
+      GuildView &view = guildViews[guildId];
+      view.trophies = readGuildTrophies(database, guildId);
+      view.timer.Disable();
+      return view;
+    }
+
+    // The guild benefits a member has: opted in, the guild's trophies active, and the tier within the member's level.
+    std::vector<std::pair<size_t, uint32>> guildTierItems(Client *client) {
+      std::vector<std::pair<size_t, uint32>> items;
+      const TrophyState *state = stateOf(client);
+      if (!state || !state->guildOptedIn || !client->IsInAGuild()) {
+        return items;
+      }
+      const GuildTrophies &trophies = guildView(client->GuildID()).trophies;
+      if (!trophies.active) {
+        return items;
+      }
+      for (size_t index = 0; index < guildTrophySlots; index++) {
+        const TributeLevel_Struct *tier = trophies.benefitIds[index] ? definedTier(trophies.benefitIds[index], trophies.tiers[index], true) : nullptr;
+        if (tier && client->GetLevel() >= tier->level) {
+          items.emplace_back(index, tier->tribute_item_id);
+        }
+      }
+      return items;
+    }
+
+    // 0x7dd2 empties the client's four guild trophy slots of their items, as 0x7697 does the character's.
+    void sendGuildTrophies(Client *client) {
+      const bool inGuild = client->IsInAGuild();
+      GuildTrophies trophies;
+      uint32 favor = 0;
+      if (inGuild) {
+        trophies = guildView(client->GuildID()).trophies;
+        const auto *guild = guild_mgr.GetGuildByGuildID(client->GuildID());
+        favor = guild ? guild->tribute.favor : 0;
+      }
+      WireWriter slots;
+      slots.u32(inGuild ? client->GuildID() : 0).u32(favor).u32(inGuild ? guildTrophyTime(client->GuildID()) : 0).u32(trophies.active ? 1 : 0).u32(0);
+      for (uint32 benefitId : trophies.benefitIds) {
+        slots.u32(benefitId ? benefitId : TRIBUTE_NONE);
+      }
+      for (uint32 tier : trophies.tiers) {
+        slots.u32(tier);
+      }
+      sendMessage(client, OP_TrophyGuildSlots, slots);
+      for (const auto &[index, itemId] : guildTierItems(client)) {
+        sendTierItem(client, EQ::invslot::GUILD_TROPHY_TRIBUTE_BEGIN + static_cast<int>(index), trophies.benefitIds[index], trophies.tiers[index], itemId);
+      }
+      std::set<uint32> available;
+      if (inGuild) {
+        for (uint32 benefitId : trophyBenefitsOn(database, content_db, guildPlotsOf(database, content_db, client->GuildID()))) {
+          if (definedTier(benefitId, 0, true)) {
+            available.insert(benefitId);
+          }
+        }
+      }
+      WireWriter list;
+      list.u32(0).u32(static_cast<uint32>(available.size()));
+      for (uint32 benefitId : available) {
+        list.u32(benefitId);
+      }
+      sendMessage(client, OP_TrophyGuildAvailable, list);
+    }
+
+    template <typename Payload> std::string payloadBytes(const Payload &payload) {
+      return std::string(reinterpret_cast<const char *>(&payload), sizeof(payload));
+    }
+
+    GuildTrophyRequestPayload guildRequest(Client *client, GuildTrophyAction action) {
+      GuildTrophyRequestPayload request{};
+      request.guildId = client->GuildID();
+      request.characterId = client->CharacterID();
+      request.action = static_cast<uint32>(action);
+      strn0cpy(request.characterName, client->GetCleanName(), sizeof(request.characterName));
+      return request;
+    }
+
+    void askWorld(const GuildTrophyRequestPayload &request) {
+      sendEvent(EventType::guildTrophyRequest, EventTarget::guild, request.guildId, 0, payloadBytes(request));
+    }
+
+    void sendEditLock(Client *client, bool held) {
+      sendMessage(client, OP_TrophyGuildEditLock, WireWriter().u8(held ? 1 : 0));
+    }
+
+    bool mayEditGuildTrophies(Client *client) {
+      if (!client->IsInAGuild()) {
+        return false;
+      }
+      return client->GetGM() || guild_mgr.CheckPermission(client->GuildID(), client->GuildRank(), GUILD_ACTION_TROPHY_TRIBUTE_CHANGE_ACTIVE_BENEFIT);
+    }
   }
 
   void loadTrophies(Client *client) {
@@ -193,6 +317,9 @@ namespace housing {
       return;
     }
     TrophyState &state = states[client];
+    for (auto row : query(database, fmt::format("SELECT trophy_tribute_enable FROM guild_members WHERE char_id = {}", client->CharacterID()))) {
+      state.guildOptedIn = Strings::ToUnsignedInt(row[0]) != 0;
+    }
     for (const auto &row : CharacterTributeRepository::GetWhere(database, fmt::format("character_id = {} AND kind = {}", client->CharacterID(), trophyKind))) {
       state.slots.at(row.slot) = TrophySlot{row.tribute, row.tier};
     }
@@ -237,13 +364,7 @@ namespace housing {
       if (slot.empty()) {
         continue;
       }
-      const uint32 itemId = tierOf(slot.benefitId, slot.tier)->tribute_item_id;
-      const std::unique_ptr<EQ::ItemInstance> item(database.CreateItem(itemId));
-      if (!item) {
-        LogError("Housing: trophy benefit [{}] tier [{}] names item [{}], which does not exist", slot.benefitId, slot.tier, itemId);
-        continue;
-      }
-      client->SendItemPacket(static_cast<int16>(EQ::invslot::TROPHY_TRIBUTE_BEGIN + index), item.get(), ItemPacketTributeItem);
+      sendTierItem(client, EQ::invslot::TROPHY_TRIBUTE_BEGIN + static_cast<int>(index), slot.benefitId, slot.tier, tierOf(slot.benefitId, slot.tier)->tribute_item_id);
     }
   }
 
@@ -254,6 +375,9 @@ namespace housing {
         if (!slot.empty()) {
           items.push_back(tierOf(slot.benefitId, slot.tier)->tribute_item_id);
         }
+      }
+      for (const auto &[index, itemId] : guildTierItems(client)) {
+        items.push_back(itemId);
       }
     }
     return items;
@@ -315,6 +439,196 @@ namespace housing {
   }
 
   void forgetTrophies(Client *client) {
+    const TrophyState *state = stateOf(client);
+    if (state && state->editsGuildTrophies && client->IsInAGuild()) {
+      askWorld(guildRequest(client, GuildTrophyAction::unlock));
+    }
     states.erase(client);
+  }
+
+  void showTrophies(Client *client) {
+    if (!stateOf(client)) {
+      return;
+    }
+    sendTrophies(client);
+    sendGuildTrophies(client);
+    if (client->IsInAGuild()) {
+      askWorld(guildRequest(client, GuildTrophyAction::state));
+    }
+  }
+
+  uint32 guildTrophyTime(uint32 guildId) {
+    auto found = guildViews.find(guildId);
+    return found != guildViews.end() && found->second.trophies.active && found->second.timer.Enabled() ? found->second.timer.GetRemainingTime() : 0;
+  }
+
+  bool guildTrophiesOptedIn(Client *client) {
+    const TrophyState *state = stateOf(client);
+    return state && state->guildOptedIn;
+  }
+
+  // A new membership starts opted out, as guild_members' row does.
+  void onGuildChanged(Client *client) {
+    TrophyState *state = stateOf(client);
+    if (!state) {
+      return;
+    }
+    state->guildOptedIn = false;
+    sendGuildTrophies(client);
+    client->CalcBonuses();
+  }
+
+  void handleGuildTrophyLock(Client *client, WireReader &reader) {
+    const bool wanted = reader.u8() != 0;
+    if (reader.failed() || !stateOf(client)) {
+      return;
+    }
+    if (!wanted) {
+      if (client->IsInAGuild()) {
+        askWorld(guildRequest(client, GuildTrophyAction::unlock));
+      }
+      return;
+    }
+    if (!mayEditGuildTrophies(client)) {
+      client->MessageString(Chat::Red, noTrophyAccess);
+      sendEditLock(client, false);
+      return;
+    }
+    if (!(client->GetPP().expansions & veilOfAlaris)) {
+      client->MessageString(Chat::Red, mayNotModifyGuildTrophies);
+      sendEditLock(client, false);
+      return;
+    }
+    askWorld(guildRequest(client, GuildTrophyAction::lock));
+  }
+
+  // 0x7c1d and 0x7a41 carry the edited set at the same offsets; every other byte is the client's stack.
+  void handleGuildTrophySave(Client *client, WireReader &reader) {
+    GuildTrophyRequestPayload request = guildRequest(client, GuildTrophyAction::save);
+    reader.skip(0x14);
+    for (uint32 &benefitId : request.benefitIds) {
+      const uint32 sent = reader.u32();
+      benefitId = sent == TRIBUTE_NONE ? 0 : sent;
+    }
+    for (uint32 &tier : request.tiers) {
+      tier = reader.u32();
+    }
+    if (reader.failed() || !stateOf(client)) {
+      LogHousing("[{}]'s guild trophy save is malformed", client->GetCleanName());
+      return;
+    }
+    if (!mayEditGuildTrophies(client)) {
+      client->MessageString(Chat::Red, noTrophyAccess);
+      sendGuildTrophies(client);
+      return;
+    }
+    askWorld(request);
+  }
+
+  // Live takes a member's own choice anywhere, though RoF2 enables the checkbox only in a hall zone or under the guild's plot
+  // (TRO-7), and of the ways to opt out another member only the leader's works, with a line for the member alone (TRO-2).
+  void handleGuildTrophyOptIn(Client *client, WireReader &reader) {
+    reader.skip(4);
+    const bool optedIn = reader.u32() != 0;
+    const std::string name = reader.fixedString(64);
+    if (reader.failed() || !stateOf(client) || !client->IsInAGuild()) {
+      return;
+    }
+    const bool own = strcasecmp(name.c_str(), client->GetCleanName()) == 0;
+    if (!own && (optedIn || client->GuildRank() != GUILD_LEADER)) {
+      LogHousing("[{}] may not change [{}]'s guild trophy choice", client->GetCleanName(), name);
+      return;
+    }
+    CharGuildInfo member;
+    if (!guild_mgr.GetCharInfo(name.c_str(), member) || member.guild_id != client->GuildID()) {
+      LogHousing("[{}] is no member of [{}]'s guild", name, client->GetCleanName());
+      return;
+    }
+    queryOneRow(database, fmt::format("UPDATE guild_members SET trophy_tribute_enable = {} WHERE char_id = {} AND guild_id = {}", optedIn ? 1 : 0, member.char_id, client->GuildID()));
+    GuildTrophyOptInPayload choice{};
+    choice.guildId = client->GuildID();
+    choice.characterId = member.char_id;
+    choice.optedIn = optedIn ? 1 : 0;
+    choice.byCharacterId = client->CharacterID();
+    strn0cpy(choice.byName, client->GetCleanName(), sizeof(choice.byName));
+    sendEvent(EventType::guildTrophyOptIn, EventTarget::guild, choice.guildId, 0, payloadBytes(choice));
+  }
+
+  void onGuildTrophiesChanged(const GuildTrophiesChangedPayload &changed) {
+    GuildView &view = guildViews[changed.guildId];
+    view.trophies = GuildTrophies();
+    view.trophies.active = changed.active != 0;
+    for (size_t index = 0; index < guildTrophySlots; index++) {
+      view.trophies.benefitIds[index] = changed.benefitIds[index];
+      view.trophies.tiers[index] = changed.tiers[index];
+    }
+    if (view.trophies.active) {
+      view.timer.Start(changed.timeRemaining);
+    }
+    else {
+      view.timer.Disable();
+    }
+    if (auto *guild = guild_mgr.GetGuildByGuildID(changed.guildId)) {
+      guild->tribute.favor = changed.favor;
+    }
+    for (auto &[client, state] : states) {
+      if (client->GuildID() == changed.guildId && (!changed.forCharacterId || client->CharacterID() == changed.forCharacterId)) {
+        sendGuildTrophies(client);
+        client->CalcBonuses();
+      }
+    }
+  }
+
+  void onGuildTrophyLock(const GuildTrophyLockPayload &lock) {
+    Client *client = entity_list.GetClientByCharID(lock.characterId);
+    TrophyState *state = client ? stateOf(client) : nullptr;
+    if (!state) {
+      return;
+    }
+    state->editsGuildTrophies = static_cast<GuildTrophyLockAnswer>(lock.answer) == GuildTrophyLockAnswer::granted;
+    switch (static_cast<GuildTrophyLockAnswer>(lock.answer)) {
+      case GuildTrophyLockAnswer::granted:
+        sendEditLock(client, true);
+        break;
+      case GuildTrophyLockAnswer::released:
+        sendEditLock(client, false);
+        break;
+      case GuildTrophyLockAnswer::heldByOther:
+        client->MessageString(Chat::Red, alreadyLocked, lock.editorName);
+        sendEditLock(client, false);
+        break;
+      case GuildTrophyLockAnswer::saveRefused:
+        client->MessageString(Chat::Red, cannotActivateLocked, lock.editorName);
+        sendEditLock(client, false);
+        break;
+    }
+  }
+
+  void onGuildTrophyOptIn(const GuildTrophyOptInPayload &choice) {
+    CharGuildInfo member;
+    if (!guild_mgr.GetCharInfo(choice.characterId, member) || member.guild_id != choice.guildId) {
+      return;
+    }
+    EQApplicationPacket packet(OP_GuildOptInOut, sizeof(GuildTributeOptInOutReply_Struct));
+    auto *reply = reinterpret_cast<GuildTributeOptInOutReply_Struct *>(packet.pBuffer);
+    reply->guild_id = choice.guildId;
+    strn0cpy(reply->player_name, member.char_name.c_str(), sizeof(reply->player_name));
+    reply->tribute_toggle = member.tribute_enable ? 1 : 0;
+    reply->tribute_trophy_toggle = choice.optedIn;
+    reply->no_donations = member.total_tribute;
+    reply->time = member.last_tribute;
+    reply->command = optInCommand;
+    entity_list.QueueClientsGuild(&packet, choice.guildId);
+    Client *client = entity_list.GetClientByCharID(choice.characterId);
+    TrophyState *state = client ? stateOf(client) : nullptr;
+    if (!state) {
+      return;
+    }
+    state->guildOptedIn = choice.optedIn != 0;
+    if (choice.byCharacterId != choice.characterId) {
+      client->MessageString(Chat::Yellow, optedOutBy, choice.byName);
+    }
+    sendGuildTrophies(client);
+    client->CalcBonuses();
   }
 }

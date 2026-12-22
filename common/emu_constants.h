@@ -204,6 +204,9 @@ namespace EQ
 		using RoF2::invslot::GUILD_TRIBUTE_BEGIN;
 		using RoF2::invslot::GUILD_TRIBUTE_END;
 
+		using RoF2::invslot::GUILD_TROPHY_TRIBUTE_BEGIN;
+		using RoF2::invslot::GUILD_TROPHY_TRIBUTE_END;
+
 		const int16 CORPSE_BEGIN = invslot::slotGeneral1;
 		const int16 CORPSE_END   = CORPSE_BEGIN + invslot::slotCursor;
 

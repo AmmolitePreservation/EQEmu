@@ -6,6 +6,7 @@
 #include "housingPlacement.h"
 #include "housingPolls.h"
 #include "housingSession.h"
+#include "housingTrophies.h"
 #include "housingWrits.h"
 
 #include "../../common/eqemu_logsys.h"
@@ -16,11 +17,24 @@
 
 #include <cstring>
 #include <memory>
+#include <optional>
 
 extern WorldServer worldserver;
 extern Zone *zone;
 
 namespace housing {
+  namespace {
+    template <typename Payload> std::optional<Payload> payloadOf(const ServerHousingEvent_Struct &event) {
+      if (event.payload_size != sizeof(Payload)) {
+        LogError("Housing: event [{}] carries [{}] bytes, not [{}]", event.event_type, event.payload_size, sizeof(Payload));
+        return std::nullopt;
+      }
+      Payload payload;
+      memcpy(&payload, event.payload, sizeof(payload));
+      return payload;
+    }
+  }
+
   void sendEvent(EventType type, EventTarget target, uint32 targetId, uint32 propertyId, const std::string &payload) {
     auto pack = std::make_unique<ServerPacket>(ServerOP_Housing, static_cast<uint32>(sizeof(ServerHousingEvent_Struct) + payload.size()));
     auto *event = reinterpret_cast<ServerHousingEvent_Struct *>(pack->pBuffer);
@@ -91,6 +105,22 @@ namespace housing {
         break;
       }
       case EventType::writUsed:
+      case EventType::guildTrophyRequest:
+        break;
+      case EventType::guildTrophiesChanged:
+        if (const auto changed = payloadOf<GuildTrophiesChangedPayload>(*event)) {
+          onGuildTrophiesChanged(*changed);
+        }
+        break;
+      case EventType::guildTrophyLock:
+        if (const auto lock = payloadOf<GuildTrophyLockPayload>(*event)) {
+          onGuildTrophyLock(*lock);
+        }
+        break;
+      case EventType::guildTrophyOptIn:
+        if (const auto choice = payloadOf<GuildTrophyOptInPayload>(*event)) {
+          onGuildTrophyOptIn(*choice);
+        }
         break;
       case EventType::pollsChanged:
         refreshPolls();

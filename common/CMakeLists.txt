@@ -50,6 +50,7 @@ SET(common_sources
     guilds.cpp
     housingCopies.cpp
     housingLedger.cpp
+    housingTrophies.cpp
     inventory_profile.cpp
     inventory_slot.cpp
     ipc_mutex.cpp
@@ -631,6 +632,7 @@ SET(common_headers
     housingPollRules.h
     housingRelatedProperties.h
     housingTransferOffers.h
+    housingTrophies.h
     housingUpkeepMath.h
     http/httplib.h
     http/uri.h

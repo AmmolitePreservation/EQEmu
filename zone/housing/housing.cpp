@@ -668,7 +668,7 @@ namespace housing {
   }
 
   void onZoneContents(Client *client) {
-    sendTrophies(client);
+    showTrophies(client);
     sendZoneContents(client);
   }
 
@@ -1009,7 +1009,16 @@ namespace housing {
         handleTrophySlot(client, reader);
         break;
       case OP_TrophyWindowOpened:
-        sendTrophies(client);
+        showTrophies(client);
+        break;
+      case OP_TrophyGuildEditLock:
+        handleGuildTrophyLock(client, reader);
+        break;
+      case OP_TrophyGuildSave:
+        handleGuildTrophySave(client, reader);
+        break;
+      case OP_TrophyGuildOptIn:
+        handleGuildTrophyOptIn(client, reader);
         break;
       default:
         LogHousing("Unhandled housing opcode [{}] from [{}]", static_cast<uint32>(app->GetOpcode()), client->GetCleanName());

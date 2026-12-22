@@ -26,6 +26,7 @@
 #include "worldserver.h"
 
 #include "client.h"
+#include "housing/housing.h"
 
 #include <map>
 
@@ -398,6 +399,11 @@ void Client::SendGuildTributes()
 		if (!t.second.is_guild)
 			continue;	//skip non guild tributes here
 
+		const bool is_trophy = EQ::isTrophyBenefit(t.first);
+		if (is_trophy && !RuleB(Housing, EnableTrophyTribute)) {
+			continue;
+		}
+
 		//guild tribute has an unknown uint32 at its begining, guild ID?
 		int len = t.second.name.length() + 1;
 
@@ -413,6 +419,7 @@ void Client::SendGuildTributes()
 			gtas->guild_id = GuildID();
 			gtas->ability.tier_count = htonl(tier_count);
 			gtas->ability.tribute_id = htonl(t.first);
+			gtas->ability.is_trophy = is_trophy;
 			gtas->ability.tiers[ti].cost = htonl(t.second.tiers[ti].cost);
 			gtas->ability.tiers[ti].tribute_item_id = htonl(t.second.tiers[ti].tribute_item_id);
 			gtas->ability.tiers[ti].level = htonl(t.second.tiers[ti].level);
@@ -550,7 +557,7 @@ void Client::SendGuildFavorAndTimer(uint32 guild_id)
 
 		gtsa->guild_favor   = guild->tribute.favor;
 		gtsa->tribute_timer = guild->tribute.time_remaining;
-		gtsa->trophy_timer  = 0; //not yet implemented
+		gtsa->trophy_timer  = housing::guildTrophyTime(guild_id);
 
 		QueuePacket(outapp);
 		safe_delete(outapp);
@@ -566,7 +573,7 @@ void Client::SendGuildTributeOptInToggle(const GuildTributeMemberToggle* in)
 	data->guild_id              = in->guild_id;
 	data->no_donations          = in->no_donations;
 	data->tribute_toggle        = in->tribute_toggle;
-	data->tribute_trophy_toggle = 0; //not yet implemented
+	data->tribute_trophy_toggle = in->trophy_toggle;
 	data->time                  = time(nullptr);
 	data->command               = in->command;
 

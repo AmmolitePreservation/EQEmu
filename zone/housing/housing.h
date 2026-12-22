@@ -37,6 +37,9 @@ namespace housing {
   void loadTrophies(Client *client);
   void saveTrophyTime(Client *client);
   std::vector<uint32> trophyBenefitItems(Client *client);
+  void onGuildChanged(Client *client);
+  bool guildTrophiesOptedIn(Client *client);
+  uint32 guildTrophyTime(uint32 guildId);
   void onDisconnect(Client *client);
   uint32 hostedCopyPropertyId();
   void handleServerPacket(ServerPacket *pack);

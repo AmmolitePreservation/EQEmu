@@ -851,7 +851,7 @@ bool BaseGuildManager::QueryWithLogging(std::string query, const char *errmsg)
 #define GuildMemberBaseQuery \
 "SELECT c.`id`, c.`name`, c.`class`, c.`level`, c.`last_login`, c.`zone_id`," \
 " g.`guild_id`, g.`rank`, g.`tribute_enable`, g.`total_tribute`, g.`last_tribute`," \
-" g.`banker`, g.`public_note`, g.`alt`, g.`online` " \
+" g.`banker`, g.`public_note`, g.`alt`, g.`online`, g.`trophy_tribute_enable` " \
 " FROM `character_data` AS c LEFT JOIN `guild_members` AS g ON c.`id` = g.`char_id` "
 static void ProcessGuildMember(MySQLRequestRow row, CharGuildInfo &into)
 {
@@ -873,6 +873,7 @@ static void ProcessGuildMember(MySQLRequestRow row, CharGuildInfo &into)
 	into.public_note    = row[12] ? row[12] : "";
 	into.alt            = row[13] ? (row[13][0] == '0' ? false : true) : false;
 	into.online         = row[14] ? (row[14][0] == '0' ? false : true) : false;
+	into.trophy_tribute_enable = row[15] ? (row[15][0] == '0' ? false : true) : false;
 
 	//a little sanity checking/cleanup
 	if (into.guild_id == 0) {

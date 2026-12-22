@@ -443,7 +443,11 @@ bool Client::HasGuildPermission(int action) const
 
 void Client::SetGuildID(uint32 g_id)
 {
+	const bool changed = guild_id != g_id;
 	guild_id = g_id;
+	if (changed) {
+		housing::onGuildChanged(this);
+	}
 }
 
 void EntityList::UpdateGuildTributes(uint32 guild_id)

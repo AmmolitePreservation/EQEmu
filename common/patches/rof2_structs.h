@@ -3677,7 +3677,7 @@ struct GuildMemberEntry_Struct {
 	uint32	rank;
 	uint32	time_last_on;
 	uint32	tribute_enable;
-	uint32	unknown01;			// Seen 0
+	uint32	trophy_tribute_enable;
 	uint32	total_tribute;		// total guild tribute donated, network byte order
 	uint32	last_tribute;		// unix timestamp
 	uint32	unknown_one;		// unknown, set to 1

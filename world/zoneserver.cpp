@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 #include "login_server.h"
 #include "login_server_list.h"
 #include "zonelist.h"
+#include "housingGuildTrophies.h"
 #include "housingNeighborhoods.h"
 #include "worlddb.h"
 #include "client.h"
@@ -1580,6 +1581,7 @@ void ZoneServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p) {
 				data->char_id             = in->char_id;
 				data->command             = in->command;
 				data->tribute_toggle      = in->tribute_toggle;
+				data->trophy_toggle       = gci.trophy_tribute_enable;
 				data->no_donations        = gci.total_tribute;
 				data->member_last_donated = gci.last_tribute;
 				data->guild_id            = in->guild_id;
@@ -1627,7 +1629,7 @@ void ZoneServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p) {
 				out->guild_id      = in->guild_id;
 				out->guild_favor   = guild->tribute.favor;
 				out->tribute_timer = guild_mgr.GetGuildTributeTimeRemaining(in->guild_id);
-				out->trophy_timer  = 0;
+				out->trophy_timer  = housing::guildTrophyTime(in->guild_id);
 
 				ZSList::Instance()->SendPacketToZonesWithGuild(in->guild_id, sp);
 				safe_delete(sp);
@@ -1650,6 +1652,7 @@ void ZoneServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p) {
 				out->guild_id       = in->guild_id;
 				out->member_favor   = in->member_favor;
 				out->member_enabled = in->member_enabled ? true : false;
+				out->member_trophy_enabled = in->member_trophy_enabled ? true : false;
 				out->member_time    = in->member_time;
 				strn0cpy(out->player_name, in->player_name, sizeof(out->player_name));
 

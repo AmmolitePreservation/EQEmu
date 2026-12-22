@@ -76,6 +76,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 #include "dialogue_window.h"
 #include "../common/rulesys.h"
 #include "../common/repositories/adventure_members_repository.h"
+#include "../common/itemHousingTail.h"
 #include "housing/housing.h"
 
 extern QueryServ* QServ;
@@ -473,6 +474,9 @@ void MapOpcodes()
 	ConnectedOpcodes[OP_RealEstateTransfer]          = &Client::Handle_OP_Housing;
 	ConnectedOpcodes[OP_RealEstateTransferOffer]     = &Client::Handle_OP_Housing;
 	ConnectedOpcodes[OP_RealEstateUse]               = &Client::Handle_OP_Housing;
+	ConnectedOpcodes[OP_TrophyGuildEditLock]         = &Client::Handle_OP_Housing;
+	ConnectedOpcodes[OP_TrophyGuildOptIn]            = &Client::Handle_OP_Housing;
+	ConnectedOpcodes[OP_TrophyGuildSave]             = &Client::Handle_OP_Housing;
 	ConnectedOpcodes[OP_TrophyPersonalSlot]          = &Client::Handle_OP_Housing;
 	ConnectedOpcodes[OP_TrophyWindowOpened]          = &Client::Handle_OP_Housing;
 
@@ -16948,6 +16952,11 @@ void Client::Handle_OP_GuildTributeSaveActiveTributes(const EQApplicationPacket 
 	}
 
 	GuildTributeSaveActive_Struct *data = (GuildTributeSaveActive_Struct *) app->pBuffer;
+	if (EQ::isTrophyBenefit(data->tribute_id_1) || EQ::isTrophyBenefit(data->tribute_id_2)) {
+		LogTribute("[{}] tried to save a trophy benefit as a guild tribute", GetCleanName());
+		return;
+	}
+
 	auto guild = guild_mgr.GetGuildByGuildID(GuildID());
 	if (guild) {
 		auto gt = GuildTributesRepository::FindOne(database, GuildID());
@@ -17088,6 +17097,7 @@ void Client::Handle_OP_GuildTributeDonateItem(const EQApplicationPacket *app)
 		strn0cpy(out->player_name, GetCleanName(), sizeof(out->player_name));
 		out->member_time    = time(nullptr);
 		out->member_enabled = GuildTributeOptIn();
+		out->member_trophy_enabled = housing::guildTrophiesOptedIn(this);
 		out->member_favor   = member_favor;
 		worldserver.SendPacket(outapp);
 		safe_delete(outapp)
@@ -17133,6 +17143,7 @@ void Client::Handle_OP_GuildTributeDonatePlat(const EQApplicationPacket *app)
 		strncpy(out->player_name, GetCleanName(), sizeof(out->player_name));
 		out->member_time    = time(nullptr);
 		out->member_enabled = GuildTributeOptIn();
+		out->member_trophy_enabled = housing::guildTrophiesOptedIn(this);
 		out->member_favor   = member_favor;
 		worldserver.SendPacket(outapp);
 		safe_delete(outapp)

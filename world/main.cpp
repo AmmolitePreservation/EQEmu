@@ -91,6 +91,7 @@
 #include "../common/skill_caps.h"
 #include "../common/repositories/character_parcels_repository.h"
 #include "../common/ip_util.h"
+#include "housingGuildTrophies.h"
 #include "housingInstances.h"
 #include "housingNeighborhoods.h"
 #include "housingUpkeep.h"
@@ -209,6 +210,7 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	housing::balanceNeighborhoods();
+	housing::startGuildTrophies();
 
 	std::unique_ptr<EQ::Net::ServertalkServer> server_connection;
 	server_connection = std::make_unique<EQ::Net::ServertalkServer>();
@@ -436,6 +438,7 @@ int main(int argc, char **argv)
 		guild_mgr.Process();
 		housing::processUpkeep();
 		housing::processHousingInstances();
+		housing::processGuildTrophies();
 
 		if (parcel_prune_timer.Check()) {
 			if (RuleB(Parcel, EnableParcelMerchants) && RuleB(Parcel, EnablePruning)) {

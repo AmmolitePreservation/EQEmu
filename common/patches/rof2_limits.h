@@ -99,7 +99,7 @@ namespace RoF2
 		const int16 ALT_STORAGE_SIZE          = 0;//unknown - "Shroud Bank"
 		const int16 ARCHIVED_SIZE             = 0;//unknown
 		const int16 MAIL_SIZE                 = 0;//unknown
-		const int16 GUILD_TROPHY_TRIBUTE_SIZE = 0;//unknown
+		const int16 GUILD_TROPHY_TRIBUTE_SIZE = 4;
 		const int16 KRONO_SIZE                = 0;//unknown
 		const int16 GUILD_BANK_MAIN_SIZE      = 200;
 		const int16 GUILD_BANK_DEPOSIT_SIZE   = 40;
@@ -190,6 +190,9 @@ namespace RoF2
 
 		const int16 GUILD_TRIBUTE_BEGIN = 450;
 		const int16 GUILD_TRIBUTE_END   = (GUILD_TRIBUTE_BEGIN + invtype::GUILD_TRIBUTE_SIZE) - 1;
+
+		const int16 GUILD_TROPHY_TRIBUTE_BEGIN = 460;
+		const int16 GUILD_TROPHY_TRIBUTE_END   = (GUILD_TROPHY_TRIBUTE_BEGIN + invtype::GUILD_TROPHY_TRIBUTE_SIZE) - 1;
 
 		const int16 POSSESSIONS_BEGIN = slotCharm;
 		const int16 POSSESSIONS_END   = slotCursor;

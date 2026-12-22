@@ -1,5 +1,7 @@
 #include "housingNeighborhoods.h"
 
+#include "housingGuildTrophies.h"
+
 #include "wguild_mgr.h"
 #include "housingInstances.h"
 #include "worlddb.h"
@@ -266,11 +268,25 @@ namespace housing {
       createGuildNeighborhood(writ);
       return;
     }
+    if (static_cast<EventType>(event->event_type) == EventType::guildTrophyRequest && event->payload_size == sizeof(GuildTrophyRequestPayload)) {
+      GuildTrophyRequestPayload request;
+      memcpy(&request, event->payload, sizeof(request));
+      onGuildTrophyRequest(request);
+      return;
+    }
+    if (static_cast<EventType>(event->event_type) == EventType::itemListChanged) {
+      onTrophyItemsChanged(itemListChangedRecords(event->payload, event->payload_size));
+      return;
+    }
     if (static_cast<EventType>(event->event_type) != EventType::propertyChanged || event->payload_size != sizeof(PropertyChangedPayload)) {
       return;
     }
     PropertyChangedPayload owners;
     memcpy(&owners, event->payload, sizeof(owners));
+    onGuildPlotChanged(owners.previousGuildId);
+    if (owners.guildId != owners.previousGuildId) {
+      onGuildPlotChanged(owners.guildId);
+    }
     if (owners.previousOwnerCharacterId != owners.ownerCharacterId || owners.previousGuildId != owners.guildId) {
       balanceNeighborhoods();
     }

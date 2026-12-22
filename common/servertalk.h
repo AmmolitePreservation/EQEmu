@@ -1739,6 +1739,7 @@ struct GuildTributeUpdate {
 	uint32 member_favor;
 	uint32 member_time;
 	uint32 member_enabled;
+	uint32 member_trophy_enabled;
 	char   player_name[64];
 };
 
@@ -1747,6 +1748,7 @@ struct GuildTributeMemberToggle {
 	uint32 char_id;
 	char   player_name[64];
 	uint32 tribute_toggle;
+	uint32 trophy_toggle;
 	uint32 command;
 	uint32 time_remaining;
 	uint32 no_donations;
