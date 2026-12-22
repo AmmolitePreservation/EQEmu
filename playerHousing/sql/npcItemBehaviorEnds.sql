@@ -1,5 +1,5 @@
 -- A pet tires of what its menu told it after some seconds and says so in its own words (Live, NPC-20): behavior is the number
--- real_estate_npc_item_actions uses, or 13, the nap after a run; the line follows the pet's name and two spaces. A pet without a row
+-- real_estate_npc_item_actions uses, or 13, the nap after a run; %1 in the line is the pet's name. A pet without a row
 -- for a behavior goes on until it is told otherwise.
 CREATE TABLE IF NOT EXISTS `real_estate_npc_item_behavior_ends` (
   `item_id` INT(11) UNSIGNED NOT NULL,

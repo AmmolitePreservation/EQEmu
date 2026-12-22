@@ -11,6 +11,7 @@
 
 #include "../../common/bodytypes.h"
 #include "../../common/eqemu_logsys.h"
+#include "../../common/strings.h"
 #include "../../common/timer.h"
 #include "../client.h"
 #include "../common.h"
@@ -182,11 +183,11 @@ namespace housing {
       npc->SetAppearance(appearance);
     }
 
-    // Live opens a pet's line with its name, its first letter a capital, and two spaces.
-    std::string petLine(NPC *npc, const std::string &words) {
+    // A pet's line as Live prints it: %1 is its name, the first letter a capital.
+    std::string petLine(NPC *npc, const std::string &line) {
       std::string name = npc->GetCleanName();
       name[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(name[0])));
-      return name + "  " + words;
+      return Strings::Replace(line, "%1", name);
     }
 
     // The plot the item stands on; none inside a house or a hall.
@@ -558,7 +559,7 @@ namespace housing {
         break;
       case PetBehavior::followMe:
         if (yardOf(row)) {
-          client->Message(Chat::White, "%s", petLine(npc, "is far too busy enjoying the freedom of your yard to follow you around right now.").c_str());
+          client->Message(Chat::White, "%s", petLine(npc, "%1  is far too busy enjoying the freedom of your yard to follow you around right now.").c_str());
           break;
         }
         endMovement(npc, entry);
