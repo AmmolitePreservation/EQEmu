@@ -450,9 +450,9 @@ namespace housing {
     }
   }
 
-  // Live offered Use on crafting stations to the owning guild's members and the plot's owner and to no visitor (menus.tsv).
+  // Live offers no Use on a station whose own upkeep has lapsed, its plot paid again or not, until it goes to inventory (2026-12-22).
   void addContainerInteractions(Client *client, const MenuSubject &subject, MenuInteractions &interactions) {
-    if (!subject.item.placed || !subject.inItemZone || !isTradeskillContainer(subject.item.item_id)) {
+    if (!subject.item.placed || !subject.inItemZone || subject.item.upkeep_expired_at || !isTradeskillContainer(subject.item.item_id)) {
       return;
     }
     if (mayTransact(client, subject.holder, subject.state.lookup(), subject.state.accessLookup())) {
@@ -479,7 +479,7 @@ namespace housing {
         toggleAura(client, *state, *located->holder, located->item, action->b);
         return;
       }
-      if (action->b != useEntry.b || !located->item.placed || !inItemZoneOf(*state, located->item) || !isTradeskillContainer(located->item.item_id)) {
+      if (action->b != useEntry.b || !located->item.placed || located->item.upkeep_expired_at || !inItemZoneOf(*state, located->item) || !isTradeskillContainer(located->item.item_id)) {
         LogHousing("[{}] asked record [{}] of property [{}] for use [{}], which its menu does not offer", client->GetCleanName(), action->recordId, action->propertyId, action->b);
         return;
       }

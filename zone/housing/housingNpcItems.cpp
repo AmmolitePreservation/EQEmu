@@ -19,6 +19,7 @@
 #include "../zonedb.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <map>
 #include <stdexcept>
@@ -32,9 +33,16 @@ namespace housing {
     constexpr uint8 noBodyType = 0;
     constexpr size_t bindingGuidLength = 0x14;
 
-    // Live's roaming distance and kick distance are not captured (NPC-20); these keep a pet in the yard it stands in.
+    // Live's roaming distance is not captured (NPC-20); this keeps a pet in the yard it stands in.
     constexpr float roamDistance = 20.0f;
-    constexpr float kickDistance = 20.0f;
+    // Live throws the kicker to this one point by the neighborhood's entrance, from wherever the gnome stands (six kicks, 2026-12-22).
+    constexpr glm::vec3 kickLanding{2030.4f, -2965.2f, 3.2f};
+    constexpr float kickSpeed = 10.0f;
+    constexpr std::array<const char *, 3> kickLines{
+      "You charge the despicable little Gnome and attempt to side sweep it with your shin. Just as your leg makes contact with his forehead you are thrown backwards through the sky!",
+      "The miserable little creature laughs at you as he kicks your shin with the force and fury of a thousand and one Gnomes!",
+      "As you lean back and prepare to kick the Gnome straight in the mouth, you find yourself suddenly flying through the air! The Punter has become the Puntee!"
+    };
 
     struct Spawned {
       PlacedItem row;
@@ -157,17 +165,9 @@ namespace housing {
       npc->AI_SetRoambox(roamDistance, row.x + roamDistance, row.x - roamDistance, row.y + roamDistance, row.y - roamDistance);
     }
 
-    void kick(Client *client, NPC *npc) {
-      client->DoAnim(animKick);
-      stopMoving(npc);
-      const float dx = npc->GetX() - client->GetX();
-      const float dy = npc->GetY() - client->GetY();
-      const float length = std::sqrt(dx * dx + dy * dy);
-      if (length <= 0.0f) {
-        return;
-      }
-      npc->SetRunning(true);
-      npc->RunTo(npc->GetX() + dx / length * kickDistance, npc->GetY() + dy / length * kickDistance, npc->GetZ());
+    void kick(Client *client) {
+      client->Message(Chat::White, kickLines[zone->random.Int(0, static_cast<int>(kickLines.size()) - 1)]);
+      client->Fling(kickSpeed, kickLanding.x, kickLanding.y, kickLanding.z, true, false, false);
     }
 
     // The lines are Live's (2026-12-21, a Pre-Planes of Power dummy); none has a string id.
@@ -443,7 +443,7 @@ namespace housing {
         pose(npc, eaStanding);
         break;
       case PetBehavior::kickTheGnome:
-        kick(client, npc);
+        kick(client);
         break;
       case PetBehavior::petTheBear:
         client->Message(Chat::White, "You reach down to pet the tiny bear and suddenly music fills your ears!");
