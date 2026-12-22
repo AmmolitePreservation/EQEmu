@@ -9,7 +9,6 @@ class Client;
 class NPC;
 
 namespace housing {
-  bool isTrainingDummyAction(uint32 action);
   bool isNpcItemId(uint32 itemId);
 
   void spawnShownNpcItems();

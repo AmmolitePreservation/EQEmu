@@ -441,11 +441,14 @@ namespace housing {
     }
     NPC *spawn = npcItemSpawn(subject.item.id);
     interactions.npcSpawnId = spawn ? spawn->GetID() : 0;
+    // Live offers a pet's and a dummy's actions to an Acquaintance and none to the Visitor rank (2026-12-22, a puppet, a bear and a dummy).
+    if (!mayTransact(client, subject.holder, subject.state.lookup(), subject.state.accessLookup())) {
+      return;
+    }
     for (const NpcItemAction &action : npcItem->actions) {
       interactions.entries.push_back(MenuEntry{9, action.action, action.label, none});
     }
-    // Live offered the dummy's actions to the owning guild's members and to no visitor (menus.tsv); Transact's gate is the nearest rule known.
-    if (npcItem->trainingDummy && mayTransact(client, subject.holder, subject.state.lookup(), subject.state.accessLookup())) {
+    if (npcItem->trainingDummy) {
       interactions.entries.insert(interactions.entries.end(), std::begin(trainingDummyEntries), std::end(trainingDummyEntries));
     }
   }
@@ -517,7 +520,7 @@ namespace housing {
         LogHousing("[{}] asked record [{}] of property [{}] for action [{}], which its menu does not offer", client->GetCleanName(), action->recordId, action->propertyId, action->b);
         return;
       }
-      if (isTrainingDummyAction(action->b) && !mayTransact(client, *located->holder, state->lookup(), state->accessLookup())) {
+      if (!mayTransact(client, *located->holder, state->lookup(), state->accessLookup())) {
         sendItemResult(client, ItemResult::noInteractItem);
         return;
       }

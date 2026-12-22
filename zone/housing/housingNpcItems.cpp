@@ -248,6 +248,10 @@ namespace housing {
     }
 
     // Live's dummy actions by their b codes: body type, armor class, level and hit points, and a report.
+    bool isTrainingDummyAction(uint32 action) {
+      return (action >= 31447 && action <= 31461) || (action >= 44113 && action <= 44120);
+    }
+
     void trainingDummyAction(Client *client, NPC *npc, const NPCType &type, const TrainingDummy &dummy, uint32 action) {
       switch (action) {
         case 31447: changeBodyType(client, npc, noBodyType); break;
@@ -278,10 +282,6 @@ namespace housing {
       }
       LogHousing("[{}] used training dummy action [{}] on [{}]", client->GetCleanName(), action, npc->GetCleanName());
     }
-  }
-
-  bool isTrainingDummyAction(uint32 action) {
-    return (action >= 31447 && action <= 31461) || (action >= 44113 && action <= 44120);
   }
 
   bool isNpcItemId(uint32 itemId) {
