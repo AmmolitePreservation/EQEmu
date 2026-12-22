@@ -35,8 +35,10 @@ rows, report, notes, gaps = generator.compose(live)
 npcs = {npc['id'] - generator.npcTypeBase: npc for npc in rows['npcTypes']}
 tags = {itemId: (tag, dummy) for itemId, _, tag, dummy in rows['npcItems']}
 actions = collections.defaultdict(list)
-for itemId, code in rows['actions']:
+labels = {}
+for itemId, code, label, behavior in rows['actions']:
   actions[itemId].append(code)
+  labels[itemId, code] = (label, behavior)
 merchants = collections.defaultdict(list)
 for merchant, slot, sold in rows['merchants']:
   merchants[merchant].append((slot, sold))
@@ -109,7 +111,13 @@ check("RoF2's table: 859 entries, the old horse by gender, the newer horse and t
 check('a pet with no captured menu gets the four movement actions', actions[7867], list(generator.movementActions))
 check("the Skeleton Pet's captured actions add Play Dead", actions[55445], [16175, 16176, 16177, 16178, 16179])
 check('the Punting Gnome only gets kicked', actions[107350], [16394])
-check('477 pets took the default, 25 their captured menu', (report['pets given the movement actions (no captured menu)'], len(rows['actions'])), (477, 477 * 4 + 105))
+check('463 pets took the default, 14 their own labels, the rest their captured menu',
+      (report['pets given the movement actions (no captured menu)'], report['pets with actions of their own labels'], len(rows['actions'])), (463, 14, 463 * 4 + 46 + 105))
+check("a movement action's label is its code", labels[7867, 16176], (16176, generator.behaviors['walkAround']))
+check("the Decorative Polar Bear's menu is Live's", [(code, *labels[107216, code]) for code in actions[107216]],
+      [(16499, 10721600, 11), (16847, 10721601, 9), (16849, 10721602, 5), (18216, 10721603, 12)])
+check("Kerrias Figurine poses, by its own labels", [(code, *labels[57133, code]) for code in actions[57133]],
+      [(5713300, 5713300, 7), (5713301, 5713301, 8), (5713302, 5713302, 5)])
 check('Walking Death spawns as the Banshee', (npcs[52198]['name'], npcs[52198]['race'], npcs[52198]['gender'], npcs[52198]['texture'], npcs[52198]['size'], tags[52198]),
       ('a_familiar_visage_of_death', 487, 1, 0, 3.0, ('BSE', 0)))
 check("a mount Live never named takes its creature's Live name", (npcs[43541]['name'], npcs[61948]['name'], npcs[67890]['name']), ('shiny_roboboar', 'a_shadow_wurm_mount', 'Dallyns_Horse'))

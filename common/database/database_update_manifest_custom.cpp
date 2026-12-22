@@ -959,6 +959,26 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 )",
 		.content_schema_update = true,
 	},
+	ManifestEntry{
+		.version = 21,
+		.description = "2026_12_22_npc_item_action_behavior",
+		.check = "SHOW COLUMNS FROM `real_estate_npc_item_actions` LIKE 'behavior'",
+		.condition = "empty",
+		.match = "",
+		.sql =
+			R"(ALTER TABLE `real_estate_npc_item_actions`
+  DROP CONSTRAINT `real_estate_npc_item_action_id`,
+  ADD COLUMN `label_id` INT(10) UNSIGNED NOT NULL DEFAULT 0 AFTER `action_id`,
+  ADD COLUMN `behavior` TINYINT(3) UNSIGNED NOT NULL DEFAULT 0 AFTER `label_id`;
+)"
+			R"(UPDATE `real_estate_npc_item_actions` SET `label_id` = `action_id`, `behavior` = CASE `action_id`
+  WHEN 16175 THEN 1 WHEN 16176 THEN 2 WHEN 16177 THEN 3 WHEN 16178 THEN 4 WHEN 16179 THEN 5 WHEN 16492 THEN 6 WHEN 16394 THEN 10 END;
+)"
+			R"(ALTER TABLE `real_estate_npc_item_actions`
+  ADD CONSTRAINT `real_estate_npc_item_action_behavior` CHECK (`label_id` > 0 AND `behavior` BETWEEN 1 AND 12);
+)",
+		.content_schema_update = true,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,

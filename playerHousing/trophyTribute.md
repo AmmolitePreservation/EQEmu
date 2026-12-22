@@ -59,7 +59,7 @@ Item definition **`+0x5ec`** is read, after the Heirloom byte, following: u32 `+
 | **`0x4b65`** | **u32 slot, u32 benefit id, u32 tier** (12 bytes) | a **personal** Upgrade (`0x484f50`: a free slot at tier 0; if all 10 are full, `0x1486` "…all of the active trophy slots are full") or Downgrade (`0x4830d0`); the client updates its own slot first and the server's `0x4b65` sets the authoritative value |
 | **`0x7a41`** | 80 bytes: **`+0x00` u8 lock** (1 = start editing, 0 = release), **`+0x14` u32 ids[4]**, **`+0x24` u32 tiers[4]** (the guild slots) | Modify (1); Save, switching to Personal while editing, and closing while editing (0) |
 | **`0x7c1d`** | 68 bytes: **`+0x14` u32 ids[4]**, **`+0x24` u32 tiers[4]** | **Save**, and leaving the Guild view or closing while editing: **the edited guild set** |
-| **`0x2bc`** | 80 bytes: **`+0x00` u32 the local spawn's `+0x34c`**, **`+0x04` u32 opted in** (the checkbox), **`+0x08` the character name** | the Guild view's opt-in checkbox |
+| **`0x2bc`** | 80 bytes: **`+0x00` u32 the local spawn's `+0x34c`** (its guild), **`+0x04` u32 opted in**, **`+0x08` the character name** | the Guild view's opt-in checkbox; the Guild Management window's `TrophyTributeOptOutButton` (`+0x284`, the selected member, 0; `0x68776a`) and the Tribute Benefit window's `TrophyOptOutButton` (`+0x2c8`, the character's own name, 0; `0x784f5e`), both through `0x424120` with no check of their own |
 | `OP_SelectTribute`, `OP_GuildSelectTribute` | the ordinary tribute requests | selecting a benefit whose description isn't cached |
 
 In `0x7a41`, `0x7c1d` and `0x2bc`, **every byte not listed is stack leftover**; the server must ignore it. The server grants the guild edit lock with its own `0x7a41` (u8). (`0x14bf`, sent near the trophy code, is a trade message, not trophies.)
@@ -69,7 +69,7 @@ In `0x7a41`, `0x7c1d` and `0x2bc`, **every byte not listed is stack leftover**; 
 - Guild edits need **guild permission 25, "Trophy Tribute: Change Active Benefit"** (Modify, Upgrade, Downgrade); the guild window also checks **24, "Trophy Tribute: Change for Others"**. Placing guild trophies needs **29, "Real Estate: Modify Trophies"** (`permissions.md`).
 - **Personal trophies** are placeable in houses or yards; **guild trophies** in guild halls or guild yards (the `+0x5ac` bitmask, `windows/RealEstateItemsWnd.md`).
 - Openers: the Items window's Trophies button and **`/realestate trophies`**.
-- The Guild Management window's **"Trophy Tribute Opt Out"** button (`TrophyTributeOptOutButton`, tribute page) is **not bound by the client** in this build.
+- The Guild Management window's **"Trophy Tribute Opt Out"** button (tribute page) opts out the selected member; its opt-in column is the member list's u32 after `tribute_enable` (`0x424f57`, member `+0x3a1`), which `0x727` updates too. The client's guild trophy cost is each active tier's cost for every opted-in, online member whose level meets the tier (`0x423fd0`).
 
 ## Labels (EQType bindings)
 
@@ -82,6 +82,8 @@ The labels have no code of their own; the XML binds them to game data: **297** p
 - **Opt-in** (Guild view): **enabled when already checked (opting out is always allowed), or when the character is in a guild, has Veil of Alaris and `profileType` 0 (`0x483b70`), and is either in a zone with flag bit 31 (`0x7dc760`; *inferred:* guild hall zones) or standing on a plot under their guild's Guild Plot (`0x67f860`).**
 
 ## Server obligations
+
+Built in `zone/housing/housingTrophies`, `world/housingGuildTrophies` and `common/housingTrophies` (`serverPlan.md`, S12).
 
 1. Send trophy benefit definitions through the tribute info messages with `unknown128` = 1; answer the select-tribute requests with descriptions.
 2. Personal: the 10 slots in `OP_PlayerProfile`, `0x7697` / `0x4b65` / `0x08bf` updates, `0x51ae` timer; validate each `0x4b65` request (the benefit is available from placed trophies, the tier and the cost).

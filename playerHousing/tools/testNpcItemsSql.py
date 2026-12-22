@@ -7,7 +7,7 @@ Usage: python testNpcItemsSql.py <schema json> <housingSchema.sql> <npcItems.sql
 database, root without a password; npcItemIds.txt lists the NPC items' ids, one per line, with a tab and the name the migration
 left them, empty for the ones the content names)
 """
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 
 schemaPath, housingSchemaPath, npcItemsPath, idsPath = sys.argv[1:5]
 schema = json.load(open(schemaPath))
@@ -59,6 +59,7 @@ sql('DROP TABLE IF EXISTS `real_estate_npc_item_actions`; DROP TABLE IF EXISTS `
 sql(createTable('npc_types') + createTable('merchantlist') + createTable('npc_types_tint'))
 sql("DROP TABLE IF EXISTS `items`; CREATE TABLE `items` (`id` INT(11) NOT NULL, `housepet_file_name` VARCHAR(31) NOT NULL DEFAULT '', PRIMARY KEY (`id`)) ENGINE=InnoDB;")
 sql(housingTables())
+sql(open(os.path.join(os.path.dirname(housingSchemaPath), 'npcItemActionBehavior.sql'), encoding='utf-8').read())
 sql('INSERT INTO items (id, housepet_file_name) VALUES ' + ', '.join(f"({itemId}, '{name.replace(chr(39), chr(39) * 2)}')" for itemId, name in items) + ';')
 print(f'tables made; {len(items)} NPC items in the items table, {sum(1 for _, name in items if not name)} without a name')
 
@@ -70,7 +71,7 @@ check('the 42 gaps have no row but keep their names', "SELECT COUNT(*) FROM item
 check("24 merchant rows, the General Supply Merchant's", 'SELECT merchantid, COUNT(*) FROM merchantlist GROUP BY merchantid ORDER BY merchantid', '3066639\t24')
 check('every merchant row shows to every status', 'SELECT min_status, max_status, COUNT(*) FROM merchantlist GROUP BY min_status, max_status', '0\t255\t24')
 check('3 tint sets, each on its NPC type', 'SELECT COUNT(*) FROM npc_types_tint t JOIN npc_types n ON n.armortint_id = t.id', '3')
-check('2013 actions, all on NPC items', 'SELECT COUNT(*) FROM real_estate_npc_item_actions a JOIN real_estate_npc_items i ON i.item_id = a.item_id', '2013')
+check('2003 actions, all on NPC items', 'SELECT COUNT(*) FROM real_estate_npc_item_actions a JOIN real_estate_npc_items i ON i.item_id = a.item_id', '2003')
 check('17 training dummies', 'SELECT COUNT(*) FROM real_estate_npc_items WHERE training_dummy = 1', '17')
 check("the General Supply Merchant's row", "SELECT name, lastname, race, gender, class, level, size, merchant_id, armortint_green FROM npc_types WHERE id = 3066639",
       'General_Supply_Merchant\tGeneral Supplies\t6\t1\t41\t70\t5\t3066639\t128')
@@ -88,7 +89,7 @@ check('and changes nothing', 'SELECT COUNT(*) FROM npc_types WHERE id BETWEEN 30
 error = sql("INSERT INTO real_estate_npc_items (item_id, npc_type_id, race_tag) VALUES (1, 3000001, 'TOOLONG')", expectError=True)
 assert 'real_estate_npc_item_race_tag' in error or 'Data too long' in error, f'a long race tag was not refused: {error[:200]}'
 print('a long race tag is refused')
-error = sql('INSERT INTO real_estate_npc_item_actions (item_id, action_id) VALUES (7867, 1)', expectError=True)
-assert 'real_estate_npc_item_action_id' in error, f'an unknown action was not refused: {error[:200]}'
-print('an unknown action code is refused')
+error = sql('INSERT INTO real_estate_npc_item_actions (item_id, action_id, label_id, behavior) VALUES (7867, 1, 1, 13)', expectError=True)
+assert 'real_estate_npc_item_action_behavior' in error, f'an unknown behavior was not refused: {error[:200]}'
+print('an unknown behavior is refused')
 print('all NPC item SQL checks passed')

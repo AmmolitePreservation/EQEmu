@@ -38,6 +38,7 @@ import makeGuildServicesSql as guildServices  # noqa: E402
 import rof2RaceTable  # noqa: E402
 
 exportsDirectory = os.path.join(here, '..', 'content', 'peridotExports')
+labelledActionsPath = os.path.join(here, '..', 'content', 'npcItemActions.tsv')
 authoringPath = os.path.join(here, '..', 'content', 'npcItemsToAuthor.md')
 gapsPath = os.path.join(here, '..', 'content', 'npcItemGaps.tsv')
 sqlPath = os.path.join(here, '..', 'sql', 'npcItems.sql')
@@ -47,7 +48,10 @@ class LookGap(ValueError):
   """No source gives this NPC item a look it can be spawned with; the item is a gap, not a fault of the content."""
 
 npcTypeBase, npcTypeLimit = 3000000, 3999999
-petActions = (16175, 16176, 16177, 16178, 16179, 16394, 16492)
+# What an action does (PetBehavior, housingCatalog.h), and Live's b codes of the actions its menus showed, each the id of its own label.
+behaviors = {name: number for number, name in enumerate(('stay', 'walkAround', 'runAround', 'followMe', 'playDead', 'sitDown', 'sitOrStand', 'crouch',
+                                                         'stand', 'kickTheGnome', 'petTheBear', 'nothing'), 1)}
+petActions = {16175: 'stay', 16176: 'walkAround', 16177: 'runAround', 16178: 'followMe', 16179: 'playDead', 16394: 'kickTheGnome', 16492: 'sitDown'}
 # Stay, Walk Around, Run Around and Follow Me: every mount and familiar whose menu Live's captures hold offers these four, so a pet
 # with no captured menu gets them until its menu is captured (NPC-20); Play Dead, Sit Down and Kick the Gnome come only from a capture.
 movementActions = (16175, 16176, 16177, 16178)
@@ -309,6 +313,17 @@ def menuActions(live):
   return {itemId: sorted(codes) for itemId, codes in actions.items()}
 
 
+def labelledActions():
+  """Item id -> (code, label id, behavior) of the items whose menu has labels of its own (content/npcItemActions.tsv): the client's
+  category 28 ids of item id * 100 + n. The code is Live's where a menu was read, else the label's id; a label whose effect nobody
+  has read is left out of the menu."""
+  actions = collections.defaultdict(list)
+  for row in readTsv(labelledActionsPath, 'utf-8'):
+    if row['behavior']:
+      actions[int(row['itemId'])].append((int(row['actionId']), int(row['labelId']), behaviors[row['behavior']]))
+  return dict(actions)
+
+
 def vendorLists(live):
   """Vendor spawn name -> Live's item ids in the vendor's slot order, for the two guild hall vendors."""
   lists = collections.defaultdict(dict)
@@ -387,7 +402,7 @@ def compose(live):
   npcItems = peridotNpcItems(live)
   captures = spawnCaptures(live)
   sources = {'tags': raceTags(captures), 'analogues': creatureAnalogues(captures), 'liveItems': liveNpcItems(live), 'creatures': clickCreatures(),
-             'services': authoredServices(), 'mounts': authoredMounts(), 'actions': menuActions(live), 'vendors': vendorLists(live),
+             'services': authoredServices(), 'mounts': authoredMounts(), 'actions': menuActions(live), 'labelledActions': labelledActions(), 'vendors': vendorLists(live),
              'peridotIds': peridotItemIds(), 'moduleKeys': {key['itemId'] for key in guildServices.keys(guildServices.readDestinations())},
              'captures': captures, 'rof2Tags': rof2RaceTable.readTable()}
   report = collections.Counter()
@@ -522,11 +537,14 @@ def composeItem(itemId, item, sources, rows, report, notes):
     if tintRow:
       rows['tints'].append(tintRow)
     rows['npcItems'].append((itemId, npc['id'], raceTag, 1 if kind == 'dummy' else 0))
-    if kind == 'pet' and itemId not in actions:
-      rows['actions'].extend((itemId, code) for code in movementActions)
+    if itemId in sources['labelledActions']:
+      rows['actions'].extend((itemId, *action) for action in sources['labelledActions'][itemId])
+      report['pets with actions of their own labels'] += 1
+    elif kind == 'pet' and itemId not in actions:
+      rows['actions'].extend((itemId, code, code, behaviors[petActions[code]]) for code in movementActions)
       report['pets given the movement actions (no captured menu)'] += 1
     else:
-      rows['actions'].extend((itemId, code) for code in actions.get(itemId, []))
+      rows['actions'].extend((itemId, code, code, behaviors[petActions[code]]) for code in actions.get(itemId, []))
     if item['source'] == 'peridot':
       rows['housepetNames'].append((itemId, npc['name']))
       report['names given'] += 1
@@ -566,8 +584,8 @@ def renderSql(rows):
   out.append(',\n'.join(f'    ({merchant}, {slot}, {sold}, -100, 0, 0, 255, 0, 65535, 100, -1, -1)' for merchant, slot, sold in rows['merchants']) + ';')
   out.append('  INSERT INTO real_estate_npc_items (item_id, npc_type_id, mount_npc_type_id, race_tag, training_dummy) VALUES')
   out.append(',\n'.join(f"    ({itemId}, {npcType}, 0, '{raceTag}', {dummy})" for itemId, npcType, raceTag, dummy in rows['npcItems']) + ';')
-  out.append('  INSERT INTO real_estate_npc_item_actions (item_id, action_id) VALUES')
-  out.append(',\n'.join(f'    ({itemId}, {code})' for itemId, code in rows['actions']) + ';')
+  out.append('  INSERT INTO real_estate_npc_item_actions (item_id, action_id, label_id, behavior) VALUES')
+  out.append(',\n'.join(f'    ({itemId}, {code}, {label}, {behavior})' for itemId, code, label, behavior in rows['actions']) + ';')
   for itemId, name in rows['housepetNames']:
     out.append(f"  UPDATE items SET housepet_file_name = {guildServices.quote(name)} WHERE id = {itemId} AND housepet_file_name = '';")
   out += ['  COMMIT;', 'END //', 'DELIMITER ;', '']

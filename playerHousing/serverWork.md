@@ -137,7 +137,7 @@ Verified live with the diagnostics plugin (`PhoenixCampfire/mqperidotemu`), 2026
 - **Client → server:** `0x51a9` (window opened), `0x4b65` (personal upgrade / downgrade), `0x7a41` (guild edit lock), `0x7c1d` (guild save), `0x2bc` (guild opt-in).
 - **Server → client:** tribute definitions with `unknown128` = 1 for trophy benefits; `0x7697` / `0x4b65` / `0x08bf` (personal slots), `0x51ae` (personal timer), `0x7dd2` / `0x7db5` / `0x7a41` (guild set, available list, lock).
 - **Server rules:** personal available benefits come from the trophies placed in the character's plots; validate tiers and costs; one guild editor at a time; permission 25 for guild changes.
-- **Depends on:** S4, F1 (trophy benefit ids). **Readiness:** Specified; which items are trophies and their benefits is **Content**. Built last, outside the first build; until then trophy items place as ordinary items.
+- **Depends on:** S4, F1 (trophy benefit ids). **Readiness:** Specified; which items are trophies and their benefits is **Content** (`sql/trophies.sql`). Built.
 - **Source:** `trophyTribute.md`, `flows/trophies.md`.
 
 ### S13. The unshipped and edition-only houses (last)
@@ -159,7 +159,7 @@ F3 zones (verify Q11 early)             +--> S6 neighborhoods, search
 F5 zone-in sequence (grows with S1-S5)  +--> S7 purchase --> S8 escrow, upkeep
                                         +--> S9 access
                                         +--> S11 polls
-                                        S4 + F1 --> S12 trophies (last, outside the first build)
+                                        S4 + F1 --> S12 trophies
 ```
 
 The code is built in `codeReconciliation.md`'s eight steps, which follow this order.

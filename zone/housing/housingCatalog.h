@@ -39,12 +39,35 @@ namespace housing {
 
   // An NPC item's spawn (real_estate_npc_items): its NPC, a mount it rides, the race tag RoF2 previews it with, and its menu
   // actions (Live's b codes, in Live's order).
+  // What a pet's menu action does (real_estate_npc_item_actions.behavior).
+  enum class PetBehavior : uint8 {
+    stay = 1,
+    walkAround = 2,
+    runAround = 3,
+    followMe = 4,
+    playDead = 5,
+    sitDown = 6,
+    sitOrStand = 7,
+    crouch = 8,
+    stand = 9,
+    kickTheGnome = 10,
+    petTheBear = 11,
+    // Live's entry shows nothing when picked (the Decorative Bears' illusion).
+    nothing = 12
+  };
+
+  struct NpcItemAction {
+    uint32 action;
+    uint32 label;
+    PetBehavior behavior;
+  };
+
   struct NpcItem {
     uint32 npcTypeId;
     uint32 mountNpcTypeId;
     std::string raceTag;
     bool trainingDummy;
-    std::vector<uint32> actions;
+    std::vector<NpcItemAction> actions;
   };
 
   // A placed item's aura (real_estate_auras): the auras row (EQEmu's, by its type) its spawn runs, and that row's spell.

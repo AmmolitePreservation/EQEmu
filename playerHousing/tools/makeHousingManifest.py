@@ -88,6 +88,7 @@ columnTypeFiles = [
 laterColumnFiles = [
   (19, '2026_12_20_zone_new_engine_zone', 'zoneNewEngineColumn.sql', 'zone', 'new_engine_zone', 'true'),
   (20, '2026_12_21_tribute_levels_tier', 'tributeTierColumn.sql', 'tribute_levels', 'tier', 'true'),
+  (21, '2026_12_22_npc_item_action_behavior', 'npcItemActionBehavior.sql', 'real_estate_npc_item_actions', 'behavior', 'true'),
 ]
 
 itemTail = statements(open(os.path.join(here, '..', 'sql', 'itemHousingTail.sql')).read())

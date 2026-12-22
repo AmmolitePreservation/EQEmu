@@ -1,0 +1,105 @@
+itemId	actionId	labelId	label	behavior	source
+41264		4126400	Fly / Stop Flying		not offered: what it does is unread
+57133	5713300	5713300	Pose: Sit / Stand	sitOrStand	the label's own words
+57133	5713301	5713301	Pose: Crouch	crouch	the label's own words
+57133	5713302	5713302	Pose: Play Dead	playDead	the label's own words
+107105	10710500	10710500	Hover	stay	the label's own words
+107105	10710501	10710501	Hover Around	walkAround	the label's own words
+107105	10710502	10710502	Fly Around	runAround	the label's own words
+107105	10710503	10710503	Follow Me	followMe	the label's own words
+107106	10710600	10710600	Stay	stay	the label's own words
+107106	10710601	10710601	Shamble About	walkAround	the label's own words
+107106	10710602	10710602	Run Around	runAround	the label's own words
+107106	10710603	10710603	Follow Me	followMe	the label's own words
+107106		10710604	Act Naturally		not offered: what it does is unread
+107210		10721000	Activate/Deactivate Goblin Special		not offered: what it does is unread
+107210		10721001	Equip: Unequip Armor		not offered: what it does is unread
+107210		10721002	Equip: Action Chain Armor		not offered: what it does is unread
+107210		10721003	Equip: Action Cloth Armor		not offered: what it does is unread
+107210		10721004	Equip: Action Plate Armor		not offered: what it does is unread
+107210		10721005	Equip: Action Daggers		not offered: what it does is unread
+107210		10721006	Equip: Action Arcanist's Staff		not offered: what it does is unread
+107210		10721007	Equip: Action Skullcleaver		not offered: what it does is unread
+107210		10721008	Equip: Action Fists!		not offered: what it does is unread
+107210	10721009	10721009	Pose: Sit / Stand	sitOrStand	the label's own words
+107210	10721010	10721010	Pose: Crouch	crouch	the label's own words
+107210	10721011	10721011	Pose: Play Dead	playDead	the label's own words
+107210		10721012	Fight! / Stop Fighting!		not offered: what it does is unread
+107211		10721100	Activate/Deactivate Goblin Special		not offered: what it does is unread
+107211		10721101	Equip: Standard Attire		not offered: what it does is unread
+107211		10721102	Equip: Essence of Fire		not offered: what it does is unread
+107211		10721103	Equip: Essence of the Sun		not offered: what it does is unread
+107211		10721104	Equip: Action Fists!		not offered: what it does is unread
+107211	10721105	10721105	Pose: Sit / Stand	sitOrStand	the label's own words
+107211	10721106	10721106	Pose: Crouch	crouch	the label's own words
+107211	10721107	10721107	Pose: Play Dead	playDead	the label's own words
+107211		10721108	Fight! / Stop Fighting!		not offered: what it does is unread
+107212		10721200	Activate/Deactivate Goblin Special		not offered: what it does is unread
+107212		10721201	Equip: Unequip Armor		not offered: what it does is unread
+107212		10721202	Equip: Action Helmet!		not offered: what it does is unread
+107212		10721203	Equip: Action Spear		not offered: what it does is unread
+107212		10721204	Equip: Action Bow and Arrow		not offered: what it does is unread
+107212		10721205	Equip: Action Fists!		not offered: what it does is unread
+107212	10721206	10721206	Pose: Sit / Stand	sitOrStand	the label's own words
+107212	10721207	10721207	Pose: Crouch	crouch	the label's own words
+107212	10721208	10721208	Pose: Play Dead	playDead	the label's own words
+107212		10721209	Fight! / Stop Fighting!		not offered: what it does is unread
+107213		10721300	Activate/Deactivate Goblin Special		not offered: what it does is unread
+107213		10721301	Equip: Action Red Essence		not offered: what it does is unread
+107213		10721302	Equip: Action Green Essence		not offered: what it does is unread
+107213		10721303	Equip: Action Orange Essence		not offered: what it does is unread
+107213		10721304	Equip: Deactivate Essences		not offered: what it does is unread
+107213	10721305	10721305	Pose: Sit / Stand	sitOrStand	the label's own words
+107213	10721306	10721306	Pose: Crouch	crouch	the label's own words
+107213	10721307	10721307	Pose: Play Dead	playDead	the label's own words
+107213		10721308	Fight! / Stop Fighting!		not offered: what it does is unread
+107214		10721400	Activate/Deactivate Goblin Special		not offered: what it does is unread
+107214		10721401	Equip: Standard Attire		not offered: what it does is unread
+107214		10721402	Equip: Action Lost Blades		not offered: what it does is unread
+107214		10721403	Equip: Action Bow of the Lost		not offered: what it does is unread
+107214		10721404	Equip: Action Spears of the Lost		not offered: what it does is unread
+107214		10721405	Equip: Action Weapons of Velious		not offered: what it does is unread
+107214		10721406	Equip: Action Weapon of Madness		not offered: what it does is unread
+107214		10721407	Equip: Action Fists!		not offered: what it does is unread
+107214	10721408	10721408	Pose: Sit / Stand	sitOrStand	the label's own words
+107214	10721409	10721409	Pose: Crouch	crouch	the label's own words
+107214	10721410	10721410	Pose: Play Dead	playDead	the label's own words
+107214		10721411	Fight! / Stop Fighting!		not offered: what it does is unread
+107215		10721500	Activate/Deactivate Goblin Special		not offered: what it does is unread
+107215		10721501	Equip: Standard Attire		not offered: what it does is unread
+107215		10721502	Equip: King of the Sea		not offered: what it does is unread
+107215		10721503	Equip: Action Fists!		not offered: what it does is unread
+107215	10721504	10721504	Pose: Sit / Stand	sitOrStand	the label's own words
+107215	10721505	10721505	Pose: Crouch	crouch	the label's own words
+107215	10721506	10721506	Pose: Play Dead	playDead	the label's own words
+107215		10721507	Fight! / Stop Fighting!		not offered: what it does is unread
+107216	16499	10721600	Pet the Tiny Bear	petTheBear	Live menu, 2026-12-21 (107216)
+107216	16847	10721601	Pose: Stand	stand	Live menu, 2026-12-21 (107216)
+107216	16849	10721602	Pose: Play Dead	playDead	Live menu, 2026-12-21 (107216)
+107216	18216	10721603	Activate Capricious Ursine Illusion	nothing	Live menu, 2026-12-21 (107216)
+107217	16499	10721700	Pet the Tiny Bear	petTheBear	Live menu, 2026-12-21 (107216)
+107217	16847	10721701	Pose: Stand	stand	Live menu, 2026-12-21 (107216)
+107217	16849	10721702	Pose: Play Dead	playDead	Live menu, 2026-12-21 (107216)
+107217	18216	10721703	Activate Capricious Ursine Illusion	nothing	Live menu, 2026-12-21 (107216)
+107218	16499	10721800	Pet the Tiny Bear	petTheBear	Live menu, 2026-12-21 (107216)
+107218	16847	10721801	Pose: Stand	stand	Live menu, 2026-12-21 (107216)
+107218	16849	10721802	Pose: Play Dead	playDead	Live menu, 2026-12-21 (107216)
+107218	18216	10721803	Activate Capricious Ursine Illusion	nothing	Live menu, 2026-12-21 (107216)
+107219		10721900	Equip: Standard Light Golden Plate		not offered: what it does is unread
+107219		10721901	Equip: Light Silver Plate		not offered: what it does is unread
+107219		10721902	Equip: Darkened Silver Plate		not offered: what it does is unread
+107219		10721903	Equip: Darkened Golden Plate		not offered: what it does is unread
+107219		10721904	Equip: Archer's Dark Dream		not offered: what it does is unread
+107219		10721905	Equip: Lancer's Fearsome Partisan		not offered: what it does is unread
+107219		10721906	Equip: Berserker's Shining Dream		not offered: what it does is unread
+107219		10721907	Equip: Sceptres of Glimmering Reverie		not offered: what it does is unread
+107219		10721908	Equip: Ceremonial Maul of Smashing		not offered: what it does is unread
+107219		10721909	Equip: Centaur's Fists of Fury!		not offered: what it does is unread
+107219	10721910	10721910	Pose: Stand	stand	the label's own words
+107219		10721911	Pose: Stand Tall!		not offered: what it does is unread
+107219	10721912	10721912	Pose: Play Dead	playDead	the label's own words
+107219		10721913	Fight! / Stop Fighting!		not offered: what it does is unread
+124273		12427300	Cease this endless conflict!		not offered: what it does is unread
+124273	12427301	12427301	Pose: Sit / Stand	sitOrStand	the label's own words
+124273	12427302	12427302	Pose: Crouch	crouch	the label's own words
+124273	12427303	12427303	Pose: Play Dead	playDead	the label's own words

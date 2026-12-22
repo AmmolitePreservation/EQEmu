@@ -318,7 +318,7 @@ namespace housing {
       }
       npcItems[row.item_id] = NpcItem{row.npc_type_id, row.mount_npc_type_id, row.race_tag, row.training_dummy != 0, {}};
     }
-    auto actions = content_db.QueryDatabase("SELECT item_id, action_id FROM real_estate_npc_item_actions ORDER BY item_id, action_id");
+    auto actions = content_db.QueryDatabase("SELECT item_id, action_id, label_id, behavior FROM real_estate_npc_item_actions ORDER BY item_id, label_id");
     if (!actions.Success()) {
       problems.push_back(fmt::format("the NPC item actions could not be read: {}", actions.ErrorMessage()));
     }
@@ -330,11 +330,12 @@ namespace housing {
         itemProblems.push_back(fmt::format("NPC item action [{}] names item [{}], which has no usable real_estate_npc_items row", action, itemId));
         continue;
       }
-      if (!isPetAction(action)) {
-        itemProblems.push_back(fmt::format("NPC item [{}] has action [{}], which is not one of Live's pet actions", itemId, action));
+      const uint32 behavior = Strings::ToUnsignedInt(row[3]);
+      if (behavior < static_cast<uint32>(PetBehavior::stay) || behavior > static_cast<uint32>(PetBehavior::nothing)) {
+        itemProblems.push_back(fmt::format("NPC item [{}]'s action [{}] has behavior [{}], which is none", itemId, action, behavior));
         continue;
       }
-      npcItem->second.actions.push_back(action);
+      npcItem->second.actions.push_back(NpcItemAction{action, Strings::ToUnsignedInt(row[2]), static_cast<PetBehavior>(behavior)});
     }
     for (uint32 itemId : npcItemIdSet) {
       if (!npcItems.count(itemId)) {

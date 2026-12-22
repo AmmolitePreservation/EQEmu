@@ -441,8 +441,8 @@ namespace housing {
     }
     NPC *spawn = npcItemSpawn(subject.item.id);
     interactions.npcSpawnId = spawn ? spawn->GetID() : 0;
-    for (uint32 action : npcItem->actions) {
-      interactions.entries.push_back(MenuEntry{9, action, action, none});
+    for (const NpcItemAction &action : npcItem->actions) {
+      interactions.entries.push_back(MenuEntry{9, action.action, action.label, none});
     }
     // Live offered the dummy's actions to the owning guild's members and to no visitor (menus.tsv); Transact's gate is the nearest rule known.
     if (npcItem->trainingDummy && mayTransact(client, subject.holder, subject.state.lookup(), subject.state.accessLookup())) {

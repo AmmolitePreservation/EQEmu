@@ -29,6 +29,7 @@ extern Zone *zone;
 namespace housing {
   namespace {
     constexpr uint32 npcNotFound = 42;
+    constexpr uint8 noBodyType = 0;
     constexpr size_t bindingGuidLength = 0x14;
 
     // Live's roaming distance and kick distance are not captured (NPC-20); these keep a pet in the yard it stands in.
@@ -74,10 +75,34 @@ namespace housing {
       return npc;
     }
 
+    // A dummy takes the first of Live's names no other dummy in the zone has, whatever its expansion (60 dummies captured in 13
+    // halls and houses). Past the last name read, the list starts again.
+    std::string dummyName() {
+      static const std::vector<std::string> names{"Azia", "Beza", "Caza", "Dena", "Ena", "Fana", "Geza", "Heda", "Izah", "Jaka", "Kala", "Lena", "Meda",
+        "Neza", "Ozah", "Paza", "Qela", "Rena", "Sana", "Taza", "Uzah"};
+      std::map<std::string, size_t> taken;
+      for (const auto &[recordId, entry] : spawned) {
+        const NpcItem *npcItem = catalog().npcItem(entry.row.item_id);
+        NPC *npc = npcItem && npcItem->trainingDummy ? liveSpawn(entry.npcId, recordId, false) : nullptr;
+        if (npc) {
+          taken[npc->GetCleanName()]++;
+        }
+      }
+      const auto uses = [&](const std::string &name) {
+        auto found = taken.find("Combat Dummy " + name);
+        return found == taken.end() ? size_t{0} : found->second;
+      };
+      return "Combat_Dummy_" + *std::min_element(names.begin(), names.end(), [&](const std::string &left, const std::string &right) { return uses(left) < uses(right); });
+    }
+
     // A re-skinned copy spawns from a private copy of its type carrying its look (NPC-19, pets' pattern).
     uint16 spawnRider(const PlacedItem &row, const NpcItem &npcItem) {
       const NPCType *base = npcType(npcItem.npcTypeId);
       auto looked = lookedNpcType(row, *base);
+      if (npcItem.trainingDummy) {
+        looked = looked ? std::move(looked) : std::make_unique<NPCType>(*base);
+        strn0cpy(looked->name, dummyName().c_str(), sizeof(looked->name));
+      }
       auto npc = new NPC(looked ? looked.get() : base, nullptr, glm::vec4(row.x, row.y, row.z, row.heading), GravityBehavior::Water);
       if (looked) {
         npc->GiveNPCTypeData(looked.release());
@@ -120,6 +145,11 @@ namespace housing {
       npc->StopNavigation();
     }
 
+    void pose(NPC *npc, EmuAppearance appearance) {
+      stopMoving(npc);
+      npc->SetAppearance(appearance);
+    }
+
     void roam(NPC *npc, const PlacedItem &row, bool running) {
       npc->SetFollowID(0);
       npc->SetAppearance(eaStanding);
@@ -140,78 +170,114 @@ namespace housing {
       npc->RunTo(npc->GetX() + dx / length * kickDistance, npc->GetY() + dy / length * kickDistance, npc->GetZ());
     }
 
-    void reportStatistics(Client *client, NPC *npc) {
-      client->Message(Chat::White, fmt::format(
-        "{}: level {}, armor class {}, hit points {} of {}, body type {}.",
-        npc->GetCleanName(), npc->GetLevel(), static_cast<int>(npc->GetNPCStat("ac")), npc->GetHP(), npc->GetMaxHP(),
-        npc->GetBodyType() ? BodyType::GetName(npc->GetBodyType()) : "none"
-      ).c_str());
+    // The lines are Live's (2026-12-21, a Pre-Planes of Power dummy); none has a string id.
+    void dummyLine(Client *client, const std::string &line) {
+      client->Message(Chat::White, line.c_str());
     }
 
-    void changeLevel(NPC *npc, int step) {
-      const int level = npc->GetLevel() + step;
-      if (level < 1 || level > 255) {
-        LogHousing("Training dummy [{}] stays at level [{}]: [{}] is out of range", npc->GetCleanName(), npc->GetLevel(), level);
+    std::string bodyTypeLine(NPC *npc) {
+      const std::string name = npc->GetCleanName();
+      switch (npc->GetBodyType()) {
+        case BodyType::Animal:
+          return name + " has the bodytype of an animal.";
+        case BodyType::Construct:
+          return name + " has the bodytype of a construct.";
+        case BodyType::Humanoid:
+          return name + " has the bodytype of a humanoid.";
+        case BodyType::Plant:
+          return name + " has the bodytype of a plant.";
+        case BodyType::Undead:
+          return name + " has the bodytype of an undead creature.";
+        default:
+          return name + " has no bodytype.";
+      }
+    }
+
+    void changeBodyType(Client *client, NPC *npc, uint8 bodyType) {
+      npc->SetBodyType(bodyType, false);
+      if (bodyType) {
+        dummyLine(client, bodyTypeLine(npc));
+      }
+    }
+
+    int64 armorClassOf(NPC *npc) {
+      return static_cast<int64>(npc->GetNPCStat("ac"));
+    }
+
+    void setArmorClass(NPC *npc, int64 armorClass) {
+      npc->ModifyNPCStat("ac", std::to_string(armorClass));
+    }
+
+    // A step is a percentage of the armor class of the dummy's own level.
+    void stepArmorClass(Client *client, NPC *npc, const TrainingDummy &dummy, int percent) {
+      setArmorClass(npc, armorClassOf(npc) + dummy.armorClassAt(npc->GetLevel()) * percent / 100);
+      dummyLine(client, fmt::format("{} has had its armor class changed to {}.", npc->GetCleanName(), armorClassOf(npc)));
+    }
+
+    void resetArmorClass(Client *client, NPC *npc, const TrainingDummy &dummy) {
+      setArmorClass(npc, dummy.armorClassAt(npc->GetLevel()));
+      dummyLine(client, fmt::format("{} has had its armor class reset to {}.", npc->GetCleanName(), armorClassOf(npc)));
+    }
+
+    // Live refuses a step up from level 200 and takes one from below it past 200; a step down to 0 lands on the base level.
+    void changeLevel(Client *client, NPC *npc, const NPCType &type, const TrainingDummy &dummy, int step) {
+      constexpr int highestLevel = 200;
+      if (step > 0 && npc->GetLevel() >= highestLevel) {
+        dummyLine(client, fmt::format("{} cannot go above level {}.", npc->GetCleanName(), highestLevel));
         return;
       }
+      const int stepped = npc->GetLevel() + step;
+      const int level = step && stepped > 0 ? stepped : type.level;
       npc->SetLevel(static_cast<uint8>(level));
+      setArmorClass(npc, dummy.armorClassAt(static_cast<uint8>(level)));
+      npc->SetBodyType(noBodyType, false);
+      dummyLine(client, fmt::format("{} has had its level {} to {}. Its armor class has reset to {} and it has been reset to have no bodytype.",
+        npc->GetCleanName(), step > 0 ? "increased" : step < 0 ? "decreased" : "reset", level, armorClassOf(npc)));
     }
 
-    void changeArmorClass(NPC *npc, const NPCType &type, int percent) {
-      const int64 armorClass = static_cast<int64>(npc->GetNPCStat("ac")) + static_cast<int64>(type.AC) * percent / 100;
-      npc->ModifyNPCStat("ac", std::to_string(std::max<int64>(0, armorClass)));
-    }
-
-    void setHitPoints(NPC *npc, int64 hitPoints) {
+    void setHitPoints(Client *client, NPC *npc, int64 hitPoints, bool reset) {
       npc->ModifyNPCStat("max_hp", std::to_string(hitPoints));
       npc->SetHP(npc->GetMaxHP());
+      dummyLine(client, reset ? fmt::format("{} has had its HP reset to {}.", npc->GetCleanName(), hitPoints)
+        : fmt::format("{} has had its health increased to {}.", npc->GetCleanName(), hitPoints));
     }
 
-    // Live's dummy actions by their b codes (menus.tsv): body type, armor class, level and hit points, and a report.
-    void trainingDummyAction(Client *client, NPC *npc, const NPCType &type, uint32 action) {
+    void reportStatistics(Client *client, NPC *npc) {
+      dummyLine(client, fmt::format("{} {} is currently level {}, has {} AC, and max HP of {}.", bodyTypeLine(npc), npc->GetCleanName(), npc->GetLevel(),
+        armorClassOf(npc), npc->GetMaxHP()));
+    }
+
+    // Live's dummy actions by their b codes: body type, armor class, level and hit points, and a report.
+    void trainingDummyAction(Client *client, NPC *npc, const NPCType &type, const TrainingDummy &dummy, uint32 action) {
       switch (action) {
-        case 31447: npc->SetBodyType(0, false); break;
-        case 31448: npc->SetBodyType(BodyType::Animal, false); break;
-        case 31449: npc->SetBodyType(BodyType::Construct, false); break;
-        case 31450: npc->SetBodyType(BodyType::Humanoid, false); break;
-        case 31451: npc->SetBodyType(BodyType::Plant, false); break;
-        case 31452: npc->SetBodyType(BodyType::Undead, false); break;
-        case 31453: npc->ModifyNPCStat("ac", std::to_string(type.AC)); break;
-        case 31454: changeArmorClass(npc, type, -10); break;
-        case 31455: changeArmorClass(npc, type, -5); break;
-        case 31456: changeArmorClass(npc, type, 5); break;
-        case 31457: changeArmorClass(npc, type, 10); break;
+        case 31447: changeBodyType(client, npc, noBodyType); break;
+        case 31448: changeBodyType(client, npc, BodyType::Animal); break;
+        case 31449: changeBodyType(client, npc, BodyType::Construct); break;
+        case 31450: changeBodyType(client, npc, BodyType::Humanoid); break;
+        case 31451: changeBodyType(client, npc, BodyType::Plant); break;
+        case 31452: changeBodyType(client, npc, BodyType::Undead); break;
+        case 31453: resetArmorClass(client, npc, dummy); break;
+        case 31454: stepArmorClass(client, npc, dummy, -10); break;
+        case 31455: stepArmorClass(client, npc, dummy, -5); break;
+        case 31456: stepArmorClass(client, npc, dummy, 5); break;
+        case 31457: stepArmorClass(client, npc, dummy, 10); break;
         case 31458: reportStatistics(client, npc); return;
-        case 31459: npc->SetLevel(type.level); break;
-        case 31460: changeLevel(npc, -1); break;
-        case 31461: changeLevel(npc, 1); break;
-        case 44113: changeLevel(npc, -5); break;
-        case 44114: changeLevel(npc, 5); break;
-        case 44115: changeLevel(npc, -10); break;
-        case 44116: changeLevel(npc, 10); break;
-        case 44117: setHitPoints(npc, type.max_hp); break;
-        case 44118: setHitPoints(npc, type.max_hp * 10); break;
-        case 44119: setHitPoints(npc, type.max_hp * 100); break;
-        case 44120: setHitPoints(npc, type.max_hp * 1000); break;
+        case 31459: changeLevel(client, npc, type, dummy, 0); break;
+        case 31460: changeLevel(client, npc, type, dummy, -1); break;
+        case 31461: changeLevel(client, npc, type, dummy, 1); break;
+        case 44113: changeLevel(client, npc, type, dummy, -5); break;
+        case 44114: changeLevel(client, npc, type, dummy, 5); break;
+        case 44115: changeLevel(client, npc, type, dummy, -10); break;
+        case 44116: changeLevel(client, npc, type, dummy, 10); break;
+        case 44117: setHitPoints(client, npc, type.max_hp, true); break;
+        case 44118: setHitPoints(client, npc, type.max_hp * 10, false); break;
+        case 44119: setHitPoints(client, npc, type.max_hp * 100, false); break;
+        case 44120: setHitPoints(client, npc, type.max_hp * 1000, false); break;
         default:
           throw std::logic_error(fmt::format("[{}] is not a training dummy action", action));
       }
       LogHousing("[{}] used training dummy action [{}] on [{}]", client->GetCleanName(), action, npc->GetCleanName());
     }
-  }
-
-  bool isPetAction(uint32 action) {
-    switch (static_cast<PetAction>(action)) {
-      case PetAction::stay:
-      case PetAction::walkAround:
-      case PetAction::runAround:
-      case PetAction::followMe:
-      case PetAction::playDead:
-      case PetAction::kickTheGnome:
-      case PetAction::sitDown:
-        return true;
-    }
-    return false;
   }
 
   bool isTrainingDummyAction(uint32 action) {
@@ -340,37 +406,49 @@ namespace housing {
       trainingDummyAction(client, npc, *npcType(npcItem->npcTypeId), action);
       return;
     }
-    if (std::find(npcItem->actions.begin(), npcItem->actions.end(), action) == npcItem->actions.end()) {
+    const auto offered = std::find_if(npcItem->actions.begin(), npcItem->actions.end(), [&](const NpcItemAction &entry) { return entry.action == action; });
+    if (offered == npcItem->actions.end()) {
       LogHousing("[{}] asked NPC item record [{}] for action [{}], which its menu does not offer", client->GetCleanName(), row.id, action);
       return;
     }
     // Live keeps a pet's action in the zone's memory only (NPC-45): nothing here is saved, and a booted zone spawns the pet as placed.
-    switch (static_cast<PetAction>(action)) {
-      case PetAction::stay:
-        stopMoving(npc);
-        npc->SetAppearance(eaStanding);
+    switch (offered->behavior) {
+      case PetBehavior::stay:
+        pose(npc, eaStanding);
         break;
-      case PetAction::walkAround:
+      case PetBehavior::walkAround:
         roam(npc, row, false);
         break;
-      case PetAction::runAround:
+      case PetBehavior::runAround:
         roam(npc, row, true);
         break;
-      case PetAction::followMe:
+      case PetBehavior::followMe:
         npc->AI_SetRoambox(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         npc->SetAppearance(eaStanding);
         npc->SetFollowID(client->GetID());
         break;
-      case PetAction::playDead:
-        stopMoving(npc);
-        npc->SetAppearance(eaDead);
+      case PetBehavior::playDead:
+        pose(npc, eaDead);
         break;
-      case PetAction::sitDown:
-        stopMoving(npc);
-        npc->SetAppearance(eaSitting);
+      case PetBehavior::sitDown:
+        pose(npc, eaSitting);
         break;
-      case PetAction::kickTheGnome:
+      case PetBehavior::sitOrStand:
+        pose(npc, npc->GetAppearance() == eaSitting ? eaStanding : eaSitting);
+        break;
+      case PetBehavior::crouch:
+        pose(npc, eaCrouching);
+        break;
+      case PetBehavior::stand:
+        pose(npc, eaStanding);
+        break;
+      case PetBehavior::kickTheGnome:
         kick(client, npc);
+        break;
+      case PetBehavior::petTheBear:
+        client->Message(Chat::White, "You reach down to pet the tiny bear and suddenly music fills your ears!");
+        break;
+      case PetBehavior::nothing:
         break;
     }
     LogHousing("[{}] used pet action [{}] on NPC item record [{}]", client->GetCleanName(), action, row.id);
