@@ -437,6 +437,8 @@ void Client::SendZoneCancel(ZoneChange_Struct *zc) {
 		zc2->success
 	);
 
+	// The client answers by logging in to world again, so world is told it is zoning, as for a zone change into the same zone.
+	UpdateWho(1);
 	outapp->priority = 6;
 	FastQueuePacket(&outapp);
 
