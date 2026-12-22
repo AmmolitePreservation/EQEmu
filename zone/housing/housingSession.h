@@ -59,6 +59,8 @@ namespace housing {
     std::set<uint32> namedIds;
     // The plot whose yard the player stands in, in a zone that hosts no interior: related while they stand there (AUD-61).
     uint32 visitedYardId = 0;
+    // A click on the teleflinger arms the next Go of Plot Search: Live's client keeps this flag, set by its 0x8a99, which RoF2 lacks (Q17).
+    bool flingArmed = false;
     // The catalog load the client received at zone-in; its option keys are positions in that catalog (AUD-28).
     uint32 catalogGeneration = 0;
     PropertyLookup lookup() const;

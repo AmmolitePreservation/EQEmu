@@ -12,6 +12,7 @@
 #include "../entity.h"
 
 #include <stdexcept>
+#include <string_view>
 
 extern EntityList entity_list;
 
@@ -19,8 +20,13 @@ namespace housing {
   namespace {
     constexpr uint8 neighborhoodListDoor = 159;
     constexpr float neighborhoodListReach = 50.0f;
+    constexpr float teleflingerReach = 50.0f;
     constexpr uint8 plotDoor = 160;
     constexpr uint8 frontDoor = 161;
+
+    bool isTeleflinger(Doors *door) {
+      return std::string_view(door->GetDoorName()) == "OBJ_PH_TELEFLINGER";
+    }
 
     bool isInterior(const Property &property) {
       const DefinitionType type = typeOf(property);
@@ -58,6 +64,16 @@ namespace housing {
     }
   }
 
+  bool nearTeleflinger(Client *client) {
+    const glm::vec3 position(client->GetX(), client->GetY(), client->GetZ());
+    for (const auto &entry : entity_list.GetDoorsList()) {
+      if (isTeleflinger(entry.second) && Distance(position, glm::vec3(entry.second->GetPosition())) <= teleflingerReach) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   // Live takes the Neighborhood window's Go only near a neighborhood-list door: the Guild Lobby's gate switch or a neighborhood's
   // portal, not the gate back to the lobby (NBH-13).
   bool nearNeighborhoodListDoor(Client *client) {
@@ -74,6 +90,12 @@ namespace housing {
   // A click on 159-161 is a plain OP_ClickDoor with the door id alone (DOR-5), so the door's RealEstateDoorID, a column on EQEmu's
   // doors (DOR-19), says what it opens (DOR-3, EXT-27).
   bool handleDoorClick(Client *client, Doors *door) {
+    if (isTeleflinger(door)) {
+      if (Session *state = session(client)) {
+        state->flingArmed = true;
+      }
+      return false;
+    }
     const uint8 openType = door->GetOpenType();
     const uint32 realEstateDoorId = door->GetRealEstateDoorID();
     if (openType != neighborhoodListDoor && openType != plotDoor && openType != frontDoor && !realEstateDoorId) {

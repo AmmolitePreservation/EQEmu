@@ -2,6 +2,7 @@
 
 #include "housingAccess.h"
 #include "housingCatalog.h"
+#include "housingHandlers.h"
 #include "housingItems.h"
 #include "housingNpcItems.h"
 #include "housingSession.h"
@@ -12,11 +13,13 @@
 #include "../npc.h"
 
 #include <stdexcept>
+#include <utility>
 
 namespace housing {
   namespace {
     constexpr uint32 locateItem = 3;
     constexpr uint32 findPlot = 4;
+    constexpr float teleflingerSpeed = 23.0f;
 
     std::optional<glm::vec3> placedItemPosition(const Session &state, uint32 propertyId, uint32 recordId) {
       auto holder = state.properties.find(propertyId);
@@ -43,6 +46,16 @@ namespace housing {
       const auto *region = definition && definition->row.area_id ? catalog().region(definition->row.area_id) : nullptr;
       return region ? std::optional<glm::vec3>(glm::vec3(region->x, region->y, region->z)) : std::nullopt;
     }
+
+    // Live's teleflinger throws at the plot's exit point, as high for a near plot as for a far one (three flights, 2026-12-22).
+    void flingToPlot(Client *client, const Session &state, uint32 propertyId) {
+      const Definition *definition = catalog().definition(state.properties.at(propertyId).definition_id);
+      if (!definition) {
+        throw std::runtime_error(fmt::format("property [{}] has no definition", propertyId));
+      }
+      LogHousing("[{}] takes the teleflinger to property [{}]", client->GetCleanName(), propertyId);
+      client->Fling(teleflingerSpeed, definition->row.exit_x, definition->row.exit_y, definition->row.exit_z, true, false, false);
+    }
   }
 
   // Locate (type 3) and Plot Search's Go (type 4) take the client's /find path (OP_FindPersonReply); an empty reply says no path.
@@ -53,6 +66,10 @@ namespace housing {
       if (state && housingActive()) {
         destination = type == locateItem ? placedItemPosition(*state, static_cast<uint32>(propertyId), static_cast<uint32>(recordId))
           : type == findPlot ? plotPosition(*state, static_cast<uint32>(propertyId)) : std::nullopt;
+        if (type == findPlot && destination && std::exchange(state->flingArmed, false) && nearTeleflinger(client)) {
+          flingToPlot(client, *state, static_cast<uint32>(propertyId));
+          return;
+        }
       }
     }
     catch (const std::exception &error) {
