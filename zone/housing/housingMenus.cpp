@@ -47,6 +47,7 @@ namespace housing {
     constexpr uint32 none = 0xFFFFFFFF;
     constexpr uint32 tooFarFromItem = 5231;
     constexpr uint32 tooFarFromNeighborhood = 5228;
+    constexpr uint32 notInHousePlot = 5432;
     // Live prints the line from 30 units, for a container (MNU-21) and for an item's spell (MNU-6); between the 20 at which
     // the client closes a container window and that, the open goes out and the client closes it.
     constexpr float interactionReach = 30.0f;
@@ -393,6 +394,11 @@ namespace housing {
       if (!isHouse(located->carried ? &*located->carried : nullptr) || !located->item.placed || !inItemZoneOf(*state, located->item)) {
         LogHousing("[{}] {} record [{}] of property [{}], which is no placed house here; nothing happens", client->GetCleanName(),
           doorClick ? "left clicked" : "chose Enter on", recordId, propertyId);
+        return;
+      }
+      // Live offers Enter to a viewer beside the plot too, and refuses it there.
+      if (standingProperty(client, *state) != located->item.property_id) {
+        client->MessageString(Chat::Red, notInHousePlot, propertyName(located->carried->id).c_str(), propertyName(located->item.property_id).c_str());
         return;
       }
       enterProperty(client, *located->carried);
