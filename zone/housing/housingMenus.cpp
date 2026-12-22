@@ -522,7 +522,7 @@ namespace housing {
       if (useItemAction(client, *state, *located, action->b)) {
         return;
       }
-      if (!located->item.placed || !inItemZoneOf(*state, located->item) || !isNpcItemId(located->item.item_id)) {
+      if (!inItemZoneOf(*state, located->item) || !isNpcItemId(located->item.item_id)) {
         LogHousing("[{}] asked record [{}] of property [{}] for action [{}], which its menu does not offer", client->GetCleanName(), action->recordId, action->propertyId, action->b);
         return;
       }
@@ -554,8 +554,9 @@ namespace housing {
     int parcelSlot = INVALID_INDEX;
     try {
       const auto located = locate(client, *state, propertyId, recordId);
+      // An item somebody took while the menu was open fails with the general line on Live, not with "not found".
       if (!located) {
-        sendItemResult(client, ItemResult::notFound);
+        sendItemResult(client, ItemResult::failed);
         return;
       }
       mailed = located->item;
@@ -579,7 +580,7 @@ namespace housing {
       const auto current = placedItem(propertyId, recordId);
       if (!current || current->guid != mailed.guid) {
         LogHousing("Record [{}] of property [{}] changed before [{}]'s Mail to Owner locked it", recordId, propertyId, client->GetCleanName());
-        sendItemResult(client, ItemResult::notFound);
+        sendItemResult(client, ItemResult::failed);
         return;
       }
       parcelSlot = CharacterParcelsRepository::GetNextFreeParcelSlot(database, mailed.owner_character_id, RuleI(Parcel, ParcelMaxItems));
