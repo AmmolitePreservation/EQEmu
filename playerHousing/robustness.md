@@ -34,7 +34,7 @@ The scanner flags four patterns: a lookup result used before a null check; an al
 
 ## Q11: the house-interior zone-in crash
 
-The prior research's first attempt at adding house interior zones crashed the client. **The static review finds no crash path in any housing handler**, and the client has **no code specific to the housing zones** (the only compares are zone-table bounds, ids 1–767). The crash therefore most likely comes from the zone level:
+The prior research's first attempt at adding house interior zones crashed the client. **The static review finds no crash path in any housing handler**, and the client has **no code specific to the housing zones** (the compare with ids 1-767 is the ZoneGuide's table, `0x7fe300`, and the guild-hall flag is a zone gate). The crash therefore most likely comes from the zone level:
 
 - **The zone's files.** The client registers these housing zones (`0x7e0de0`); each needs its zone files in the RoF2 install:
 

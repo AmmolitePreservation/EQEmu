@@ -37,7 +37,7 @@ Every message reaches the common tail `0x4cd5e0`. If `[0xdd2660]->0x488450()` re
 
 | Opcode (S → C, switch 2) | Handler | Reaches | Status |
 |---|---|---|---|
-| **`0x626e`** | `0x4d058a` | manager `0x5adb60` (the request-latch clear used by the 5-second timeout) and the manager constructor path | structured reply (object `0x504460`, reads `0x4d5510`, `0x4d6780`, 3 × u8, 2 × u32, …); **likely the server's reply to the client's `0x626e` place request**; to decode |
+| **`0x626e`** | `0x4d058a` | manager `0x5adb60` (the request-latch clear used by the 5-second timeout) and the manager constructor path | structured reply (object `0x504460`, reads `0x4d5510`, `0x4d6780`, 3 × u8, 2 × u32, …); **the server's reply to the client's `0x626e` place request: begin placement**, decoded in `placementMode.md` |
 | **`0x7bb1`** | `0x4d3798` | manager singleton | **decoded: real-estate anchor teleport offer** (see README, *Message roles*); the client answers dialog `0x8a` by sending `0x7bb1` back |
 | **`0x15e2`, `0x3311`, `0x39bb`, `0x52b5`, `0x6860`, `0x7497`** | `0x4d36bb` | poll manager dispatcher `0x5a7a20` | **decoded** (`polls.md`) |
 | **`0x593a`** | `0x4d3e44` | poll manager `0x5a7420` | **decoded**: polling-available flag (`polls.md`) |
@@ -56,12 +56,12 @@ Players can enter an in-world mode to place a new item, or to move, rotate or sc
 
 **Purchase window vs. this mode (checked):**
 - **No call path** from any Purchase predicate or gate to the placement state (4 levels; roots: the fill `0x74dcb0`, the live updater `0x74d380`, notification `0x74d500`, gates `0x5b1890`/`0x5b3430`/`0x5b1380`, local checks `0x5b7fa0`/`0x5b50b0`, `0x5b41d0`, `0x4ff6c0`, `0x74d240`, dialog callbacks `0x74c8d0`).
-- **Data couplings (to verify while mapping the mode):**
+- **Data couplings (all resolved with the mode, `placementMode.md`; what is left to see in game is Q25):**
   1. **Request latch:** place requests set manager `+0xa4` (`0x5b1d40`), so the purchase/sell/transfer gates refuse while a placement request is pending (up to 5 s or until the reply).
   2. **`ItemPlacementHideUI`:** may hide windows (Purchase included) during placement.
   3. **Location ids** `+0x94`/`+0x98` come from position; confirm placement doesn't alter them.
 
-**Plan:** map this mode (entry points: Items Place → `0x626e` request/reply, interaction menu, keybinds, clicking a placed spawn; the sub-modes cursor/collision/wall/free; exit, commit and cancel; everything the 37 external "is active" callers change) **before** the Items action buttons, then re-check each window's controls against it, including the Purchase window's couplings above.
+**The mode is mapped** in `placementMode.md`: its entry points, its sub-modes, exit, commit and cancel, and what the external "is active" callers change.
 
 ## Open questions register
 
@@ -76,7 +76,7 @@ Every open question in one place, with a pointer to its details. The window-by-w
 | Q5 | **Answered:** definition `+0x5ac` = EQEmu's `ItemQuaternaryBodyStruct.Placeable` (read with the next three bytes as a u32; non-zero = placeable). **EQEmu's RoF2 encoder hardcodes `Placeable = 0`** | Place button, placement | `windows/RealEstateItemsWnd.md`, *What makes an item placeable* |
 | Q6 | **Answered:** the real-estate windows have no show gate (they always open); gates sit on controls and actions. Every real-estate permission needs the House of Thule bit `0x10000` (guild plots also `0x20000`), including the Items window's Place path (Q3 answered earlier); the Trophies window's `profileType` check passes with EQEmu (Q1) | test preconditions | `priorResearch.md` Q2, `permissions.md` |
 | Q7 | **Answered:** character virtual base vtable `+0x90` (`0x9d6ba8`, thunk `0x57d280` -> `0x580300`) -> **the player's spawn** (`this - 0x3ec`) vtable `+0xdc` (spawn vtable `0x9d71f0`, `0x597f40`) -> **spawn `+0x25c`, the GM flag** (the spawn bitfield `gm`, bit 6, set by the spawn parser `0x590dd0`). Every "GM bypass" in the housing code is this flag | Purchase and Manage button states | `windows/RealEstatePurchaseWnd.md` |
-| Q8 | Purchase window click paths: **done** apart from the poll window's data source and Q20's sub-checks. History: **Decoded:** Purchase (gate `0x5b1890`, 11 checks; sends `0x45be`), Sell (gate `0x5b3430` + local check `0x5b7fa0`; sends `0x792c`), Transfer (gate `0x5b1380` + local check `0x5b50b0`; sends `0x507f`), Manage/Items (subcommand toggles, no preconditions), the upkeep combobox's effects. Vote (poll window), Opt-out (`0x6573`), the upkeep combobox sequence. **Still to read:** the poll window data source (`[0xdd5d00]` resolved as a guild-list count) (see Q20 for the sell/transfer sub-checks) | Purchase flow | `windows/RealEstatePurchaseWnd.md` |
+| Q8 | Purchase window click paths: **done** apart from Q20's sub-checks (the poll window's data comes from the server's poll messages, `polls.md`). History: **Decoded:** Purchase (gate `0x5b1890`, 11 checks; sends `0x45be`), Sell (gate `0x5b3430` + local check `0x5b7fa0`; sends `0x792c`), Transfer (gate `0x5b1380` + local check `0x5b50b0`; sends `0x507f`), Manage/Items (subcommand toggles, no preconditions), the upkeep combobox's effects. Vote (poll window), Opt-out (`0x6573`), the upkeep combobox sequence. **Still to read:** the poll window data source (`[0xdd5d00]` resolved as a guild-list count) (see Q20 for the sell/transfer sub-checks) | Purchase flow | `windows/RealEstatePurchaseWnd.md` |
 | Q9 | **Answered** (see Q21, Q22; `permissions.md`, *Guild rank permissions and account membership*): the membership gate passes with stock EQEmu; **rank permissions 27/28 come from `guild_permissions`, which EQEmu sends with `OP_GuildUpdate` action 5** | guild housing | `windows/RealEstatePurchaseWnd.md`, `flows/purchase.md` |
 | Q10 | **Answered:** "inside a plot or house" (`0x2d7`) = the Manage window needs a known record for manager `+0x98`; "in a neighborhood" (`0x1f8e`) = Plot Search needs manager `+0x90` (the current property's definition type, from `0x6fd0`) to be a neighborhood (type 5) | Manage and Plot Search | `windows/RealEstateManageWnd.md`, `windows/RealEstatePlotSearchWnd.md` |
 | Q11 | **Reviewed statically** (`robustness.md`): no crash path in the housing handlers and no housing-zone-specific client code. **Tested on Peridot: an interior (`phinterior3a3`) loads with no housing messages**, so the zone level is sound; on peridothousing interiors and halls load with every housing message (ZIN-7) | crash avoidance | `worldLayer.md`, `priorResearch.md` Q4 |
@@ -185,9 +185,9 @@ Found by listing real-estate refusal strings in `eqstr_us.txt` and locating the 
 |---|---|---|---|
 | House of Thule for UI | "You must own the House of Thule expansion to display this window." (`0x152e`) | `0x788fe0` (Trophy Tribute window show) | `0x483b10`: character `[0xdd261c]` must exist, its virtual `+0x5c` flags must include **`0x10000`**, and profile `+0x340c` must be 0. Without a character it falls back to global `[0xde09d0]`. When the gate passes, opening the window **sends `0x51a9`** (opcode only). `0x483b10` has 2 other callers, not yet traced. |
 | House of Thule for activities | "This activity is disabled until you own the House of Thule expansion." (`0x14c7`) | `0x5ae1f0` (`0x1228` result-code path), `0x74d904` (Purchase window) | done: the House of Thule bit `0x10000` in the character's expansion flags (the Purchase window tests it just before) |
-| House of Thule for plot ownership | `0x14c3` | `0x5b1890` (purchase gate), `0x5f7f70` ×2 | `0x5b1890` also requires: character present, manager request latch (`+0xa4`) clear, property record known, the definition type known (`0x7f4fa0`) and single-property (`0x7f6030`), plus `0x5ad900(character)` and the character's `+0x5c` flags. Full read todo. |
+| House of Thule for plot ownership | `0x14c3` | `0x5b1890` (purchase gate; at `0x5f7fc8` the number is an outgoing opcode) | `0x5b1890` also requires: character present, manager request latch (`+0xa4`) clear, property record known, the definition type known (`0x7f4fa0`) and single-property (`0x7f6030`), plus `0x5ad900(character)` and the character's `+0x5c` flags; the full gate is in `windows/RealEstatePurchaseWnd.md` |
 | Veil of Alaris for guild plots | `0x1536` | `0x5b1890` | done (`windows/RealEstatePurchaseWnd.md`) |
-| Inside a plot or house | "You must be inside a plot or house to use that." (`0x2d7`) | `0x747e50` (Manage window), `0x50d780`, `0x7e0de0`, `0x938fc0` | done (Q10: a known record for manager `+0x98`) |
+| Inside a plot or house | "You must be inside a plot or house to use that." (`0x2d7`) | `0x747e50` (Manage window, the one place that shows it, at `0x747e9a`; the same number elsewhere is zone 727 or another constant) | done (Q10: a known record for manager `+0x98`) |
 | In a neighborhood | "You must be in a neighborhood to use that." (`0x1f8e`) | `0x74bb00` (Plot Search window) | done (Q10: manager `+0x90` is a neighborhood type) |
 | Gold membership (bag slots) | `0x1558` | no direct push found | not real estate: "If you wish to gain access to %1 bag slots, you must purchase House of Thule and be a Gold member." (the expansion's inventory slots) |
 
@@ -200,7 +200,7 @@ A window can be visible while its controls stay disabled. The client's enable pr
 | Window byte | Drives | Condition |
 |---|---|---|
 | `+0x22c` | `REPW_Purchase_Button` **enabled** | `!occupied && pricesLoaded`. `occupied` = `0x5b41d0(record)` (the plot has any owner or guild; see `windows/RealEstatePurchaseWnd.md`). `pricesLoaded` = return of `0x74d240(definition +0x20 purchase costID, priceCombobox, …)`, true only when the definition's cost element from **`0x2698`** has options. |
-| `+0x22d` | (second control; to identify) | `!canPurchase && (0x4ff6c0(0xc, record, character) \|\| isOwner)` |
+| `+0x22d` | `canManageVoting`: the vote controls | `!canPurchase && (0x4ff6c0(0xc, record, character) \|\| isOwner)` |
 | `+0x22e` | `REPW_Purchase_Button` **hidden** | `!canPurchase && (isOwner \|\| isGuildMemberOfGuildPlot)` |
 
 - `isOwner` = `0x4d6b10(character, record) || 0x5ad900(character)`
@@ -211,7 +211,7 @@ A window can be visible while its controls stay disabled. The client's enable pr
 - The property record must not look owned by the character.
 - For guild plots, the record's guild id and the character's guild id must line up.
 
-Still to identify: **what sets the character's `+0x5c` expansion flags** (which server message and field), and what profile `+0x340c` is. These decide whether any real-estate window will open at all, so they are next.
+The character's `+0x5c` expansion flags come from `OP_PlayerProfile`'s `expansions`, and profile `+0x340c` is `profileType`, which EQEmu sends as 0 (Q1; `flows/purchase.md` S1, S2).
 
 ## 3b. Prior research
 

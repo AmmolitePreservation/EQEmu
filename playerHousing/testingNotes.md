@@ -63,9 +63,6 @@ Behaviors of the RoF2 client (with the stock XML files) that are easy to mistake
 | **"Name is not valid." for a real character** | that message only means the local update failed (bad group, no access list yet); the client never checks names | chunk 5 |
 | **Transfer isn't shown** | only to a GM or the owner of the property you're **standing in** | chunk 1 |
 
-## Live comparisons
+## Upkeep against Live
 
-Behavior the client leaves entirely to the server, so it can only be learned by watching Live. These are features that have probably not drifted since 2013; opcode numbers on Live's current client differ, so match by behavior and sequence.
-
-| Feature | What the RoF2 client does | What to capture on Live |
-|---|---|---|
+Live charges the time owed out of the deposit that ends an expiry, and Peridot must leave the same balance. Let a plot's escrow run out so that a charge stamps it, wait, and deposit 1 platinum: on Live a plot at 2 platinum 1 gold a day, expired 1,782 seconds earlier, kept 956.6875 copper of it (UPK-8), which is the deposit less `daily cost x seconds / 86,400`. With `Housing:UpkeepIntervalSeconds` lowered the stamp comes within minutes. A deposit the owed time swallows whole clears only the plot's stamp, and a stored item keeps its own until it goes to inventory; a crafting station so stamped offers no Use (2026-12-22).

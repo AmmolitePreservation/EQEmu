@@ -202,7 +202,7 @@ In order: process and foundational first, then the extras (structure before cont
 
 ### Q17. Teleflinger fling (polish) (decided)
 
-- **Decided:** (a), in the polish pass. The code carries a one-line comment that the server-held armed flag stands in for Live's 0x8a99, which RoF2 has no handler for.
+- **Decided:** (a); built 2026-12-22. The code carries a one-line comment that the server-held armed flag stands in for Live's 0x8a99, which RoF2 has no handler for.
 
 - **Question:** Live arms Plot Search with 0x8a99 {u8} and Go sends 0x1708; RoF2 has the sending half only (0x796c, flag +0x24c) and no arming handler, so Go always sends OP_FindPersonRequest type 4.
 - **Options:** (a) a server-side armed flag set by clicking the spring (OBJ_PH_TELEFLINGER, type 57), consumed by the next plot Go with Client::Fling, cleared beyond about 50 units; (b) no fling.

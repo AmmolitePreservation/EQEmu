@@ -28,7 +28,7 @@ As `placeItem.md` S1–S8, plus:
 | 4 | S → C | **`0x626e`** begin placement with **A = 1 (editing)**, B = 1, the item's **spawn id**, its current transform and the region permission list | the client hides the real item (or spawn) and moves a preview |
 | 5–7 | | commit `0x711a` → `0x1228` code 0 → the updated entry (**`0x1097`**) and the world object updated (`0x1045`), or an NPC item's spawn moved | as in `placeItem.md` |
 
-**Store / pick up (buttons or menu types 3 / 4):** `0x3424` (destination 2 closet / 3 shed / 6 crate, or the property's own storage for menu type 3) or `0x2036`. **Stacks** first open the quantity window; its answer sends the request with the quantity at `+0x28` (0 = the whole item). Server → client: the updated entry (`0x1097`, placed flag 0 / new property) or its removal (`0x1baf`), plus the inventory item for a pick-up.
+**Store / pick up (buttons or menu types 3 / 4):** `0x3424` (destination 2 closet / 3 shed / 6 crate, or the property's own storage for menu type 3) or `0x2036`. **Stacks** first open the quantity window; its answer sends the request with the quantity at `+0x28` (0 = the whole item). Server → client: the updated entry (`0x1097`, placed flag 0 / new property) or its removal (`0x1baf`), **`0x2a9e`** to everyone who sees the item's world object (an NPC item's spawn despawns instead), plus the inventory item for a pick-up.
 
 **Locate:** a toggle. Start sends **`OP_FindPersonRequest` (`0x5cea`)** with target type 3 + property/record ids + the player's position; the server answers **`OP_FindPersonReply` (`0x7e58`)** with a path. Clicking again stops locally.
 

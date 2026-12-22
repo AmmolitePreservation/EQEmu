@@ -16,7 +16,7 @@ Columns: **Enabled when** / **Shown when** (the conditions feeding `0x866610` an
 | `REPW_Vault_CapacityVal_Label` | Label | `+0x240` | — | — | — | definition `+0x2c` (max non-real-estate items, i.e. vault) | definition | done (fill) |
 | `REPW_Npc_CapacityVal_Label` | Label | `+0x244` | — | — | — | definition `+0x48` (max pets), or `+0x28` if negative | definition | done (fill) |
 | `REPW_Category_Label` | Label | `+0x248` | — | — | — | dbstr category **27** text for definition `+0x40`; empty if not found | definition category id | done (fill) |
-| `REPW_Manage_Button` | Button | `+0x258` | fill: `occupied(window record)`; **then live** (`0x74d380`): the plot **you're on** (manager `+0x98`) is occupied | always | toggles the Manage window through subcommand `manage` (`0x4e4e60`); **no preconditions**, and the window has no show gate | — | — | done |
+| `REPW_Manage_Button` | Button | `+0x258` | fill: `occupied(window record)`; **then live** (`0x74d380`): the plot **you're on** (manager `+0x98`) is occupied | always | toggles the Manage window through subcommand `manage` (`0x4e4e60`); **no preconditions**, and the window has no show gate; it also opens from a right click on a door of open type 161 and on the server's `0x45be` {1} | — | — | done |
 | `REPW_Items_Button` | Button | `+0x254` | always (the client never disables it) | always | toggles the Items window through subcommand `items` (`0x4e4e60`); **no preconditions**, and the window has no show gate | — | — | done |
 | `REPW_Purchase_Button` | Button | `+0x24c` | `+0x22c` = `!occupied && pricesLoaded`. `occupied` = `0x5b41d0(record)` (any owner or guild); `pricesLoaded` = the price fill (`0x74d240`) returned true | `+0x22e == 0` | notification 1: purchase gate `0x5b1890(propertyID, 1)` (see *Purchase gate* below, 11 checks) → price combobox must exist → 188-byte struct: `+0x00` property id, `+0xac` price option key, `+0xb0` upkeep option key, `+0xb4` `[0xdd5d00]` (unknown) → **send `0x45be`** → hide the window | — | — | done |
 | `REPW_Sell_Button` | Button | `+0x250` | always (only shown or hidden) | `+0x22e` = `!canPurchase && (isOwner \| sell gate `0x5b3430` (see *Sell gate* below; acts on the property the player is **standing in**) → dialog `0x64` "Are you sure you wish to sell this plot?…" (`0x1dd2`) → yes: send `0x792c` | isGuildMemberOfGuildPlot)` | the property the player is standing in (manager `+0x94`) and its record | done (sub-checks in Q20) | — | done (sub-checks in Q20) |
@@ -159,7 +159,7 @@ Unrecognized subcommands take a message path (`0x4e4f45`, not read).
 
 Runs **every frame while the window is visible** (vtable slot `+0xc4`: calls it when `+0x196` (visible) is set, then the base per-frame routine `0x865f20`) and also from slot `+0xdc` when global `[0xdcee30]` is set. It **overrides** the fill routine's Manage rule and adds the Vote and opt-out rules:
 
-- `onThisPlot` = window property `+0x228` == manager `+0x98` (the plot you're on) **or** == manager `+0x9c` (a second tick-computed id, written by `0x5b0000`; meaning **open**).
+- `onThisPlot` = window property `+0x228` == manager `+0x98` (the plot you're on) **or** == manager `+0x9c` (`currentHouseId`, the house of the plot, written by `0x5b0000`).
 - **`REPW_Manage_Button` enabled** = the record for manager `+0x98` is **occupied** (false if there's no record).
 - **`REPW_Vote_Button` enabled** = `onThisPlot` AND that record exists AND is occupied AND its voting opt-out `+0x44` == 0.
 - **`REPW_VotingOptOut_Checkbox` enabled** = `+0x22d` (may manage voting) AND `onThisPlot`.
@@ -256,6 +256,6 @@ No Purchase predicate, gate or updater calls into the placement state (checked 4
 
 ### Still open for this window
 
-Manager `+0x9c` meaning (`0x5b0000`), and the poll subsystem payloads (Q24).
+None: manager `+0x9c` is `currentHouseId` (Live's eqlib), and the poll messages are in `../polls.md`.
 
 Controls the client never looks up (16), **checked**. All are static caption labels and layout screens: `REPW_Owner_Label` "Owner:", `REPW_Guild_Label` "Guild:", `REPW_Type_Label` "Type:", `REPW_Price_Label` "Price:", `REPW_Upkeep_Label` "Upkeep:", `REPW_Capacity_Label` "Capacity:", `REPW_Vault_Capacity_Label` "Vault:", `REPW_Npc_Capacity_Label` "Pets:", the screens `REPW_Owner_Screen`, `REPW_Spacer_Screen`, `REPW_Type_Screen`, `REPW_Price_Screen`, `REPW_Upkeep_Screen`, `REPW_Capacity_Screen`, `REPW_Purchase_Screen`, and `REPW_Main_Layout`. **Only `REPW_Guild_Label` changes indirectly:** it sits in `REPW_Guild_Screen` (bound), so it's visible only when that screen is, i.e. in a guild neighborhood. None of the other parent screens is bound, so the client never toggles them.

@@ -8,14 +8,14 @@ Columns: **Enabled when** / **Shown when** (the conditions feeding `0x866610` an
 
 **Which property:** the window manages **manager `+0x98`, the plot the player is on** (not the property they're standing in). The house on it (`+0x9c`) is tracked too.
 
-**Opening** (activate, vtable `+0xdc` = `0x747e50`): if `+0x98` is -1, or its record is unknown or empty, print **`0x2d7` "You must be inside a plot or house to use that."** and don't open; otherwise run the full refresh `0x747740`. Opened from the Purchase window's Manage button.
+**Opening** (activate, vtable `+0xdc` = `0x747e50`): if `+0x98` is -1, or its record is unknown or empty, print **`0x2d7` "You must be inside a plot or house to use that."** and don't open; otherwise run the full refresh `0x747740`. Opened from the Purchase window's Manage button, from a right click on a door of open type 161, and by the server's `0x45be` {1}.
 
 **While open** (per frame, vtable `+0xc4` = `0x748180`):
 - **`+0x98` becomes -1 → the window hides** (leaving the plot closes it).
 - **The plot isn't an owned plot → the window closes** (`0x5b41d0`: a player plot with an owner name (record `+0x2c` non-empty) or a guild plot with a guild (record `+0x24` ≠ -1)). **Any viewer may keep it open on an owned plot**; the pages gate their own actions.
 - **`+0x98` changed** (vs cached `+0x22c`) → full refresh.
 - The **Access page gate** (permission 12 or GM) is re-evaluated.
-- **The plot or house changed** (cached `+0x22c`/`+0x230`) → reset the selection (`0x7410f0(-1)`) and call manager **`0x5aff80`** for the plot and for the house (*inferred:* request each property's account data; chunk 2).
+- **The plot or house changed** (cached `+0x22c`/`+0x230`) → reset the selection (`0x7410f0(-1)`) and call manager **`0x5aff80`** for the plot and for the house (it asks for each property's account data, `opcode2aa6PropertyAccount.md`).
 - Upkeep page dirty (`+0x234`) and no request pending → refresh the upkeep page (`0x742cd0`).
 - **Every 3 s** (`+0x228` timestamp): **`0x747ed0` flushes the queued access-list changes as `0x3146`**: for each queued **property id**, the id and **that property's full access list** (manager map `+0x54`, the map `0x485d` fills and the permission evaluator reads), serialized by `0x749420`. The queue (`+0x2c4`–`+0x2cc`, insert `0x748c70`) is fed only by access-list edits, which queue the plot id (`+0x98`): **`0x5b0b10`** set a name's/club's group (Add, club group change), **`0x5b0bb0`** remove an entry (Remove, club group change), **`0x5b0ad0`** set a group's permission bit (grid click). The `0x485d` handler also flushes it before applying a server list. *(Validated: an earlier note here called this upkeep prepayment; that was an assumption with no support. Upkeep adds are `0x2aa6` types 3–6, sent immediately.)*
 

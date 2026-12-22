@@ -26,7 +26,7 @@
 | Unpack | **`0x613d`** | `0x66` ("…unpack all of the items in your active moving crate that are allowed…") | u8 **0** |
 | House swap | **`0x21ba`** | `0x67` ("Are you sure you want to swap this house…", 30 s) | 24 bytes: -1, 0, current house property/record, new house property/record |
 
-Each send sets the request latch. The server then sends the resulting entry changes (`0x1097`/`0x1baf`/`0x2cf7`, or a `0x1cef` reload per property).
+Each send sets the request latch. The server then sends the resulting entry changes (`0x1097`/`0x1baf`/`0x2cf7`, or a `0x1cef` reload per property) and the world side of each: **`0x2a9e`** for every ordinary item that leaves its spot, `0x1045` for every one placed, and an NPC item's spawn or despawn.
 
 ## 6. Failure branches
 

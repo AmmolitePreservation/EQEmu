@@ -18,7 +18,7 @@
 | **`/realestate trophies`** | | toggles the Trophy Tribute window (its House of Thule gate applies) |
 | **`/realestate plot`** | | toggles the Plot Search window (its "must be in a neighborhood" gate applies) |
 | `/realestate` with anything else | | `0x1d57` "Format: /realestate <items\|manage\|trophies\|plot>" |
-| **`/leaverealestate`** | `0x4df640` | sends **`0x1da9`** (2-byte opcode plus 4 bytes the client never fills: a bare request). **Nothing else follows on the client**: no local state change, and no receive handler or compare for `0x1da9` anywhere. The server decides what leaving means (*inferred from the name:* leave the property you're in). **Not named in EQEmu. Marked for a Live comparison** (`testingNotes.md`). |
+| **`/leaverealestate`** | `0x4df640` | sends **`0x1da9`** (2-byte opcode plus 4 bytes the client never fills: a bare request). **Nothing else follows on the client**: no local state change, and no receive handler or compare for `0x1da9` anywhere. The server decides what leaving means: Live moves an interior's occupant to its plot's exit point, and outside one answers eqstr 6866. |
 
 Subcommands are matched case-insensitively; the command itself has no gates. The inventory window's **Plot Items** button and the Purchase window's **Manage** and **Items** buttons call the same handler.
 

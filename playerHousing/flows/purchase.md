@@ -1,6 +1,6 @@
 # Flow: Purchase a Plot
 
-**Status:** client side decoded. Two small items remain: the purchase request's `+0xb4` value (the guild object's `+0x08`; not identified, and the server can ignore it), and confirming in testing that clicking a plot's sign sends `0x218c`.
+**Status:** client side decoded, and checked against Live's 22 captured Purchase windows. One small item remains: the purchase request's `+0xb4` value (the guild object's `+0x08`; not identified, and the server can ignore it).
 
 ## 1. Goal
 
@@ -19,7 +19,7 @@ A player standing in a neighborhood views a vacant plot, chooses a price option 
 | S7 | Local character present (`[0xdd261c]`, `[0xdd2630]`) | login | gates return false without it |
 | S8 | Guild plots: the character is in a guild (`+0x204c` ≠ -1); **guild rank permission 27** "buy guild plots" (`0x4241f0(0x1b)`); **membership feature 10** | rank permissions: **`OP_GuildUpdate` action 5** (every rank starts with none; **EQEmu 23.8.1 sends them on zone-in from `guild_permissions`**); membership: `OP_SendMembership` / `OP_SendMembershipDetails` (**stock EQEmu passes**) | purchase gate steps 7 and 10 |
 | S9 | Guild neighborhoods: the character's guild == the neighborhood's guild | property records (Neighborhood `+0x24`) | purchase gate step 9 |
-| S10 | **The character is standing on the plot the window shows** (manager `+0x98`/`+0x9c` == window `+0x228`), and its position resolves through property records (or `0x6fd0`'s current property) | tick `0x5b0a10` (position lookup `0x4b3040`, falling back to `0x6fd0`) | Manage, Vote and Opt-out enabled states are recomputed **every frame** from this |
+| S10 | **The character is standing on the plot the window shows** (manager `+0x98`/`+0x9c` == window `+0x228`), and its position resolves through property records (or `0x6fd0`'s current property) | `0x5b0a10`, **once a second** (position lookup `0x4b3040`, falling back to `0x6fd0`) | Manage, Vote and Opt-out enabled states are recomputed every frame from these fields, so they follow a step onto or off the plot within a second |
 
 ## 3. Sequence
 
@@ -27,7 +27,7 @@ A player standing in a neighborhood views a vacant plot, chooses a price option 
 |---|---|---|---|
 | 1 | S → C | `0x2698` definitions and costs | before any window fill (S3) |
 | 2 | S → C | property records for the neighborhood and plots | any of the sources in S4; `0x6fd0` also sets the current property on zone-in |
-| 3 | C → S | the player opens the plot | clicking the plot's sign (a placed world object) sends **`0x218c`** with its property and record ids (`worldLayer.md`; *inferred* that the sign is a world object, confirm in testing); the Neighborhood window (`0x2691` type 2) and Plot Search reach plots too |
+| 3 | C → S | the player opens the plot | clicking the plot's border stone, a door of open type 160 (`OBP_LOTSQUARE`, `OBP_GUILDSQUARE`), sends **`OP_ClickDoor`** with the door id alone, never `0x218c`; the door's real estate id names the plot definition; the Neighborhood window (`0x2691` type 2) and Plot Search reach plots too |
 | 4 | S → C | `0x2691` kind 4 (Plot) or 8 (Guild Plot), single-property, `W` > 0, `openPurchase` = 1 | creates or updates the record, fills the Purchase window (`0x74dcb0`) and shows it |
 | 5 | client | fill → enabled states | Purchase enabled = vacant && prices loaded (§4) |
 | 6 | player | picks price and upkeep options, clicks Purchase | an upkeep combobox change here may send `0x2aa6` type 2, only once its checks pass |
@@ -42,10 +42,11 @@ Fill `0x74dcb0(record)`, aborting on any failure: record ≠ null → definition
 - **Purchase enabled** (`+0x22c`) = NOT occupied AND pricesLoaded
   - occupied = (type == Plot && owner name non-empty) OR (type == Guild Plot && guild id ≠ -1)
   - pricesLoaded = the cost element `definition +0x20` exists AND at least one option has **≥ 1 cost item** (an option with no items renders empty and is skipped, `0x5aa760`)
-- **Purchase visible** = NOT ownerView (`+0x22e`)
+- **Purchase visible** = NOT ownerView (`+0x22e`); on Live's windows only a vacant plot shows it, and Sell and Transfer only the owner's own
   - ownerView = NOT canPurchase AND (isOwner OR guildMemberOfGuildPlot)
   - isOwner = **the GM flag** (character virtual `+0x90` = spawn `+0x25c`) OR (containing Plot's owner name == character name, case-sensitive)
   - guildMemberOfGuildPlot = type == Guild Plot AND record guild id ≠ -1 AND == character guild id
+- **As Live shows them:** the voting opt-out is hidden on a vacant plot; the Guild row appears only in a guild neighborhood; `REPW_Eviction_Label` carries eqstr 13333.
 
 Click (Purchase button, notification 1): purchase gate `0x5b1890` → price combobox exists → send `0x45be`.
 
@@ -71,7 +72,7 @@ Click (Purchase button, notification 1): purchase gate `0x5b1890` → price comb
 | "…not in a guild!" | S8, guild membership |
 | "…has not granted you the ability to buy guild plots", **even for the guild leader** | S8: the leader's rank lacks permission 27 in `guild_permissions` (EQEmu sends it with `OP_GuildUpdate` action 5) |
 | Purchase succeeds on the server but the Manage window doesn't open | the `0x45be` reply is missing or its byte is 0 |
-| Manage / Vote / Opt-out dark even though the window filled correctly | S10: the character isn't standing on that plot (or the plot isn't occupied, or it has opted out); recomputed every frame |
+| Manage / Vote / Opt-out dark even though the window filled correctly | S10: the character isn't standing on that plot (or the plot isn't occupied, or it has opted out); the plot stood on is looked up once a second |
 | Sell or Transfer act on a different plot than the window shows, or do nothing | S10: they use the plot the character is **standing in** (manager `+0x94`) |
 | Changing the upkeep option snaps back, with "…House of Thule…" / "…Veil of Alaris…" / "…manage access" | S1, or no manage permission |
 
@@ -89,7 +90,7 @@ Click (Purchase button, notification 1): purchase gate `0x5b1890` → price comb
 
 ## 8. Test cases
 
-1. Happy path: vacant player Plot, all state present → Purchase enabled → `0x45be` received with the right option keys → reply `0x45be` 1 → the Manage window opens → the record update shows the owner's view.
+1. Happy path: vacant player Plot, all state present → Purchase enabled → `0x45be` received with the right option keys → reply `0x45be` 1 → the Manage window opens (as on Live) → the record update shows the owner's view.
 2. Missing `0x2698` → the window doesn't fill.
 3. Cost element with no options → Purchase disabled.
 4. Owner name set (occupied) → Purchase disabled; Manage enabled.
@@ -101,4 +102,4 @@ Click (Purchase button, notification 1): purchase gate `0x5b1890` → price comb
 
 ## 9. Open questions
 
-The purchase request's `+0xb4` (guild object `+0x08`; ignorable); confirm in testing that a plot's sign sends `0x218c`.
+The purchase request's `+0xb4` (guild object `+0x08`; ignorable).

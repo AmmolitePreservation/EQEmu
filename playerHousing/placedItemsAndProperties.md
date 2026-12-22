@@ -55,7 +55,7 @@ These all use the `Entry` format above and act on a property's existing containe
 
 *Inferred:*
 - The entry's first string is a grouping key, possibly the name of the character who placed the item; `0x1967` would then remove everything one character placed.
-- The container counters `+0x0c`, `+0x10`, and `+0x14` are the per-category counts that the definition's three caps (max items, max non-real-estate items, max pet items) apply to. Which counter corresponds to which cap is unverified.
+- The container counters `+0x0c`, `+0x10`, and `+0x14` are the per-category counts that the definition's three caps (max items, max non-real-estate items, max pet items) apply to: real estate (code `0x0a`), vault (`0x0c`) and pets (`0x26`), in that order (Q15).
 
 ## `0x21ea` — Bind spawn to placed item (server → client)
 
@@ -214,7 +214,7 @@ Menu command ids are `0x65 + entryIndex`. The Items window notification handler 
 | 9 | send **`0x51e3`** | `0x73ed1d` |
 | `0x13` | send **`0x64a3`** | `0x73ed5e` |
 | `0xc`, `0xd` | local: `GetSpawnByID` then `0x536d80` (the merchant path), which fits interacting with an **NPC item** (a placed item backed by an NPC spawn, such as a vendor or banker) | `0x73ee1a` |
-| `0xe` | **ask for text**: opens the client's **`TextEntryWnd`** (`[0xd1fcf4]`, `0x776ef0` with id `0x4b`); its answer (notification `0x26`, second handler `0x73ecc0`) sends **`0x3c8b`** (below) | `0x73edfe` |
+| `0xe` | **ask for text**: opens the client's **`TextEntryWnd`** (`[0xd1fcf4]`; `0x776ef0` with id `0x4b` shows its tip); its answer (notification `0x26`, second handler `0x73ecc0`) sends **`0x3c8b`** (below) | `0x73edfe` |
 | `0x11` | **swap house**: the house-swap confirmation (dialog `0x67`, "Are you sure you want to swap this house with the house that is currently placed?…", `0x14d9`, 30 s; the currently placed house is found by `0x5b3170`), and on yes **`0x21ba`** (below) | `0x73e78d` |
 | 0, `0xb` | local UI actions only (`0xb` re-adds the row, `0x736a00`) | |
 | 6, `0xa`, `0xf`, `0x10`, `0x12` | nothing (`0xa` entries are submenu headers) | |
@@ -245,6 +245,6 @@ Types 8, 9, and `0x13` share one send tail (`0x73ebe4`) with a 12-byte payload `
 | `0x2aa6` | Manage window `0x741670(stream)` | **decoded**, see [`opcode2aa6PropertyAccount.md`](opcode2aa6PropertyAccount.md) |
 | `0x3968`, `0x485d` | access-list object (`0x5b5250`) read by `0x5b7a90` | **decoded**: remove / set a property's access list; see [`permissions.md`](permissions.md) |
 | `0x45be` | byte flag; if set, Manage window virtual `+0xd8(1, 1, 1)` | purchase result? |
-| `0x5a63` | 188-byte object from the buffer; timed (300 s) confirmation dialog, string id `0x1dd4` | **decoded** (above); the reply is open |
+| `0x5a63` | 188-byte object from the buffer; timed (300 s) confirmation dialog, string id `0x1dd4` | **decoded** (above), the reply too: the client's yes or no travels in `0x5a63` itself |
 | `0x66bf`, `0x68ba`, `0x7d28` | `u32` → `0x5ad930` / `0x5adad0` / `0x5b4680` | **decoded** (above): two result codes and a container drop |
 | `0x0351`, `0x3d94` | ignored by the manager | |

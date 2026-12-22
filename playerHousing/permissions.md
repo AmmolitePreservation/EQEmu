@@ -1,6 +1,6 @@
 # Real Estate Permissions (client-side evaluation)
 
-The client evaluates real-estate permissions itself to decide control states (for example the Purchase window's voting opt-out uses permission `0xc`). This file records the evaluator as it is decoded. Permission **names** are not mapped yet; the Manage window's access page (`REMW_Access_Combobox`) is expected to give them. **Permission `0xc` = manage access**: the Purchase window's upkeep-combobox check prints `0x1523` "You cannot do that because you do not have manage access" when it fails (with `0x14c7` House of Thule and `0x1535` **Veil of Alaris** as the other failure messages, which also confirms that `0x20000` is Veil of Alaris).
+The client evaluates real-estate permissions itself to decide control states (for example the Purchase window's voting opt-out uses permission `0xc`). This file records the evaluator; the permission and group names are in the next section. **Permission `0xc` = manage access**: the Purchase window's upkeep-combobox check prints `0x1523` "You cannot do that because you do not have manage access" when it fails (with `0x14c7` House of Thule and `0x1535` **Veil of Alaris** as the other failure messages, which also confirms that `0x20000` is Veil of Alaris).
 
 ## Permission and group names (from the Manage window)
 
