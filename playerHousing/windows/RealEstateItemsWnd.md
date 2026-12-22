@@ -98,7 +98,7 @@ Columns: **Enabled when** / **Shown when** (the conditions feeding `0x866610` an
 
 (Manager vtable `0x9d910c`.)
 
-**Trophy rule** (both wrappers): if the rules passed, the player isn't a GM, the item is a **trophy** (`0x7b0c10`), and the property sits under a **Guild Plot of the player's guild**, then **guild rank permission 29 ("Real Estate: Modify Trophies")** is required, otherwise **`0x46`** "You must be guild member who has modify trophy access to do that."
+**Trophy rule** (the wrappers the virtual table holds, `0x5b1da0` inventory, `0x5b1e40` stored, `0x5b1ee0` remove): if the rules passed, the player isn't a GM, the item is a **guild trophy** (`0x7b0c10`), and the property sits under a **Guild Plot that has a guild**, then the player must be **of that guild with rank permission 29 ("Real Estate: Modify Trophies")**, otherwise **`0x46`**. The stored wrapper asks only when the item goes from placed to stored or back, and the remove wrapper only of someone who isn't the record's placer. The text of `0x46`: "You must be guild member who has modify trophy access to do that."
 
 ### Rules for placing from inventory (`0x5b69b0`), in order
 
@@ -127,7 +127,7 @@ First the shared check `0x5b71a0` (rules vtable `0x9d90c4` `+0x14`; nothing for 
 
 ### Rules for moving between properties (`0x5b5ff0`, via manager vtable `+0x1c`)
 
-A move within one property goes to the stored-item set (vtable `+0x10`); a move between plots takes the remove rule (`0x5b72c0`, vtable `+0x18`) and then the inventory set (vtable `+0x0c`). Between properties of one plot (yard, house, crate): unless GM, ownership comparisons (`0x4d6b10`, owner names) and **House of Thule `0x2f`, Veil of Alaris `0x52`, membership `0x53`** for both ends; `0x57bfb0` (the client holds the destination's item list) → 3; when counting, the **per-item limit** `0x1f` (its guard, `0x5b3e90`, tests the destination's plot, which is never a crate, so it holds for a crate too); **the cycle check**, an item that carries a property going into that property or a descendant (`0x4b3090`) → `0x1e`; the stored-item set against the destination; **capacity: `0x0a` real estate full, `0x0c` vault full, `0x26` pet limit**, waived by a stack merge (`0x5b54b0`); then, unless GM, the **source's** own upkeep (`0x5b6447`: `0x18` when the source is the plot, `0x19` otherwise) (PLC-19, AUD-34).
+A move within one property goes to the stored-item set (vtable `+0x10`); a move between plots takes the remove rule (`0x5b72c0`, vtable `+0x18`) and then the inventory set (vtable `+0x0c`). Between properties of one plot (yard, house, crate): unless GM, ownership comparisons (`0x4d6b10`, owner names) and **House of Thule `0x2f`, Veil of Alaris `0x52`, membership `0x53`** for both ends; `0x57bfb0` (the client holds the destination's item list) → 3; when counting, the **per-item limit** `0x1f` (its guard, `0x5b3e90`, tests the destination's plot, which is never a crate, so it holds for a crate too); **the cycle check**, an item that carries a property going into that property or a descendant (`0x4b3090`) → `0x1e`; the stored-item set against the destination, so Move Item (`0x49`) and a house's Add House (`0x4b`) or Remove House (`0x4c`) are asked there, and Add Item not at all; **capacity: `0x0a` real estate full, `0x0c` vault full, `0x26` pet limit**, waived by a stack merge (`0x5b54b0`); then, unless GM, the **source's** own upkeep (`0x5b6447`: `0x18` when the source is the plot, `0x19` otherwise) (PLC-19, AUD-34).
 
 ### Move buttons and Locate
 
