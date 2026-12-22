@@ -36,8 +36,9 @@ namespace housing {
     constexpr size_t bindingGuidLength = 0x14;
 
     // Live's pets walk to points anywhere on their plot, or anywhere in their house, with this wait at each (2026-12-22: 18 points in a
-    // yard, 29 in a house).
+    // yard, 29 in a house), and a running one waits far less (13 points in a house).
     constexpr uint32 roamPauseMilliseconds = 24500;
+    constexpr uint32 runPauseMilliseconds = 2500;
     // Live answers an action from further off with 5231 (26 units taken, 33 refused).
     constexpr float actionReach = 30.0f;
     constexpr uint32 tooFarFromItem = 5231;
@@ -205,8 +206,9 @@ namespace housing {
 
     void stepRoam(NPC *npc, Roam &roam) {
       const uint32 now = Timer::GetCurrentTime();
+      const uint32 pause = roam.running ? runPauseMilliseconds : roamPauseMilliseconds;
       if (npc->IsMoving()) {
-        roam.nextMoveAt = now + roamPauseMilliseconds;
+        roam.nextMoveAt = now + pause;
         return;
       }
       if (now < roam.nextMoveAt) {
@@ -226,7 +228,7 @@ namespace housing {
       if (goal != glm::vec3(0.0f)) {
         roam.running ? npc->RunTo(goal.x, goal.y, goal.z) : npc->WalkTo(goal.x, goal.y, goal.z);
       }
-      roam.nextMoveAt = now + roamPauseMilliseconds;
+      roam.nextMoveAt = now + pause;
     }
 
     void behave(NPC *npc, Spawned &entry, const NpcItem &npcItem, PetBehavior behavior) {
