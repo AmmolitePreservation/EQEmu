@@ -4,6 +4,9 @@
 #include "../../common/item_location.h"
 #include "../../common/types.h"
 
+#include <glm/vec4.hpp>
+
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -42,6 +45,12 @@ namespace housing {
   uint32 guildTrophyTime(uint32 guildId);
   void onDisconnect(Client *client);
   uint32 hostedCopyPropertyId();
+  struct ExitPoint {
+    uint32 zoneId;
+    uint16 instanceId;
+    glm::vec4 position;
+  };
+  std::optional<ExitPoint> zoneLineExit(Client *client);
   void handleServerPacket(ServerPacket *pack);
   void handleFindRequest(Client *client, uint32 type, int32 propertyId, int32 recordId);
   void handleContainerOpened(Client *client, const EQApplicationPacket *app);

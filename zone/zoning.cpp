@@ -22,6 +22,7 @@
 #include "../common/strings.h"
 
 #include "dynamic_zone.h"
+#include "housing/housing.h"
 #include "queryserv.h"
 #include "quest_parser_collection.h"
 #include "string_ids.h"
@@ -102,7 +103,18 @@ void Client::Handle_OP_ZoneChange(const EQApplicationPacket *app) {
 				break;
 			case ZoneUnsolicited: //client came up with this on its own.
 				zone_point = zone->GetClosestZonePointWithoutZone(GetX(), GetY(), GetZ(), ZONEPOINT_NOZONE_RANGE);
-				if (zone_point) {
+				if (zone_point && !zone_point->target_zone_id) {
+					const auto exit = housing::zoneLineExit(this);
+					if (!exit) {
+						LogError("Zoning [{}]: Zone line [{}] names no zone and leads to no property's exit", GetName(), zone_point->number);
+						SendZoneCancel(zc);
+						return;
+					}
+					target_zone_id = exit->zoneId;
+					target_instance_id = exit->instanceId;
+					m_ZoneSummonLocation = exit->position;
+					zone_mode = ZoneSolicited;
+				} else if (zone_point) {
 					//we found a zone point, which is a reasonable distance away
 					//assume that is the one were going with.
 					target_zone_id = zone_point->target_zone_id;
