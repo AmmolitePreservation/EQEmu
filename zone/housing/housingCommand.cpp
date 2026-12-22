@@ -244,7 +244,7 @@ namespace housing {
     }
 
     void definitionCommand(Client *client, const Seperator *sep) {
-      const std::string usage = "Usage: #realestate definition show <id> | set <id> <field> <value> | origin <id> | exit <id> | create <id> <type 1-8> <name> | child add|remove <parent> <child>";
+      const std::string usage = "Usage: #realestate definition show <id> | set <id> <field> <value> | origin <id> | exit <id> | create <id> <like id> <name> | child add|remove <parent> <child>";
       const std::string action = Strings::ToLower(sep->arg[2]);
       if (action == "child") {
         const std::string direction = Strings::ToLower(sep->arg[3]);
@@ -266,16 +266,20 @@ namespace housing {
       }
       const Definition *definition = catalog().definition(static_cast<uint32>(id));
       if (action == "create") {
-        int64 type = 0;
-        if (definition || !parseInteger(sep->arg[4], type) || type < 1 || type > 8 || !sep->arg[5][0]) {
-          refuse(client, "Usage: #realestate definition create <unused id> <type 1-8> <name>");
+        int64 like = 0;
+        if (definition || !parseInteger(sep->arg[4], like) || like <= 0 || !catalog().definition(static_cast<uint32>(like)) || !sep->arg[5][0]) {
+          refuse(client, "Usage: #realestate definition create <unused id> <the id of a definition like it> <name>");
           return;
         }
-        const bool isPlot = type == static_cast<int64>(DefinitionType::plot) || type == static_cast<int64>(DefinitionType::guildPlot);
-        applyEdit(client, fmt::format("Definition {} created{}", id, isPlot ? ", its exit at you" : ""), {isPlot
-          ? fmt::format("INSERT INTO real_estate_definitions (id, name, type, exit_zone_id, exit_zone_version, exit_x, exit_y, exit_z, exit_heading) VALUES ({}, '{}', {}, {}, {}, {}, {}, {}, {})",
-              id, Strings::Escape(sep->argplus[5]), type, zone->GetZoneID(), zone->GetInstanceVersion(), client->GetX(), client->GetY(), client->GetZ(), client->GetHeading())
-          : fmt::format("INSERT INTO real_estate_definitions (id, name, type) VALUES ({}, '{}', {})", id, Strings::Escape(sep->argplus[5]), type)});
+        applyEdit(client, fmt::format("Definition {} created like {}", id, like), {fmt::format(
+          "INSERT INTO real_estate_definitions (id, name, name_segment, type, placement_group_id, cost_definition_id, upkeep_definition_id, max_items, "
+          "max_non_real_estate_items, max_npc_items, switch_x, switch_y, switch_z, switch_heading, max_children, zone_id, dz_id, icon, address, "
+          "exit_zone_id, exit_zone_version, exit_x, exit_y, exit_z, exit_heading) "
+          "SELECT {0}, '{1}', IF(name_segment = '', '', '{1}'), type, placement_group_id, cost_definition_id, upkeep_definition_id, max_items, "
+          "max_non_real_estate_items, max_npc_items, {2}, {3}, {4}, {5}, max_children, zone_id, dz_id, icon, IF(address = '', '', '{1}'), "
+          "IF(exit_zone_id = 0, 0, {6}), IF(exit_zone_id = 0, 0, {7}), IF(exit_zone_id = 0, 0, {2}), IF(exit_zone_id = 0, 0, {3}), "
+          "IF(exit_zone_id = 0, 0, {4}), IF(exit_zone_id = 0, 0, {5}) FROM real_estate_definitions WHERE id = {8}",
+          id, Strings::Escape(sep->argplus[5]), client->GetX(), client->GetY(), client->GetZ(), client->GetHeading(), zone->GetZoneID(), zone->GetInstanceVersion(), like)});
         return;
       }
       if (!definition) {
@@ -479,7 +483,7 @@ namespace housing {
     void help(Client *client) {
       say(client, "#realestate info: the properties and regions where you stand");
       say(client, "#realestate region create <across> <along> [name] | move <id> | size <id> <across> <along> | show: a box 350 below and above your feet");
-      say(client, "#realestate definition show <id> | set <id> <field> <value> | origin <id> (the switch, at you) | exit <id> (where its front door leads out, at you) | create <id> <type 1-8> <name> | child add|remove <parent> <child>");
+      say(client, "#realestate definition show <id> | set <id> <field> <value> | origin <id> (the switch, at you) | exit <id> (where its front door leads out, at you) | create <id> <like id> <name> (a copy: a plot gets its switch and exit at you, no region yet) | child add|remove <parent> <child>");
       say(client, "#realestate cost set <cost id> <currency> <amount>: any cost's price in coin (currency 0, in copper) or an alternate currency; a negative amount is a reduction");
       say(client, "#realestate poll list | create | location | option | unoption | prompt | hideresults | publish | close | archive: Peridot's polls");
       say(client, "#realestate reload: every zone reloads the catalog; players get it at their next zone-in");
