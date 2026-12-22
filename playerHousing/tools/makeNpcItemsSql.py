@@ -22,8 +22,9 @@ another race's on what the client reads for it (race, gender, texture, head text
 to the lowest texture.
 Merchant lists are Live's General Supply Merchant's 24 items in Live's order and the Teleportation Assistant's keys, those the
 portal module takes (makeGuildServicesSql) and Peridot's items table has; prices are EQEmu's from the items (NPC-9). A pet's
-actions are the type-9 entries Live's menus showed for the item, or the four movement actions every captured mount and familiar
-offers when no menu of it was captured; a training dummy's come with its flag. The race tag RoF2 previews an item with is RoF2's
+actions are the type-9 entries Live's menus showed for the item, or the four movement actions most captured mounts and familiars
+offer when no menu of it was captured (listed in content/npcItemAssumedMenus.tsv, written here); a training dummy's come with its
+flag, and its item takes Live's name for it. The race tag RoF2 previews an item with is RoF2's
 own for the race and gender Peridot spawns (content/rof2RaceTable.tsv, NPC-36), so the preview is the creature the yard gets;
 where RoF2 registers no such race and gender it is the one Live's client gives that race (by gender, then by race), else the
 item's own Live look's. The SQL refuses existing rows and loads in one transaction.
@@ -40,6 +41,7 @@ import rof2RaceTable  # noqa: E402
 exportsDirectory = os.path.join(here, '..', 'content', 'peridotExports')
 labelledActionsPath = os.path.join(here, '..', 'content', 'npcItemActions.tsv')
 trainingDummiesPath = os.path.join(here, '..', 'content', 'trainingDummies.tsv')
+assumedMenusPath = os.path.join(here, '..', 'content', 'npcItemAssumedMenus.tsv')
 authoringPath = os.path.join(here, '..', 'content', 'npcItemsToAuthor.md')
 gapsPath = os.path.join(here, '..', 'content', 'npcItemGaps.tsv')
 sqlPath = os.path.join(here, '..', 'sql', 'npcItems.sql')
@@ -54,7 +56,8 @@ behaviors = {name: number for number, name in enumerate(('stay', 'walkAround', '
                                                          'stand', 'kickTheGnome', 'petTheBear', 'nothing'), 1)}
 petActions = {16175: 'stay', 16176: 'walkAround', 16177: 'runAround', 16178: 'followMe', 16179: 'playDead', 16394: 'kickTheGnome', 16492: 'sitDown'}
 # Stay, Walk Around, Run Around and Follow Me: every mount and familiar whose menu Live's captures hold offers these four, so a pet
-# with no captured menu gets them until its menu is captured (NPC-20); Play Dead, Sit Down and Kick the Gnome come only from a capture.
+# with no captured menu gets them until its menu is captured (NPC-20), and content/npcItemAssumedMenus.tsv lists it; Play Dead, Sit Down
+# and Kick the Gnome come only from a capture.
 movementActions = (16175, 16176, 16177, 16178)
 # EQEmu's own set for a decorative mount (zone/horse.cpp): MeleeImmunity 19, MagicImmunity 20 and AggroImmunity 24 (common/emu_constants.h).
 unkillable = '19,1^20,1^24,1'
@@ -62,7 +65,7 @@ unkillable = '19,1^20,1^24,1'
 unaggressive = '24,1'
 generalSupplyMerchant, teleportationAssistant, teleportationDevice = 66639, 66640, 66646
 parcelMerchants = (66647, 66648)
-trainingDummies = range(66700, 66717)
+trainingDummies = range(66700, 66720)
 peridotDummyPrefix, liveDummyPrefix = 'Decorative Dummy: ', 'Training Dummy: '
 # RoF2 has no class 74, Live's Personal-Tribute Master: the owner's 63 (NPC-9).
 classesPastRoF2 = {74: 63}
@@ -419,7 +422,7 @@ def compose(live):
              'captures': captures, 'rof2Tags': rof2RaceTable.readTable()}
   report = collections.Counter()
   notes, gaps = [], []
-  rows = {'npcTypes': [], 'tints': [], 'merchants': [], 'npcItems': [], 'dummyLevels': [], 'actions': [], 'housepetNames': []}
+  rows = {'npcTypes': [], 'tints': [], 'merchants': [], 'npcItems': [], 'dummyLevels': [], 'actions': [], 'housepetNames': [], 'itemNames': [], 'assumedMenus': []}
   for itemId, item in npcItems.items():
     try:
       composeItem(itemId, item, sources, rows, report, notes)
@@ -441,6 +444,10 @@ def renderGaps(gaps):
         raise ValueError(f'gap {gap["itemId"]}: {key} holds a tab or a line break')
     lines.append(f'{gap["itemId"]}\t{gap["itemName"]}\t{gap["housepetName"]}\t{gap["reason"]}')
   return '\n'.join(lines) + '\n'
+
+
+def renderAssumedMenus(assumed):
+  return 'itemId\titemName\n' + ''.join(f'{itemId}\t{name}\n' for itemId, name in assumed)
 
 
 def summonedPet(itemId, item, what, sources, notes):
@@ -511,6 +518,8 @@ def composeItem(itemId, item, sources, rows, report, notes):
         curve = stats['armorClasses']
         npc.update(hp=stats['hitPoints'], AC=curve[max(level for level in curve if level <= stats['level'])], bodytype=0)
         rows['dummyLevels'].extend((itemId, level, armorClass) for level, armorClass in curve.items())
+        # Live renamed its dummies from the sequence names Peridot's items still carry to their kinds (NPC-17).
+        rows['itemNames'].append((itemId, item['itemName'], liveItem['name']))
       tintRow = applyLook(npc, look, decision['race'] in playableRaces)
       raceTag = look['raceTag']
       report[kind] += 1
@@ -561,6 +570,7 @@ def composeItem(itemId, item, sources, rows, report, notes):
       report['pets with actions of their own labels'] += 1
     elif kind == 'pet' and itemId not in actions:
       rows['actions'].extend((itemId, code, code, behaviors[petActions[code]]) for code in movementActions)
+      rows['assumedMenus'].append((itemId, item['itemName']))
       report['pets given the movement actions (no captured menu)'] += 1
     else:
       rows['actions'].extend((itemId, code, code, behaviors[petActions[code]]) for code in actions.get(itemId, []))
@@ -609,6 +619,8 @@ def renderSql(rows):
   out.append(',\n'.join(f'    ({itemId}, {code}, {label}, {behavior})' for itemId, code, label, behavior in rows['actions']) + ';')
   for itemId, name in rows['housepetNames']:
     out.append(f"  UPDATE items SET housepet_file_name = {guildServices.quote(name)} WHERE id = {itemId} AND housepet_file_name = '';")
+  for itemId, name, liveName in rows['itemNames']:
+    out.append(f"  UPDATE items SET Name = {guildServices.quote(liveName)} WHERE id = {itemId} AND Name = {guildServices.quote(name)};")
   out += ['  COMMIT;', 'END //', 'DELIMITER ;', '']
   return '\n'.join(out)
 
@@ -624,6 +636,8 @@ def main():
     file.write(renderSql(rows))
   with open(gapsPath, 'w', newline='\n', encoding='utf-8') as file:
     file.write(renderGaps(gaps))
+  with open(assumedMenusPath, 'w', newline='\n', encoding='utf-8') as file:
+    file.write(renderAssumedMenus(rows['assumedMenus']))
   print(f'wrote {sqlPath}: {len(rows["npcTypes"])} NPC types, {len(rows["tints"])} tint sets, {len(rows["merchants"])} merchant rows, '
         f'{len(rows["actions"])} actions, {len(rows["housepetNames"])} house-pet names; {gapsPath}: {len(gaps)} gaps')
   for key, count in sorted(report.items()):

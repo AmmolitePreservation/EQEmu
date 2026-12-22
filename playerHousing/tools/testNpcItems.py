@@ -3,7 +3,7 @@ surnames and skins, the merchant lists, the actions, the race tags, the tints, t
 
 Usage: python testNpcItems.py --live <livedumps clone>
 """
-import argparse, collections, os, sys
+import argparse, collections, os, re, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
@@ -125,7 +125,8 @@ check("the two worg bridles take section 4's names", (npcs[40426]['name'], npcs[
 check('only the items Live never listed get a house-pet name', rows['housepetNames'], [(40426, 'a_black_worg_mount'), (40427, 'a_brown_worg_mount'), (43541, 'shiny_roboboar')])
 check("a familiar spawns Peridot's pet NPC type's look", (npcs[17572]['race'], npcs[17572]['texture'], npcs[17572]['name']), (454, 1, 'a_familiar_red_werewolf'))
 check('a familiar whose Peridot race differs from Live\'s is noted', any('item 40732' in note for note in notes), True)
-check('no mount rides another (Ganak is not in Peridot)', all(dummy == 0 or True for _, dummy in tags.values()) and 'mount_npc_type_id, race_tag' in sql and ', 0, \'' in sql, True)
+ridden = re.findall(r"\(\d+, 3\d{6}, (\d+), '\w{3}', [01]\)", sql)
+check('no mount rides another (Ganak is not in Peridot)', (len(ridden), set(ridden)), (len(rows['npcItems']), {'0'}))
 check('the SQL reserves the whole 3000000 block and refuses existing rows',
       ('BETWEEN 3000000 AND 3999999' in sql, 'FROM real_estate_npc_items)' in sql, 'merchantid IN (3066639)' in sql), (True, True, True))
 check('the SQL names the worg', "UPDATE items SET housepet_file_name = 'a_black_worg_mount' WHERE id = 40426 AND housepet_file_name = '';" in sql, True)

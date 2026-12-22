@@ -4,7 +4,9 @@ table drives, built and never edited by hand.
 Resources/OnDemandResources.txt is the stock file plus Live's on-demand lines for the furniture19, furnitureiksar and lon16 models
 (content/onDemandAdditionsFromLive.txt, PAT-4) and for the NPC race archives RoF2 ships but lists nowhere
 (content/onDemandRaceAdditionsFromLive.txt, PAT-5); every line is checked against Live's own file and its archive against the
-install. Resources/GlobalLoad_chr.txt is the stock file plus the S3D housepet races Live loads globally (content/zoneOnlyPetModels.tsv's
+install. Its last lines are Peridot's own (content/onDemandDoorModels.txt; X1-X4, decisions.md Q7 and Q8): housing's door models, so
+that a border stone, a pad, the portal and a house's or hall's front door draw and take clicks in any zone; each line's archive
+must hold its model. Resources/GlobalLoad_chr.txt is the stock file plus the S3D housepet races Live loads globally (content/zoneOnlyPetModels.tsv's
 rows outside the on-demand archives, PAT-6), line 1's count raised, since the client's parser drops lines past the count.
 guildlobby.eqg is Live's archive (DOR-17): its 73 models hold the lobby's OBJ_ door models, the gate among them, which the stock
 archive lacks; guildlobby.zon is byte-identical in both clients and is not shipped. A stock file that already carries a line, a
@@ -21,6 +23,7 @@ from makeHousingDoorsSql import gateModel  # noqa: E402
 
 contentFolder = os.path.join(here, '..', 'content')
 furnitureList, raceList, petModelsList = 'onDemandAdditionsFromLive.txt', 'onDemandRaceAdditionsFromLive.txt', 'zoneOnlyPetModels.tsv'
+doorModelList = 'onDemandDoorModels.txt'
 onDemandFile = os.path.join('Resources', 'OnDemandResources.txt')
 globalChrFile = os.path.join('Resources', 'GlobalLoad_chr.txt')
 lobbyArchive, lobbyZon = 'guildlobby.eqg', 'guildlobby.zon'
@@ -65,7 +68,25 @@ def onDemandResources(install, liveClient, names):
     archive = line.split('^')[0]
     if archive.lower() not in names:
       raise ValueError(f'the install lacks the archive {archive} that {line} names')
-  return stock + additions
+  return stock + additions + doorModelLines(install, stockSet, names)
+
+
+def doorModelLines(install, stockSet, names):
+  held = {}
+  lines = contentLines(doorModelList)
+  for line in lines:
+    archive, model, actor, kind = line.split('^')
+    if model.upper() != model or actor != os.path.splitext(model)[0] + '_ACTORDEF' or kind != 'EQGM':
+      raise ValueError(f'{line} is not a model line in capitals: archive^NAME.MOD^NAME_ACTORDEF^EQGM')
+    if line in stockSet:
+      raise ValueError(f'the stock {onDemandFile} already carries {line}; not a clean install')
+    if archive not in held:
+      if archive.lower() not in names:
+        raise ValueError(f'the install lacks the archive {archive} that {line} names')
+      held[archive] = {name.lower() for name in readPFS(os.path.join(install, archive))}
+    if model.lower() not in held[archive]:
+      raise ValueError(f'{archive} holds no {model}')
+  return lines
 
 
 def raceArchivesAgree():

@@ -18,6 +18,7 @@ def lines(path):
 
 
 furniture, races = lines(os.path.join(content, make.furnitureList)), lines(os.path.join(content, make.raceList))
+doors = lines(os.path.join(content, make.doorModelList))
 petRows = list(csv.DictReader(open(os.path.join(content, make.petModelsList), encoding='latin-1', newline=''), delimiter='\t', quoting=csv.QUOTE_NONE))
 globalRows = [row for row in petRows if not row['liveSource'].startswith('onDemand:')]
 stockOnDemand = ['omensequip.eqg^GCST_BA_1_IT10748.ANI^GCST_BA_1_IT10748^EQGA', 'omensequip.eqg^GCST_BA_1_IT10750.ANI^GCST_BA_1_IT10750^EQGA', 'rafclothgold.eqg^IT83955.MOD^IT83955_ACTORDEF^EQGM']
@@ -46,7 +47,7 @@ def writeText(path, textLines, trailingNewline=True):
     file.write(('\r\n'.join(textLines) + ('\r\n' if trailingNewline else '')).encode('ascii'))
 
 
-def makeClients(stockOnDemandLines=stockOnDemand, stockChrLines=stockChr, liveOnDemandLines=None, stockModelNames=stockModels, liveModelNames=liveModels, liveZon=zon, dropArchive=None):
+def makeClients(stockOnDemandLines=stockOnDemand, stockChrLines=stockChr, liveOnDemandLines=None, stockModelNames=stockModels, liveModelNames=liveModels, liveZon=zon, dropArchive=None, dropModel=None):
   shutil.rmtree(work, ignore_errors=True)
   install, live, clone = (os.path.join(work, name) for name in ('rof2Install', 'liveClient', 'clone'))
   writeText(os.path.join(install, make.onDemandFile), stockOnDemandLines)
@@ -56,6 +57,8 @@ def makeClients(stockOnDemandLines=stockOnDemand, stockChrLines=stockChr, liveOn
   archives = {line.split('^')[0] for line in furniture + races} | {row['rof2ChrArchive'] for row in petRows}
   for archive in archives - {dropArchive}:
     open(os.path.join(install, archive), 'wb').close()
+  for archive in {line.split('^')[0] for line in doors} - {dropArchive}:
+    writePFS(os.path.join(install, archive), {name: b'model' for name in [line.split('^')[1].lower() for line in doors if line.split('^')[0] == archive] if name != dropModel})
   writePFS(os.path.join(install, make.lobbyArchive), {name: name.encode('ascii') * 3 for name in stockModelNames + ['guildlobby.zon']})
   writePFS(os.path.join(live, make.lobbyArchive), {name: name.encode('ascii') * 5 for name in liveModelNames + ['ab_crate_8_n.dds']})
   open(os.path.join(install, make.lobbyZon), 'wb').write(zon)
@@ -85,11 +88,11 @@ def refuses(label, fragment, **clients):
 install, live, clone = makeClients()
 summary = make.build(install, live, clone)
 root = os.path.join(clone, 'rof2')
-check('the summary counts the lines, the count and the archive', summary, {'onDemandLines': 3 + 56 + 255, 'globalChrCount': 2 + 55, 'lobbyArchiveBytes': os.path.getsize(os.path.join(live, make.lobbyArchive))})
+check('the summary counts the lines, the count and the archive', summary, {'onDemandLines': 3 + 56 + 255 + 18, 'globalChrCount': 2 + 55, 'lobbyArchiveBytes': os.path.getsize(os.path.join(live, make.lobbyArchive))})
 check('the tree holds the three files and nothing else', sorted(os.path.relpath(os.path.join(folder, name), root).replace(os.sep, '/') for folder, _, names in os.walk(root) for name in names),
       ['Resources/GlobalLoad_chr.txt', 'Resources/OnDemandResources.txt', 'guildlobby.eqg'])
-check('OnDemandResources.txt is the stock lines, the furniture lines, then the race lines, CRLF', open(os.path.join(root, make.onDemandFile), 'rb').read(),
-      ('\r\n'.join(stockOnDemand + furniture + races) + '\r\n').encode('ascii'))
+check('OnDemandResources.txt is the stock lines, the furniture lines, the race lines, then the door models, CRLF', open(os.path.join(root, make.onDemandFile), 'rb').read(),
+      ('\r\n'.join(stockOnDemand + furniture + races + doors) + '\r\n').encode('ascii'))
 check('GlobalLoad_chr.txt raises the count and appends the 55 S3D races in the table order', open(os.path.join(root, make.globalChrFile), 'rb').read(),
       ('\r\n'.join(['57', 'liz,liz_chr', 'rea,rea_chr'] + [row['chrLine'] for row in globalRows]) + '\r\n').encode('ascii'))
 check('the first added race is the spirit wolf from sro_chr', [row['chrLine'] for row in globalRows][0], 'spi,sro_chr')
@@ -99,6 +102,8 @@ check('a second build rewrites the same tree', make.build(install, live, clone),
 refuses('a stock OnDemandResources.txt that already carries a listed line', 'already carries', stockOnDemandLines=stockOnDemand + [furniture[0]])
 refuses("a Live OnDemandResources.txt that lacks a listed line", "Live's", liveOnDemandLines=furniture + races[1:])
 refuses('an install without an archive the lines name', 'lacks the archive lon16.eqg', dropArchive='lon16.eqg')
+refuses('an install without an archive of a door model', 'lacks the archive voidportal.eqg', dropArchive='voidportal.eqg')
+refuses('an archive without the door model its line names', 'stonesquare.eqg holds no OBP_LOTSQUARE.MOD', dropModel='obp_lotsquare.mod')
 refuses('a stock GlobalLoad_chr.txt that already carries a race', 'already carries the race spi', stockChrLines=['3', 'liz,liz_chr', 'rea,rea_chr', 'spi,sro_chr'])
 refuses('a stock GlobalLoad_chr.txt whose count is off', 'counts 3 lines but holds 2', stockChrLines=['3', 'liz,liz_chr', 'rea,rea_chr'])
 refuses('a Live archive with 72 models', 'holds 72 models', liveModelNames=liveModels[:-1])
