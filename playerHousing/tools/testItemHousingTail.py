@@ -105,7 +105,7 @@ adoption = open(os.path.join(here, '..', 'sql', 'itemHousingAdoption.sql')).read
 adopted = ['placeable', 'placement_type', 'placeable_ignore_collisions', 'placeable_scale_min', 'placeable_scale_max',
            'placeable_default_scale', 'placeable_default_heading', 'placeable_default_pitch', 'placeable_default_roll',
            'disable_placement_rotation', 'disable_free_placement', 'max_per_real_estate', 'housepet_file_name',
-           'trophy_benefit_id', 'interactive_object', 'npc_respawn_interval']
+           'real_estate_definition_id', 'real_estate_upkeep_id', 'trophy_benefit_id', 'interactive_object', 'npc_respawn_interval']
 selectAll = 'SELECT id, ' + ', '.join(f'CAST(`{c}` AS DOUBLE)' if c in floats else f'`{c}`' for c in newColumns) + ' FROM items ORDER BY id'
 
 
@@ -123,12 +123,13 @@ counts = dict(items=changed(adopted), masks=changed(['placeable']), placementTyp
               orientations=changed(['placeable_default_heading', 'placeable_default_pitch', 'placeable_default_roll']),
               rotationLocks=changed(['disable_placement_rotation']), freePlacementLocks=changed(['disable_free_placement']),
               limits=changed(['max_per_real_estate']), named=sum(after[i]['housepet_file_name'] != '' for i in after),
+              definitions=changed(['real_estate_definition_id']), upkeeps=changed(['real_estate_upkeep_id']),
               trophyBenefits=changed(['trophy_benefit_id']), interactives=changed(['interactive_object']),
               respawns=changed(['npc_respawn_interval']),
               newlyPlaceable=sum(before[i]['placeable'] == '0' and after[i]['placeable'] != '0' for i in after))
 assert counts == dict(items=11082, masks=10809, placementTypes=8105, ignoreCollisions=1, scaleMinimums=9432, scaleMaximums=9091,
                       defaultScales=9091, orientations=165, rotationLocks=301, freePlacementLocks=2, limits=43, named=568,
-                      trophyBenefits=40, interactives=0, respawns=296,
+                      definitions=6, upkeeps=21, trophyBenefits=40, interactives=0, respawns=296,
                       newlyPlaceable=9090), f'adopted counts differ from those measured: {counts}'
 print(f"adoption: {counts['items']} items changed: {counts['masks']} masks ({counts['newlyPlaceable']} newly placeable), "
       f"{counts['placementTypes']} placement types, {counts['ignoreCollisions']} ignore-collisions, {counts['scaleMinimums']} scale "
