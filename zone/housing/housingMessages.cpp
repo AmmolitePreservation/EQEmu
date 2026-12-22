@@ -1,5 +1,6 @@
 #include "housingMessages.h"
 
+#include "housingCatalog.h"
 #include "housingGeometry.h"
 
 namespace housing {
