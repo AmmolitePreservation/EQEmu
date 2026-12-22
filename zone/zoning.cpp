@@ -26,6 +26,7 @@
 #include "quest_parser_collection.h"
 #include "string_ids.h"
 #include "worldserver.h"
+#include "housing/housing.h"
 #include "zone.h"
 
 #include "bot.h"
@@ -543,6 +544,7 @@ void Client::DoZoneSuccess(ZoneChange_Struct *zc, uint16 zone_id, uint32 instanc
 		// World is still told the client is zoning, as a zone change elsewhere tells it: the client logs in to world again
 		// as its client list entry's character, which the leave at disconnect would otherwise clear as a camp.
 		UpdateWho(1);
+		housing::onLeavingWorldLoop(this);
 		auto outapp = new EQApplicationPacket(OP_ZoneChange, sizeof(ZoneChange_Struct));
 		ZoneChange_Struct* zc2 = (ZoneChange_Struct*) outapp->pBuffer;
 		strcpy(zc2->char_name, GetName());

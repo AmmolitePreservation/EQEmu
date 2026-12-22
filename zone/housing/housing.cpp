@@ -346,6 +346,18 @@ namespace housing {
       return ordered;
     }
 
+    void sendRecordRemoval(Client *client, const Session &state, uint32 id) {
+      if (state.relatedIds.count(id)) {
+        WireWriter drop;
+        drop.u32(id);
+        sendMessage(client, OP_RealEstateItemListDrop, drop);
+        if (state.accessLists.count(id)) {
+          sendMessage(client, OP_RealEstateAccessListRemove, accessListRemoveMessage(id));
+        }
+      }
+      sendMessage(client, OP_RealEstateProperty, propertyRecord(state.properties.at(id), RecordFields{0, std::nullopt, {}, {}, {}, 0}));
+    }
+
     void sendPropertyLists(Client *client, const Session &state) {
       std::vector<uint32> listC;
       for (uint32 id : state.ownedIds) {
@@ -684,6 +696,16 @@ namespace housing {
     }
   }
 
+  // Live's client empties its property records whenever its game loop ends, at a zone change or a camp; RoF2 keeps them, so the
+  // zone being left takes them back.
+  void onLeavingWorldLoop(Client *client) {
+    if (const Session *state = session(client)) {
+      for (uint32 id : state->knownIds) {
+        sendRecordRemoval(client, *state, id);
+      }
+    }
+  }
+
   void onDisconnect(Client *client) {
     closeContainerOf(client);
     forgetAnchorOffer(client);
@@ -794,15 +816,7 @@ namespace housing {
         if (fresh.properties.count(id)) {
           continue;
         }
-        if (old->relatedIds.count(id)) {
-          WireWriter drop;
-          drop.u32(id);
-          sendMessage(client, OP_RealEstateItemListDrop, drop);
-          if (old->accessLists.count(id)) {
-            sendMessage(client, OP_RealEstateAccessListRemove, accessListRemoveMessage(id));
-          }
-        }
-        sendMessage(client, OP_RealEstateProperty, propertyRecord(old->properties.at(id), RecordFields{0, std::nullopt, {}, {}, {}, 0}));
+        sendRecordRemoval(client, *old, id);
       }
       sendPropertyLists(client, fresh);
       for (const auto &[id, list] : fresh.accessLists) {

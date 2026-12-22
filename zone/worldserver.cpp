@@ -426,6 +426,7 @@ void WorldServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p)
 			}
 			else {
 				entity->CastToClient()->UpdateWho(1);
+				housing::onLeavingWorldLoop(entity->CastToClient());
 				strn0cpy(zc2->char_name, entity->CastToMob()->GetName(), 64);
 				zc2->zoneID = ztz->requested_zone_id;
 				zc2->instanceID = ztz->requested_instance_id;

@@ -40,6 +40,7 @@ namespace housing {
   void onGuildChanged(Client *client);
   bool guildTrophiesOptedIn(Client *client);
   uint32 guildTrophyTime(uint32 guildId);
+  void onLeavingWorldLoop(Client *client);
   void onDisconnect(Client *client);
   uint32 hostedCopyPropertyId();
   void handleServerPacket(ServerPacket *pack);
