@@ -214,7 +214,7 @@ Three extensions the owner wants, all in scope: **private zones as house and gui
 3. **Plot authoring is a first-class tool**: an in-game GM command that defines a plot's region box (position, size, heading) and its definition on any map, used by all three extensions and by standard neighborhoods alike.
 4. **Housing rules are read in the zone's context**, so a zone's `ruleset` can tune housing per zone (X3).
 
-**To verify:** that placed objects render outside the housing zones (house exteriors and furniture use global models, but it needs a test; the diagnostics plugin shows it directly: a world object whose actor stays 0 has no body); plot authoring accuracy against the client's own containment (the plugin recomputes it); zone-in traffic in a busy public zone (X3).
+**Tested on peridothousing (2026-12-22, `sql/lab/customHousing.sql`):** a house, a chair and a forge draw with their own models in East Commonlands and in the Plane of Hate, stop a walking character and can be stood on; a plot box authored in game, turned 30 degrees, holds the same points for the client and the server to half a unit; a Plane of Hate house is entered, furnished and left by its front door, which opens Manage on a right click; East Commonlands works as a neighborhood (the gate's window, the entry line, border stones, Plot Search and its path, buying and selling, a price and an upkeep in a currency of its own) and as a public zone with plots and an apartment; switched off, the public zone sends no region and its stones and doors do nothing, an apartment's visitor still gets out, and its upkeep pauses. **To verify:** zone-in traffic in a busy public zone (X3).
 
 ## Chunk 2: the item tail (F1)
 

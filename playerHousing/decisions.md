@@ -110,7 +110,7 @@ In order: process and foundational first, then the extras (structure before cont
 ### Q6. X1/X2 housing-version zone data: header flags and zone lines (decided)
 
 - **Decided (1):** Live's housing values for bind and the rest; weather is the housing zone row's own (the source zone's by default, any custom weather kept); forage and fishing are per housing zone, authored as data, none unless authored (EXT-24, EXT-25). Configuration, not code.
-- **Decided (2):** configurable like any zone, through EQEmu's zone_points (EXT-8). The owner's default is (c), each line's normal destination; an author may send a line to the property's exit (a) instead, if that design stays simple.
+- **Decided (2):** configurable like any zone, through EQEmu's zone_points (EXT-8). The owner's default is (c), each line's normal destination; an author may send a line to the property's exit (a) instead, if that design stays simple. It is a script of the housing version, with no code of its own (extras.md, Making one).
 
 - **Question:** Geometry fields always come from the source zone. For the rest: (1) which non-geometric header flags (ZoneType, bNoBind, forage and fishing tables, weather)? (2) what does a zone line inside a private copy do?
 - **Options:** (1a) Live's housing values (ZoneType 1, bNoBind 1, forage and fishing -1; neighborhood weather for X2); (1b) the source zone's values; (2a) send the player to the house's yard (X1) or the neighborhood exit (X2); (2b) cancel quietly; (2c) map each line to its normal destination.

@@ -4,6 +4,16 @@ The owner's extra features beyond Live's housing: a regular zone as a house or g
 
 **Verdict.** The owner is right for houses and neighborhoods: the RoF2 client has no housing zone gate, and with the right messages and data a regular zone works as an interior (X1), a neighborhood (X2) or a public plot host (X3). Three client-side limits remain: the guild bank is tied to a zone-table flag compiled into eqgame.exe (X1 halls only), the neighborhood's door models load only where a client text file lists them (X2/X3), and the client can load only zone ids its built-in table registers. Two Live-dictated fixes matter most for all three: records must go out as 0x63fd, since 0x4f09 removes them (REC-1), and every zone-in in every zone must clear regions (REG-2).
 
+### Making one
+
+The worked example is `sql/lab/customHousing.sql`, loaded on peridothousing only: a Plane of Hate house (X1), East Commonlands as a neighborhood (X2), and the public East Commonlands with a plot (X3) and an apartment (X4).
+
+- **A private copy's zone** is a `zone` row of the host zone under a version of its own (the example's 100), its geometry the host's, with housing's bind, expansion bypass and shutdown delay, and a `real_estate_zone_templates` row naming that zone, version and arrival point. It starts empty: spawns, doors, objects, ground spawns, forage and fishing are the rows of that version, and it has none until they are written.
+- **Zone lines** are `zone_points` rows of that version. Copied from the host's rows they lead where the public zone's lines do; a line without a row sends the character back. To lead a line of an interior to the plot's exit instead, the version's `player.lua` remembers the crossing in EVENT_ZONE, returns 1 (which brings the character back in), and calls `LeaveRealEstate()` in EVENT_ENTER_ZONE. Leaving from EVENT_ZONE itself does not work: the cancelled zone change undoes it. A line whose row names no zone does nothing on RoF2.
+- **A plot** is made in game: stand at its center and `#realestate region create <across> <along> [name]`; stand where its house's front door should lead and `#realestate definition create <id> <the id of a plot like it> <address>`; then `definition set <id> area_id <region>` and `definition child add <the neighborhood's or zone's definition> <id>`. World makes its property in every existing neighborhood, or in the public zone, at the next start. Its border stone is a `doors` row of open type 160 whose `real_estate_door_id` is the plot's definition, 0.13 above the ground.
+- **An apartment** is a plot with no items allowed and a house definition as its child; its door is a `doors` row of open type 161 with the plot's definition as `real_estate_door_id`. A small region around the door lets the owner manage it by right-clicking there; away from it the client answers "You must be inside a plot or house to use that."
+- **A currency of its own** is an item, an `alternate_currency` row, and its name twice: a `db_str` row and the client's `dbstr_us.txt` line, type 18 under the currency's id. A cost offers it as a second option (`real_estate_cost_items`, `sub_key` 1).
+
 ### X1. A regular zone as a house or guild-hall interior
 
 - **Client support:** Yes with data for houses. Guild halls need a 4-byte eqgame.exe zone-table patch for the guild bank, or hosting on the four flagged hall zones.
@@ -20,7 +30,7 @@ The owner's extra features beyond Live's housing: a regular zone as a house or g
 - **Client file patches (patcher):** None for houses. Optional: on-demand lines for the standard front-door models (Q7 b). For halls on unflagged zones: the eqgame.exe flags immediate (Q5 a, EXT-13).
 - **Blockers:**
   - The class-66 Guild Banker and /outputfile guildbank do nothing outside 345/737/738/751 without an eqgame.exe zone-table patch; no server data can set the flag (Q5).
-  - Standard front-door models load only inside their own interiors; a door without a model is dropped and can't be clicked (Q7).
+  - A door without a loadable model is dropped and can't be clicked: the standard front doors are on-demand lines of Peridot's `OnDemandResources.txt` (`content/onDemandDoorModels.txt`, Q7), so they draw and take clicks in any zone (seen in the Plane of Hate).
   - Live-only interiors 774/786/850/877 are not in RoF2's zone table (Q12).
 - **Open questions:** none; Q9 in the testing phase, Q12 in final polish.
 
@@ -38,8 +48,7 @@ The owner's extra features beyond Live's housing: a regular zone as a house or g
   - chr list lines for zone-only race spawns (EXT-15).
 - **Client file patches (patcher):** Border, pad and portal models per Q8 (recommended: OnDemandResources.txt lines). Optional maps/<zone>_N.txt plot layer (Q10).
 - **Blockers:**
-  - Border, pad and portal models load only in the neighborhood (borders also in katta): without the Q8 file the plot sign is missing and unclickable.
-  - Collision of EQG actors in an S3D map is untested (EXT-4).
+  - None left: border, pad and portal models are on-demand lines too (Q8), and placed EQG objects collide in an S3D zone (EXT-4).
 - **Acquisition:** in the random pool by listing its definition in Housing:RandomNeighborhoodDefinitions, or created by a per-template writ (EXT-33).
 - **Open questions:** none; Q10 in the testing phase.
 
