@@ -298,6 +298,14 @@ namespace housing {
 
     npcItems.clear();
     npcItemsWithoutRows.clear();
+    std::map<uint32, TrainingDummy> trainingDummies;
+    auto dummyLevels = content_db.QueryDatabase("SELECT item_id, level, armor_class FROM real_estate_training_dummy_levels");
+    if (!dummyLevels.Success()) {
+      problems.push_back(fmt::format("the training dummies' levels could not be read: {}", dummyLevels.ErrorMessage()));
+    }
+    for (auto row : dummyLevels) {
+      trainingDummies[Strings::ToUnsignedInt(row[0])].armorClasses[Strings::ToInt(row[1])] = Strings::ToBigInt(row[2]);
+    }
     const std::set<uint32> npcItemIdSet = npcItemIds();
     for (const auto &row : RealEstateNpcItemsRepository::All(content_db)) {
       if (!npcItemIdSet.count(row.item_id)) {
@@ -316,7 +324,15 @@ namespace housing {
         itemProblems.push_back(fmt::format("NPC item [{}] has race tag [{}]; RoF2 reads three upper-case characters; it cannot be placed", row.item_id, row.race_tag));
         continue;
       }
-      npcItems[row.item_id] = NpcItem{row.npc_type_id, row.mount_npc_type_id, row.race_tag, row.training_dummy != 0, {}};
+      std::optional<TrainingDummy> trainingDummy;
+      if (row.training_dummy) {
+        trainingDummy = trainingDummies[row.item_id];
+        if (!trainingDummy->armorClasses.count(1)) {
+          itemProblems.push_back(fmt::format("training dummy [{}] has no armor class at level 1 in real_estate_training_dummy_levels; it cannot be placed", row.item_id));
+          continue;
+        }
+      }
+      npcItems[row.item_id] = NpcItem{row.npc_type_id, row.mount_npc_type_id, row.race_tag, trainingDummy, {}};
     }
     auto actions = content_db.QueryDatabase("SELECT item_id, action_id, label_id, behavior FROM real_estate_npc_item_actions ORDER BY item_id, label_id");
     if (!actions.Success()) {

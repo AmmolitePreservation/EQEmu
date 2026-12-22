@@ -979,6 +979,24 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 )",
 		.content_schema_update = true,
 	},
+	ManifestEntry{
+		.version = 22,
+		.description = "2026_12_22_real_estate_training_dummy_levels",
+		.check = "SHOW TABLES LIKE 'real_estate_training_dummy_levels'",
+		.condition = "empty",
+		.match = "",
+		.sql =
+			R"(CREATE TABLE IF NOT EXISTS `real_estate_training_dummy_levels` (
+  `item_id` INT(11) UNSIGNED NOT NULL,
+  `level` TINYINT(3) UNSIGNED NOT NULL,
+  `armor_class` INT(11) UNSIGNED NOT NULL,
+  PRIMARY KEY (`item_id`, `level`),
+  CONSTRAINT `real_estate_training_dummy_level_item` FOREIGN KEY (`item_id`) REFERENCES `real_estate_npc_items` (`item_id`) ON DELETE CASCADE,
+  CONSTRAINT `real_estate_training_dummy_level_range` CHECK (`level` >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+)",
+		.content_schema_update = true,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,

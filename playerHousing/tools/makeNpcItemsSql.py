@@ -39,6 +39,7 @@ import rof2RaceTable  # noqa: E402
 
 exportsDirectory = os.path.join(here, '..', 'content', 'peridotExports')
 labelledActionsPath = os.path.join(here, '..', 'content', 'npcItemActions.tsv')
+trainingDummiesPath = os.path.join(here, '..', 'content', 'trainingDummies.tsv')
 authoringPath = os.path.join(here, '..', 'content', 'npcItemsToAuthor.md')
 gapsPath = os.path.join(here, '..', 'content', 'npcItemGaps.tsv')
 sqlPath = os.path.join(here, '..', 'sql', 'npcItems.sql')
@@ -324,6 +325,17 @@ def labelledActions():
   return dict(actions)
 
 
+def trainingDummyStats():
+  """Item id -> level, hit points and armor class by level, each dummy's report and level steps read on Live (content/trainingDummies.tsv)."""
+  stats = {}
+  for row in readTsv(trainingDummiesPath, 'utf-8'):
+    curve = {int(level): int(armorClass) for level, armorClass in (step.split(':') for step in row['armorClassByLevel'].split())}
+    if 1 not in curve or list(curve) != sorted(curve):
+      raise ValueError(f"dummy {row['itemId']}: its armor classes do not start at level 1 and rise by level")
+    stats[int(row['itemId'])] = {'level': int(row['level']), 'hitPoints': int(row['hitPoints']), 'armorClasses': curve}
+  return stats
+
+
 def vendorLists(live):
   """Vendor spawn name -> Live's item ids in the vendor's slot order, for the two guild hall vendors."""
   lists = collections.defaultdict(dict)
@@ -402,12 +414,12 @@ def compose(live):
   npcItems = peridotNpcItems(live)
   captures = spawnCaptures(live)
   sources = {'tags': raceTags(captures), 'analogues': creatureAnalogues(captures), 'liveItems': liveNpcItems(live), 'creatures': clickCreatures(),
-             'services': authoredServices(), 'mounts': authoredMounts(), 'actions': menuActions(live), 'labelledActions': labelledActions(), 'vendors': vendorLists(live),
+             'services': authoredServices(), 'mounts': authoredMounts(), 'actions': menuActions(live), 'labelledActions': labelledActions(), 'dummies': trainingDummyStats(), 'vendors': vendorLists(live),
              'peridotIds': peridotItemIds(), 'moduleKeys': {key['itemId'] for key in guildServices.keys(guildServices.readDestinations())},
              'captures': captures, 'rof2Tags': rof2RaceTable.readTable()}
   report = collections.Counter()
   notes, gaps = [], []
-  rows = {'npcTypes': [], 'tints': [], 'merchants': [], 'npcItems': [], 'actions': [], 'housepetNames': []}
+  rows = {'npcTypes': [], 'tints': [], 'merchants': [], 'npcItems': [], 'dummyLevels': [], 'actions': [], 'housepetNames': []}
   for itemId, item in npcItems.items():
     try:
       composeItem(itemId, item, sources, rows, report, notes)
@@ -484,6 +496,9 @@ def composeItem(itemId, item, sources, rows, report, notes):
         surname = f'Type - {liveItem["name"][len(liveDummyPrefix):]}'
         captured = [row for name, rows in sources['captures'].items() if name.startswith('Combat_Dummy_') for row in rows]
         look = standardLook(captured, what, decision['race'], decision['gender'], withLevel=False, lastname=surname)
+        stats = sources['dummies'][itemId]
+        if stats['level'] != decision['level']:
+          raise ValueError(f"{what}: Live's dummy is level {stats['level']}, section 1 says {decision['level']}")
       else:
         if not captured:
           raise ValueError(f'{what}: section 1 names it and Live has no capture of {liveItem["npcName"] if liveItem else "it"}')
@@ -492,6 +507,10 @@ def composeItem(itemId, item, sources, rows, report, notes):
         raise ValueError(f'{what}: the captures show class {look["Class"]}, section 1 says {decision["liveClass"]}')
       npc = baseNpc(itemId, npcName(displayedName), decision['level'], decision['race'], decision['gender'], kind, decision['size'])
       npc['class'] = decision['class']
+      if kind == 'dummy':
+        curve = stats['armorClasses']
+        npc.update(hp=stats['hitPoints'], AC=curve[max(level for level in curve if level <= stats['level'])], bodytype=0)
+        rows['dummyLevels'].extend((itemId, level, armorClass) for level, armorClass in curve.items())
       tintRow = applyLook(npc, look, decision['race'] in playableRaces)
       raceTag = look['raceTag']
       report[kind] += 1
@@ -584,6 +603,8 @@ def renderSql(rows):
   out.append(',\n'.join(f'    ({merchant}, {slot}, {sold}, -100, 0, 0, 255, 0, 65535, 100, -1, -1)' for merchant, slot, sold in rows['merchants']) + ';')
   out.append('  INSERT INTO real_estate_npc_items (item_id, npc_type_id, mount_npc_type_id, race_tag, training_dummy) VALUES')
   out.append(',\n'.join(f"    ({itemId}, {npcType}, 0, '{raceTag}', {dummy})" for itemId, npcType, raceTag, dummy in rows['npcItems']) + ';')
+  out.append('  INSERT INTO real_estate_training_dummy_levels (item_id, level, armor_class) VALUES')
+  out.append(',\n'.join(f'    ({itemId}, {level}, {armorClass})' for itemId, level, armorClass in rows['dummyLevels']) + ';')
   out.append('  INSERT INTO real_estate_npc_item_actions (item_id, action_id, label_id, behavior) VALUES')
   out.append(',\n'.join(f'    ({itemId}, {code}, {label}, {behavior})' for itemId, code, label, behavior in rows['actions']) + ';')
   for itemId, name in rows['housepetNames']:

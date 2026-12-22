@@ -403,7 +403,7 @@ namespace housing {
       return;
     }
     if (npcItem->trainingDummy && isTrainingDummyAction(action)) {
-      trainingDummyAction(client, npc, *npcType(npcItem->npcTypeId), action);
+      trainingDummyAction(client, npc, *npcType(npcItem->npcTypeId), *npcItem->trainingDummy, action);
       return;
     }
     const auto offered = std::find_if(npcItem->actions.begin(), npcItem->actions.end(), [&](const NpcItemAction &entry) { return entry.action == action; });

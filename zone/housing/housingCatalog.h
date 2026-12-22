@@ -8,6 +8,7 @@
 #include "../../common/repositories/real_estate_regions_repository.h"
 #include "../../common/repositories/real_estate_zone_templates_repository.h"
 
+#include <iterator>
 #include <map>
 #include <optional>
 #include <set>
@@ -62,11 +63,19 @@ namespace housing {
     PetBehavior behavior;
   };
 
+  struct TrainingDummy {
+    // Level to armor class; a level between two takes the lower's, one past the last the last's.
+    std::map<int, int64> armorClasses;
+    int64 armorClassAt(int level) const {
+      return std::prev(armorClasses.upper_bound(level))->second;
+    }
+  };
+
   struct NpcItem {
     uint32 npcTypeId;
     uint32 mountNpcTypeId;
     std::string raceTag;
-    bool trainingDummy;
+    std::optional<TrainingDummy> trainingDummy;
     std::vector<NpcItemAction> actions;
   };
 
