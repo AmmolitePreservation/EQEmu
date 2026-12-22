@@ -1801,7 +1801,6 @@ struct ServerHousingEvent_Struct {
 	uint32 origin_zone_id;
 	uint32 origin_instance_id;
 	uint32 property_id;
-	uint32 revision;
 	uint32 payload_size;
 	uint8  payload[0];
 };

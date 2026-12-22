@@ -44,7 +44,6 @@ namespace housing {
     event->origin_zone_id = zone->GetZoneID();
     event->origin_instance_id = zone->GetInstanceID();
     event->property_id = propertyId;
-    event->revision = 0;
     event->payload_size = static_cast<uint32>(payload.size());
     if (!payload.empty()) {
       memcpy(event->payload, payload.data(), payload.size());

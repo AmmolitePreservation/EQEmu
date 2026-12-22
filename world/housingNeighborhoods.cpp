@@ -225,7 +225,6 @@ namespace housing {
       event->origin_zone_id = 0;
       event->origin_instance_id = 0;
       event->property_id = neighborhoodId;
-      event->revision = 0;
       event->payload_size = sizeof(created);
       memcpy(event->payload, &created, sizeof(created));
       ZSList::Instance()->SendPacketToBootedZones(announcement.get());

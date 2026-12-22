@@ -93,7 +93,8 @@ statements = [s for s in migration.split(';\n') if s.strip()]
 fresh(); sql(';\n'.join(statements[:12]) + ';\n'); sql(migration); verify('re-run after stopping mid-way')
 for name, extra in [('non_placeable_item_outside_known_patterns', "INSERT INTO items (id, Name, UNK224, UNK226) VALUES (999001, 'x', 0, 5);"),
                     ('placeable_item_without_one_plausible_layout',
-                     "INSERT INTO items (id, Name, UNK224, UNK233, UNK234, placeable, UNK236, UNK237) VALUES (999002, 'x', 12, 7, 99, 9, 12345, 5);")]:
+                     "INSERT INTO items (id, Name, UNK224, UNK233, UNK234, placeable, UNK236, UNK237) VALUES (999002, 'x', 12, 7, 99, 9, 12345, 5);"),
+                    ('housepet_capture_not_empty', "INSERT INTO items (id, Name, UNK232) VALUES (999003, 'x', 1);")]:
   fresh(extra)
   error = sql(migration, expectError=True)
   intact = sql("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='peq' AND TABLE_NAME='items' AND COLUMN_NAME='UNK224'").strip()
@@ -103,7 +104,8 @@ for name, extra in [('non_placeable_item_outside_known_patterns', "INSERT INTO i
 adoption = open(os.path.join(here, '..', 'sql', 'itemHousingAdoption.sql')).read()
 adopted = ['placeable', 'placement_type', 'placeable_ignore_collisions', 'placeable_scale_min', 'placeable_scale_max',
            'placeable_default_scale', 'placeable_default_heading', 'placeable_default_pitch', 'placeable_default_roll',
-           'disable_placement_rotation', 'disable_free_placement', 'max_per_real_estate', 'housepet_file_name']
+           'disable_placement_rotation', 'disable_free_placement', 'max_per_real_estate', 'housepet_file_name',
+           'trophy_benefit_id', 'interactive_object', 'npc_respawn_interval']
 selectAll = 'SELECT id, ' + ', '.join(f'CAST(`{c}` AS DOUBLE)' if c in floats else f'`{c}`' for c in newColumns) + ' FROM items ORDER BY id'
 
 
@@ -121,15 +123,19 @@ counts = dict(items=changed(adopted), masks=changed(['placeable']), placementTyp
               orientations=changed(['placeable_default_heading', 'placeable_default_pitch', 'placeable_default_roll']),
               rotationLocks=changed(['disable_placement_rotation']), freePlacementLocks=changed(['disable_free_placement']),
               limits=changed(['max_per_real_estate']), named=sum(after[i]['housepet_file_name'] != '' for i in after),
+              trophyBenefits=changed(['trophy_benefit_id']), interactives=changed(['interactive_object']),
+              respawns=changed(['npc_respawn_interval']),
               newlyPlaceable=sum(before[i]['placeable'] == '0' and after[i]['placeable'] != '0' for i in after))
 assert counts == dict(items=11082, masks=10809, placementTypes=8105, ignoreCollisions=1, scaleMinimums=9432, scaleMaximums=9091,
                       defaultScales=9091, orientations=165, rotationLocks=301, freePlacementLocks=2, limits=43, named=568,
+                      trophyBenefits=40, interactives=0, respawns=296,
                       newlyPlaceable=9090), f'adopted counts differ from those measured: {counts}'
 print(f"adoption: {counts['items']} items changed: {counts['masks']} masks ({counts['newlyPlaceable']} newly placeable), "
       f"{counts['placementTypes']} placement types, {counts['ignoreCollisions']} ignore-collisions, {counts['scaleMinimums']} scale "
       f"minimums, {counts['scaleMaximums']} maximums, {counts['defaultScales']} default scales, {counts['orientations']} "
       f"orientations, {counts['rotationLocks']} rotation locks, {counts['freePlacementLocks']} free-placement locks, "
-      f"{counts['limits']} limits; {counts['named']} NPC items named")
+      f"{counts['limits']} limits, {counts['trophyBenefits']} trophy benefits, {counts['respawns']} respawn intervals; "
+      f"{counts['named']} NPC items named")
 backwards = [i for i in after if after[i]['placeable'] != '0'
              and float(after[i]['placeable_scale_min']) > float(after[i]['placeable_scale_max'])]
 assert not backwards, f'{len(backwards)} placeable items hold a scale minimum above their maximum: {backwards[:20]}'
