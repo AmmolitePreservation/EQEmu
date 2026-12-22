@@ -97,17 +97,29 @@ namespace housing {
       return true;
     }
 
+    // The regions around the GM that this zone's plots use, and those no definition uses yet.
     void listRegionsHere(Client *client) {
       int found = 0;
+      std::set<uint32> definitionsHere;
+      if (const Session *state = session(client)) {
+        for (uint32 id : state->hostedIds) {
+          definitionsHere.insert(state->properties.at(id).definition_id);
+        }
+      }
       for (const auto &[id, region] : catalog().allRegions()) {
         if (!regionContains(regionBox(region), client->GetX(), client->GetY(), client->GetZ())) {
           continue;
         }
         std::vector<std::string> users;
+        bool isUsedHere = false;
         for (const auto &[definitionId, entry] : catalog().allDefinitions()) {
           if (entry.row.area_id == id) {
             users.push_back(fmt::format("{} ({})", definitionId, entry.row.name));
+            isUsedHere = isUsedHere || definitionsHere.count(definitionId);
           }
+        }
+        if (!users.empty() && !isUsedHere) {
+          continue;
         }
         say(client, fmt::format("Region {} '{}': center ({:.1f}, {:.1f}, {:.1f}), across {:.1f}, along {:.1f}, height {:.1f}, heading {:.1f}; definitions: {}",
           id, region.name, region.x, region.y, region.z, region.size_x, region.size_y, region.size_z, region.heading, users.empty() ? "none" : Strings::Join(users, ", ")));

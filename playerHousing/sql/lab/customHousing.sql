@@ -18,6 +18,12 @@ BEGIN NOT ATOMIC
   INSERT INTO zone SELECT * FROM lab_zone;
   DROP TEMPORARY TABLE lab_zone;
 
+  -- The neighborhood's zone lines lead where the public zone's do (decisions.md Q6).
+  CREATE TEMPORARY TABLE lab_line AS SELECT * FROM zone_points WHERE zone = 'ecommons' AND version = 0;
+  UPDATE lab_line SET id = id + (SELECT MAX(z.id) FROM zone_points z), version = 100;
+  INSERT INTO zone_points SELECT * FROM lab_line;
+  DROP TEMPORARY TABLE lab_line;
+
   INSERT INTO real_estate_zone_templates (dz_id, zone_id, zone_version, zone_in_x, zone_in_y, zone_in_z, zone_in_heading) VALUES
     (90022, 22, 100, -1485, 9.2, -51, 0),
     (90023, 22, 0, -1485, 9.2, -51, 0),
@@ -41,13 +47,26 @@ BEGIN NOT ATOMIC
   INSERT INTO real_estate_definitions SELECT * FROM lab_definition WHERE id = 9100;
   UPDATE lab_definition SET id = 9200, name = 'East Commonlands', type = 1, dz_id = 90023 WHERE id = 9100;
   INSERT INTO real_estate_definitions SELECT * FROM lab_definition WHERE id = 9200;
-  -- The plots, priced as an ordinary Sunrise Hills plot
+  -- A currency of its own: its item, its name for the client (category 18; the client's dbstr_us.txt takes the row too), and the price
+  -- and upkeep of 2 Merchant Road in coin or in it.
+  CREATE TEMPORARY TABLE lab_mark AS SELECT * FROM items WHERE id = (SELECT item_id FROM alternate_currency WHERE id = 23);
+  UPDATE lab_mark SET id = 990002, Name = 'Merchant Guild Mark', lore = 'Merchant Guild Mark';
+  INSERT INTO items SELECT * FROM lab_mark;
+  DROP TEMPORARY TABLE lab_mark;
+  INSERT INTO alternate_currency (id, item_id) VALUES (100, 990002);
+  INSERT INTO db_str (id, type, value) VALUES (100, 18, 'Merchant Guild Marks');
+  INSERT INTO real_estate_costs (id, name) VALUES (9100, 'Plot purchase, 84pp or 20 marks'), (9101, 'Plot upkeep, 8.4pp or 1 mark a day');
+  INSERT INTO real_estate_cost_options (cost_id, option_key) VALUES (9100, 0), (9100, 1), (9101, 0), (9101, 1);
+  INSERT INTO real_estate_cost_items (cost_id, option_key, currency, sub_key, amount) VALUES (9100, 0, 0, 0, 84000), (9100, 1, 100, 1, 20), (9101, 0, 0, 0, 8400), (9101, 1, 100, 1, 1);
+
+  -- The plots, priced as an ordinary Sunrise Hills plot, 2 Merchant Road in marks as well
   UPDATE lab_definition SET id = 9101, name = '1 Merchant Road', address = '1 Merchant Road', area_id = 9101, switch_x = -1459, switch_y = 110, switch_z = -54.5,
     switch_heading = 0, exit_zone_id = 22, exit_zone_version = 100, exit_x = -1560, exit_y = 110, exit_z = -51, exit_heading = 128 WHERE id = 101;
   INSERT INTO real_estate_definitions SELECT * FROM lab_definition WHERE id = 9101;
-  UPDATE lab_definition SET id = 9102, name = '2 Merchant Road', address = '2 Merchant Road', area_id = 9102, switch_y = -110, exit_y = -110 WHERE id = 9101;
+  UPDATE lab_definition SET id = 9102, name = '2 Merchant Road', address = '2 Merchant Road', area_id = 9102, switch_y = -110, exit_y = -110, cost_definition_id = 9100, upkeep_definition_id = 9101 WHERE id = 9101;
   INSERT INTO real_estate_definitions SELECT * FROM lab_definition WHERE id = 9102;
-  UPDATE lab_definition SET id = 9201, name = '1 Tunnel Road', address = '1 Tunnel Road', area_id = 9201, switch_y = 110, exit_y = 110, exit_zone_version = 0 WHERE id = 9102;
+  UPDATE lab_definition d JOIN real_estate_definitions ordinary ON ordinary.id = 9101 SET d.id = 9201, d.name = '1 Tunnel Road', d.address = '1 Tunnel Road', d.area_id = 9201,
+    d.switch_y = 110, d.exit_y = 110, d.exit_zone_version = 0, d.cost_definition_id = ordinary.cost_definition_id, d.upkeep_definition_id = ordinary.upkeep_definition_id WHERE d.id = 9102;
   INSERT INTO real_estate_definitions SELECT * FROM lab_definition WHERE id = 9201;
   UPDATE lab_definition SET id = 9202, name = 'The Tunnel Loft', address = 'The Tunnel Loft', area_id = 9202, max_items = 0, max_non_real_estate_items = 0, max_npc_items = 0,
     max_children = 0, switch_x = -1519, switch_y = -110, exit_x = -1535, exit_y = -110 WHERE id = 9201;
