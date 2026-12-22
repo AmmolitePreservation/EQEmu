@@ -1,5 +1,6 @@
 #include "housingGuildTrophies.h"
 
+#include "cliententry.h"
 #include "clientlist.h"
 #include "wguild_mgr.h"
 #include "worlddb.h"
