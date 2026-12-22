@@ -266,7 +266,7 @@ namespace housing {
   }
 
   // An interior runs in its own copy; anything else stands where its root runs: a neighborhood's copy, or a zone root's instance 0.
-  void moveInto(Client *client, const Property &property, const std::optional<glm::vec4> &point) {
+  void moveInto(Client *client, const Property &property, const std::optional<glm::vec3> &point) {
     const Property place = isInterior(property) ? property : rootOf(database, property);
     const ZoneTemplate &zoneTemplate = templateOf(place);
     uint16 instance = 0;
@@ -276,9 +276,9 @@ namespace housing {
         throw std::runtime_error(fmt::format("[{}] could not be added to instance [{}]", client->GetCleanName(), instance));
       }
     }
-    const glm::vec4 destination = point ? *point : glm::vec4(zoneTemplate.zone_in_x, zoneTemplate.zone_in_y, zoneTemplate.zone_in_z, zoneTemplate.zone_in_heading);
+    const glm::vec3 destination = point.value_or(glm::vec3(zoneTemplate.zone_in_x, zoneTemplate.zone_in_y, zoneTemplate.zone_in_z));
     LogHousing("[{}] goes to property [{}] in zone [{}] instance [{}]", client->GetCleanName(), property.id, zoneTemplate.zone_id, instance);
-    client->MovePC(zoneTemplate.zone_id, instance, destination.x, destination.y, destination.z, destination.w);
+    client->MovePC(zoneTemplate.zone_id, instance, destination.x, destination.y, destination.z, zoneTemplate.zone_in_heading);
   }
 
   void enterProperty(Client *client, const Property &requested) {

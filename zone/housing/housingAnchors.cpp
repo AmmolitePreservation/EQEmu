@@ -23,7 +23,7 @@ namespace housing {
     constexpr size_t answerSize = 0x54;
     constexpr size_t nameLength = 64;
     constexpr uint32 none = 0xFFFFFFFF;
-    // Live landed 2.9 to 3.8 above the anchor (INT-7).
+    // Live lands the feet at the anchor's own height, facing as the zone's arrivals do, however the anchor or the caster is turned (INT-23).
     constexpr float landingHeight = 3.5f;
     // The client's anchor dialog closes after 30 s (0x4d3aa0).
     constexpr int64 offerSeconds = 30;
@@ -69,10 +69,6 @@ namespace housing {
       return rows.empty() ? std::nullopt : std::optional<PlacedItem>(rows.front());
     }
 
-    glm::vec4 landingOf(const PlacedItem &anchor, const Client *client) {
-      return glm::vec4(anchor.x, anchor.y, anchor.z + landingHeight, client->GetHeading());
-    }
-
     void sendOffer(Client *target, Mob *caster, const PlacedItem &anchor) {
       const std::string location = propertyName(anchor.property_id);
       WireWriter message;
@@ -107,7 +103,7 @@ namespace housing {
     }
 
     void moveToAnchor(Client *client, const PlacedItem &anchor, EntryCheck check) {
-      moveInto(client, *check.property, landingOf(anchor, client));
+      moveInto(client, *check.property, glm::vec3(anchor.x, anchor.y, anchor.z + landingHeight));
     }
   }
 

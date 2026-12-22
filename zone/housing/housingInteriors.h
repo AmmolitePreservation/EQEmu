@@ -29,7 +29,7 @@ namespace housing {
   };
 
   EntryCheck checkEntry(Client *client, uint32 propertyId);
-  void moveInto(Client *client, const Property &property, const std::optional<glm::vec4> &point);
+  void moveInto(Client *client, const Property &property, const std::optional<glm::vec3> &point);
   void enterProperty(Client *client, const Property &property);
   void leaveForExitPoint(Client *client);
   void moveToPlot(Client *client, const Property &plot);
