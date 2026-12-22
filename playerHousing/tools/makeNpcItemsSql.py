@@ -42,6 +42,7 @@ exportsDirectory = os.path.join(here, '..', 'content', 'peridotExports')
 labelledActionsPath = os.path.join(here, '..', 'content', 'npcItemActions.tsv')
 behaviorEndsPath = os.path.join(here, '..', 'content', 'petBehaviorEnds.tsv')
 trainingDummiesPath = os.path.join(here, '..', 'content', 'trainingDummies.tsv')
+bodyTypesPath = os.path.join(here, '..', 'content', 'petBodyTypes.tsv')
 assumedMenusPath = os.path.join(here, '..', 'content', 'npcItemAssumedMenus.tsv')
 authoringPath = os.path.join(here, '..', 'content', 'npcItemsToAuthor.md')
 gapsPath = os.path.join(here, '..', 'content', 'npcItemGaps.tsv')
@@ -71,7 +72,7 @@ peridotDummyPrefix, liveDummyPrefix = 'Decorative Dummy: ', 'Training Dummy: '
 # RoF2 has no class 74, Live's Personal-Tribute Master: the owner's 63 (NPC-9).
 classesPastRoF2 = {74: 63}
 playableRaces = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 128, 130, 330, 522}
-animalBodyType, humanoidBodyType = 21, 1
+familiarBodyType, humanoidBodyType = 31, 1
 petRunSpeed = 1.25
 hitPointsPerLevel, armorClassPerLevel = 100, 5
 nameLimit = 31
@@ -143,7 +144,7 @@ def spawnCaptures(live):
   captures = collections.defaultdict(list)
   for path in sorted(glob.glob(os.path.join(live, 'master', 'fields', 'spawns', '*.tsv'))):
     for row in readTsv(path):
-      captures[re.sub(r'\d+$', '', row['name'])].append(row)
+      captures[re.sub(r'\d\d$', '', row['name'])].append(row)
   if not captures:
     raise ValueError(f'{live} has no master/fields/spawns tables')
   return captures
@@ -337,6 +338,11 @@ def behaviorEnds():
   return dict(ends)
 
 
+def petBodyTypes():
+  """Spawn name -> body type of the house pets that are no familiar on Live (content/petBodyTypes.tsv); every other one read there is."""
+  return {row['npcName']: int(row['bodyType']) for row in readTsv(bodyTypesPath, 'utf-8')}
+
+
 def trainingDummyStats():
   """Item id -> level, hit points and armor class by level, each dummy's report and level steps read on Live (content/trainingDummies.tsv)."""
   stats = {}
@@ -426,7 +432,7 @@ def compose(live):
   npcItems = peridotNpcItems(live)
   captures = spawnCaptures(live)
   sources = {'tags': raceTags(captures), 'analogues': creatureAnalogues(captures), 'liveItems': liveNpcItems(live), 'creatures': clickCreatures(),
-             'services': authoredServices(), 'mounts': authoredMounts(), 'actions': menuActions(live), 'labelledActions': labelledActions(), 'behaviorEnds': behaviorEnds(), 'dummies': trainingDummyStats(), 'vendors': vendorLists(live),
+             'services': authoredServices(), 'mounts': authoredMounts(), 'actions': menuActions(live), 'labelledActions': labelledActions(), 'behaviorEnds': behaviorEnds(), 'bodyTypes': petBodyTypes(), 'dummies': trainingDummyStats(), 'vendors': vendorLists(live),
              'peridotIds': peridotItemIds(), 'moduleKeys': {key['itemId'] for key in guildServices.keys(guildServices.readDestinations())},
              'captures': captures, 'rof2Tags': rof2RaceTable.readTable()}
   report = collections.Counter()
@@ -488,7 +494,6 @@ def summonedPet(itemId, item, what, sources, notes):
     raise LookGap(f'{what}: no capture gives race {race} an actor tag')
   npc = baseNpc(itemId, npcName(' '.join(displayedName.split())), level, race, gender, 'pet', size(height, what))
   npc.update(texture=max(texture, 0), helmtexture=max(int(creature['helmtexture']), 0))
-  npc['bodytype'] = int(creature['bodytype']) if creatureKind == 'familiar' else animalBodyType
   return npc, tag, f'pet from {creatureKind}, named by {source}'
 
 
@@ -560,13 +565,16 @@ def composeItem(itemId, item, sources, rows, report, notes):
       npc['merchant_id'] = npc['id']
       sold = [key for key in vendors[assistantVendor] if key in moduleKeys and key in peridotIds]
       listed = [key['itemId'] for key in guildServices.soldKeys(guildServices.keys(guildServices.readDestinations()))]
-      if sold != listed:
+      # Live reorders his list from patch to patch, so only what he sells is compared.
+      if sorted(sold) != sorted(listed):
         raise ValueError(f"the Teleportation Assistant's Live list {sold} is not the keys sql/guildServices.sql sells {listed}")
       notes.append(f'the Teleportation Assistant sells {len(sold)} of Live\'s {len(vendors[assistantVendor])} keys: '
                    f'{len([k for k in vendors[assistantVendor] if k not in moduleKeys])} go to zones RoF2 lacks or Live refused, '
                    f'{len([k for k in vendors[assistantVendor] if k in moduleKeys and k not in peridotIds])} are items Peridot lacks')
     if itemId in parcelMerchants:
       npc['is_parcel_merchant'] = 1
+    if kind == 'pet':
+      npc['bodytype'] = sources['bodyTypes'].get(npc['name'], familiarBodyType)
     raceTag = previewTag(sources['rof2Tags'], npc, raceTag, report)
     if len(raceTag) != 3 or not all(character.isdigit() or character.isupper() for character in raceTag):
       raise ValueError(f'{what}: race tag {raceTag!r} is not three upper-case characters')
@@ -629,8 +637,7 @@ def renderSql(rows):
   out.append(',\n'.join(f'    ({itemId}, {code}, {label}, {behavior})' for itemId, code, label, behavior in rows['actions']) + ';')
   if rows['behaviorEnds']:
     out.append('  INSERT INTO real_estate_npc_item_behavior_ends (item_id, behavior, seconds, line) VALUES')
-    out.append(',
-'.join(f'    ({itemId}, {behavior}, {seconds}, {guildServices.quote(line)})' for itemId, behavior, seconds, line in rows['behaviorEnds']) + ';')
+    out.append(',\n'.join(f'    ({itemId}, {behavior}, {seconds}, {guildServices.quote(line)})' for itemId, behavior, seconds, line in rows['behaviorEnds']) + ';')
   for itemId, name in rows['housepetNames']:
     out.append(f"  UPDATE items SET housepet_file_name = {guildServices.quote(name)} WHERE id = {itemId} AND housepet_file_name = '';")
   for itemId, name, liveName in rows['itemNames']:

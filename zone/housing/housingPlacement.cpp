@@ -916,6 +916,16 @@ namespace housing {
       }
     }
 
+    // Live lets several edit one item at once: when one sets it down the others keep their previews, and read that it has moved.
+    // RoF2 prints that itself (5225) when the entry of the item being placed is replaced.
+    void tellOtherEditors(const Client *mover, const PlacedItem &row) {
+      forEachSession([&](Client *editor, Session &editorState) {
+        if (editor != mover && editorState.placement && editorState.placement->sourceRecordId == row.id && editorState.placement->sourcePropertyId == row.property_id) {
+          sendMessage(editor, OP_RealEstateItemReplace, itemReplacement(row, editorState.properties.at(row.property_id).owner_character_id));
+        }
+      });
+    }
+
     // The events: the owners each changed property had and has, and per item list the records withdrawn from it and placed in it.
     void announce(const Applied &applied) {
       for (const auto &[propertyId, owners] : applied.changedProperties) {
@@ -1400,6 +1410,7 @@ namespace housing {
     state->placement.reset();
     sendItemResult(client, ItemResult::success);
     finishApplied(applied, "placement commit");
+    tellOtherEditors(client, placed);
     LogHousing("[{}] placed record [{}] (item [{}]) in property [{}] at ({}, {}, {})", client->GetCleanName(), placed.id, placed.item_id, placed.property_id, placed.x, placed.y, placed.z);
   }
 

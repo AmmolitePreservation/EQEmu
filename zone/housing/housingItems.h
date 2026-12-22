@@ -25,6 +25,7 @@ namespace housing {
   std::unique_ptr<EQ::ItemInstance> itemInstance(const PlacedItem &row);
   WireWriter itemList(uint32 propertyId, uint32 holderOwnerId, const std::vector<PlacedItem> &rows, const HeldInstances &instances,
     const std::map<uint32, CharacterIdentity> &owners);
+  WireWriter itemReplacement(const PlacedItem &row, uint32 holderOwnerId);
   std::optional<PlacedItem> placedItem(uint32 propertyId, uint32 recordId);
 }
 

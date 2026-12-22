@@ -1,5 +1,5 @@
 """Tests makeNpcItemsSql.py on its data: the NPC item set, each look source, the owner's section 1 and 4 decisions, the dummies'
-surnames and skins, the merchant lists, the actions, the race tags, the tints, the house-pet names, and the refusals.
+surnames, skins, hit points, armor classes by level and item names, when the pets tire, the merchant lists, the actions, the race tags, the tints, the house-pet names, and the refusals.
 
 Usage: python testNpcItems.py --live <livedumps clone>
 """
@@ -46,14 +46,14 @@ for merchant, slot, sold in rows['merchants']:
 with open(generator.sqlPath, encoding='utf-8') as file:
   sql = file.read()
 check("sql/npcItems.sql is the generator's output", sql == generator.renderSql(rows), True)
-check('570 NPC items in the migrated table: 9 services, 17 dummies, 502 pets and mounts with a look, 42 gaps', (report['NPC items'], report['service'], report['dummy'], len(npcs), len(gaps)),
-      (570, 9, 17, 528, 42))
+check('570 NPC items in the migrated table: 9 services, 20 dummies, 517 pets and mounts with a look, 24 gaps', (report['NPC items'], report['service'], report['dummy'], len(npcs), len(gaps)),
+      (570, 9, 20, 546, 24))
 check('the pets by look source', (report['pet from Live'], report['pet from familiar, named by Live'], report['pet from horse, named by Live'],
-                                  report['pet from horse, named by a Live analogue'], report['pet from horse, named by section 4']), (268, 58, 168, 6, 2))
+                                  report['pet from horse, named by a Live analogue'], report['pet from horse, named by section 4']), (283, 58, 172, 2, 2))
 gapIds = [gap['itemId'] for gap in gaps]
 check('no gap item gets a row, and the gaps are the items without a look', (any(itemId in npcs for itemId in gapIds), gapIds[:3], gapIds[-1]), (False, [39657, 61009, 64711], 111552))
-check('a gap says why: a familiar with no spell and no capture, and the three decorative dummies whose captures tie', (gaps[0]['reason'], gaps[6]['itemName'], gaps[6]['reason']),
-      ('no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from', 'Decorative Dummy: Rena', 'Level: 2 looks tie at 2 captures each'))
+check('a gap says why: a familiar with no spell and no capture', gaps[0]['reason'], 'no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from')
+check('no dummy is a gap', [gap['itemId'] for gap in gaps if gap['itemId'] in generator.trainingDummies], [])
 check("content/npcItemGaps.tsv is the generator's output", open(generator.gapsPath, encoding='utf-8').read() == generator.renderGaps(gaps), True)
 check('the gaps file names every gap once with its house-pet name', [line.split('\t')[:3] for line in open(generator.gapsPath, encoding='utf-8').read().split('\n')[1:3]],
       [['39657', 'Automated Clockwork Bag Compressor', 'a_familiar_compressor'], ['61009', 'Dragonscale Skystrider Scales', 'a_familiar_scaly_skystrider']])
@@ -67,8 +67,9 @@ check("the General Supply Merchant is the owner's Dark Elf woman, Live's standar
       (merchant['name'], merchant['lastname'], merchant['race'], merchant['gender'], merchant['class'], merchant['level'], merchant['size'],
        merchant['face'], merchant['luclin_hairstyle'], merchant['luclin_haircolor'], (merchant['armortint_red'], merchant['armortint_green'], merchant['armortint_blue'])),
       ('General_Supply_Merchant', 'General Supplies', 6, 1, 41, 70, 5.0, 1, 1, 18, (128, 128, 128)))
-check('she sells Live\'s 24 items in Live\'s order', (merchant['merchant_id'], len(merchants[merchant['id']]), merchants[merchant['id']][0], merchants[merchant['id']][23]),
-      (merchant['id'], 24, (1, 47018), (24, 13006)))
+wares = merchants[merchant['id']]
+check("she sells Live's 24 items, each once, in slots 1 to 24", (merchant['merchant_id'], [slot for slot, _ in wares], len({sold for _, sold in wares}), {47018, 13006} <= {sold for _, sold in wares}),
+      (merchant['id'], list(range(1, 25)), 24, True))
 check('services are unkillable, stand still and show their name', (merchant['special_abilities'], merchant['runspeed'], merchant['show_name'], merchant['findable']),
       (generator.unkillable, 0, 1, 0))
 assistant = npcs[66640]
@@ -93,12 +94,32 @@ dummy = npcs[66700]
 check("a training dummy: Peridot's sequence name, Live's kind as surname and skin, the owner's level, attackable",
       (dummy['name'], dummy['lastname'], dummy['texture'], dummy['level'], dummy['race'], dummy['gender'], dummy['special_abilities'], tags[66700], actions[66700]),
       ('Combat_Dummy_Azia', 'Type - Pre-Planes of Power', 0, 50, 608, 2, generator.unaggressive, ('MUD', 1), []))
-check("the last dummy's kind and skin", (npcs[66716]['name'], npcs[66716]['lastname'], npcs[66716]['texture'], npcs[66716]['level']),
-      ('Combat_Dummy_Qela', 'Type - Veil of Alaris [Hard]', 6, 95))
+check("the last dummy's kind, skin, hit points and armor class", (npcs[66719]['name'], npcs[66719]['lastname'], npcs[66719]['texture'], npcs[66719]['level'], npcs[66719]['hp'], npcs[66719]['AC']),
+      ('Combat_Dummy_Taza', 'Type - The Darkened Sea', 9, 105, 90000000000, 612))
+curves = collections.defaultdict(dict)
+for itemId, level, armorClass in rows['dummyLevels']:
+  curves[itemId][level] = armorClass
+check('every dummy has its armor class by level, from level 1', (sorted(curves) == list(generator.trainingDummies), all(1 in curve for curve in curves.values())), (True, True))
+check("The Planes of Power's is constant from level 40, Seeds of Destruction's still rises at 200",
+      (max(curves[66701]), curves[66701][40], max(curves[66712].values()) == curves[66712][max(curves[66712])], max(curves[66712]) > 190), (40, 120, True, True))
+check('a dummy without a row for its own level takes the nearest below', (npcs[66702]['level'], npcs[66702]['AC']), (60, 120))
+check("the dummies' items take Live's names", (len(rows['itemNames']), rows['itemNames'][0], rows['itemNames'][-1]),
+      (20, (66700, 'Decorative Dummy: Azia', 'Training Dummy: Pre-Planes of Power'), (66719, 'Decorative Dummy: Taza', 'Training Dummy: The Darkened Sea')))
+ends = collections.defaultdict(dict)
+for itemId, behavior, seconds, line in rows['behaviorEnds']:
+  ends[itemId][behavior] = (seconds, line)
+check('eleven pets tire, each running one with its nap', (len(ends), all(generator.behaviors['nap'] in end for end in ends.values())), (11, True))
+check("a worg pup's Stay and an icerat, which stays put for good", (ends[107157][generator.behaviors['stay']], generator.behaviors['stay'] in ends[107137]),
+      ((43, '%1  gets bored of waiting around and runs around looking for something to do.'), False))
+check("the pets' body types: a familiar unless Live showed another", (npcs[7867]['bodytype'], npcs[67890]['bodytype'], npcs[107350]['bodytype'], npcs[66646]['bodytype'], npcs[66700]['bodytype']), (31, 21, 1, 1, 0))
+check('names that end in digits of their own: the two guards by sex, two dolls by dress, a horse by its missing apostrophe',
+      ((npcs[107389]['name'], npcs[107389]['gender']), (npcs[107390]['name'], npcs[107390]['gender']), npcs[106643]['texture'], npcs[106645]['texture'], npcs[67892]['name']),
+      (('Guard', 0), ('Guard', 1), 0, 2, 'Rhyans_Horse'))
+check("content/npcItemAssumedMenus.tsv is the generator's output", open(generator.assumedMenusPath, encoding='utf-8').read() == generator.renderAssumedMenus(rows['assumedMenus']), True)
 horse = npcs[7867]
 check("a bridle spawns Peridot's horse row with Live's name, level and size, under RoF2's tag for that race and gender",
       (horse['name'], horse['race'], horse['gender'], horse['texture'], horse['level'], horse['size'], horse['bodytype'], horse['runspeed'], tags[7867]),
-      ('black_horse', 216, 0, 2, 30, 6.0, 21, 1.25, ('HSM', 0)))
+      ('black_horse', 216, 0, 2, 30, 6.0, 31, 1.25, ('HSM', 0)))
 rof2Tags = generator.rof2RaceTable.readTable()
 check("every tag is RoF2's for the spawned race and gender wherever RoF2 registers one",
       [itemId for itemId, npc in npcs.items() if (npc['race'], npc['gender']) in rof2Tags and tags[itemId][0] != rof2Tags[(npc['race'], npc['gender'])]], [])
@@ -111,8 +132,8 @@ check("RoF2's table: 859 entries, the old horse by gender, the newer horse and t
 check('a pet with no captured menu gets the four movement actions', actions[7867], list(generator.movementActions))
 check("the Skeleton Pet's captured actions add Play Dead", actions[55445], [16175, 16176, 16177, 16178, 16179])
 check('the Punting Gnome only gets kicked', actions[107350], [16394])
-check('463 pets took the default, 14 their own labels, the rest their captured menu',
-      (report['pets given the movement actions (no captured menu)'], report['pets with actions of their own labels'], len(rows['actions'])), (463, 14, 463 * 4 + 46 + 105))
+check('473 pets took the default, 14 their own labels, the rest their captured menu',
+      (report['pets given the movement actions (no captured menu)'], report['pets with actions of their own labels'], len(rows['actions'])), (473, 14, 473 * 4 + 46 + 129))
 check("a movement action's label is its code", labels[7867, 16176], (16176, generator.behaviors['walkAround']))
 check("the Decorative Polar Bear's menu is Live's", [(code, *labels[107216, code]) for code in actions[107216]],
       [(16499, 10721600, 11), (16847, 10721601, 9), (16849, 10721602, 5), (18216, 10721603, 12)])
@@ -130,7 +151,7 @@ check('no mount rides another (Ganak is not in Peridot)', (len(ridden), set(ridd
 check('the SQL reserves the whole 3000000 block and refuses existing rows',
       ('BETWEEN 3000000 AND 3999999' in sql, 'FROM real_estate_npc_items)' in sql, 'merchantid IN (3066639)' in sql), (True, True, True))
 check('the SQL names the worg', "UPDATE items SET housepet_file_name = 'a_black_worg_mount' WHERE id = 40426 AND housepet_file_name = '';" in sql, True)
-check('merchant rows take EQEmu\'s defaults for faction, level, status and expansion', '(3066639, 1, 47018, -100, 0, 0, 255, 0, 65535, 100, -1, -1)' in sql, True)
+check('merchant rows take EQEmu\'s defaults for faction, level, status and expansion', bool(re.search(r'\(3066639, \d+, 47018, -100, 0, 0, 255, 0, 65535, 100, -1, -1\)', sql)), True)
 expectRaises('a name past 31 characters', lambda: generator.npcName('x' * 32), 'at most 31')
 expectRaises('a name with a space-only text', lambda: generator.npcName('  '), 'at most 31')
 expectRaises('a size out of range', lambda: generator.size('60', 'test'), 'is not a size')

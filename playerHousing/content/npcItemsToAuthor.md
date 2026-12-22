@@ -2,7 +2,7 @@
 
 Peridot's placeable NPC items whose NPC isn't settled by their data (`tools/exportPlaceableItems.sql`, `tools/exportNpcItemSources.sql`; `serverPlan.md`, chunk 5). The other 162, mounts and familiars, take the creature their click spell summons, which is also their look in a yard (checked on Live). Names in the item tables are the items'; the NPC shown takes the name of the NPC type chosen. **Sections 2 and 3 take Live's captured look exactly**: the livedumps master links each item to its look (`npcItems.tsv` to `npcLooks.tsv`: race, gender, texture, size and the rest of the appearance), and the content generator reads it from there, so nothing is assigned by hand. **Section 1 records each decision in its last column.** Related NPCs are the Guild Lobby's and classic Guild Hall's, matched only by name or class, for reference.
 
-## 1. Guild services and decorations (27)
+## 1. Guild services and decorations (30)
 
 Each NPC's look is the one in The Templar's Palatial Guild Hall (the owner's, never re-skinned: Bristlebane property 65484252), which has every item here but the pool and Hyredel Swiftstride; other races seen in other halls are owners' re-skins with the Convoluted Assistant Appearance Augmentater (item 66656). Live names the dummies Training Dummy: \<expansion\>, each at its expansion's level cap. Owners change each copy's armor class, body type, level and hit points from its menu (`serverPlan.md`, the interaction menu).
 
@@ -35,6 +35,9 @@ Each NPC's look is the one in The Templar's Palatial Guild Hall (the owner's, ne
 | 66714 | Decorative Dummy: Ozah | guild hall | any | yes | 750 |  | The Templar's: race 608, neutral, class 1, level 90, size 6 (Live: Training Dummy: House of Thule) |
 | 66715 | Decorative Dummy: Paza | guild hall | any | yes | 750 |  | The Templar's: race 608, neutral, class 1, level 95, size 6 (Live: Training Dummy: Veil of Alaris [Easy]) |
 | 66716 | Decorative Dummy: Qela | guild hall | any | yes | 750 |  | The Templar's: race 608, neutral, class 1, level 95, size 6 (Live: Training Dummy: Veil of Alaris [Hard]) |
+| 66717 | Decorative Dummy: Rena | guild hall | any | yes | 750 |  | Live's: race 608, neutral, class 1, level 100, size 6 (Live: Training Dummy: Rain of Fear) |
+| 66718 | Decorative Dummy: Sana | guild hall | any | yes | 750 |  | Live's: race 608, neutral, class 1, level 100, size 6 (Live: Training Dummy: Call of the Forsaken) |
+| 66719 | Decorative Dummy: Taza | guild hall | any | yes | 750 |  | Live's: race 608, neutral, class 1, level 105, size 6 (Live: Training Dummy: The Darkened Sea) |
 
 ## 2. House pets with no summoning spell (59)
 

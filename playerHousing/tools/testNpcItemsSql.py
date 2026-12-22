@@ -1,5 +1,5 @@
 """Tests sql/npcItems.sql against a local MariaDB: EQEmu's npc_types, merchantlist and npc_types_tint as Peridot defines them (the
-schema export), the two housing tables from sql/housingSchema.sql, and an items table holding the NPC items; the content loads
+schema export), the housing tables of the NPC items, and an items table holding the NPC items; the content loads
 once, every row lands with its values, the house-pet names fill only where empty, the constraints hold, and a second run is
 refused whole.
 
@@ -55,24 +55,29 @@ def check(label, query, expected):
 
 
 items = [line.split('\t') for line in open(idsPath, encoding='utf-8').read().split('\n') if line]
-sql('DROP TABLE IF EXISTS `real_estate_npc_item_actions`; DROP TABLE IF EXISTS `real_estate_npc_items`;')
+sql('DROP TABLE IF EXISTS `real_estate_npc_item_behavior_ends`; DROP TABLE IF EXISTS `real_estate_training_dummy_levels`; DROP TABLE IF EXISTS `real_estate_npc_item_actions`; DROP TABLE IF EXISTS `real_estate_npc_items`;')
 sql(createTable('npc_types') + createTable('merchantlist') + createTable('npc_types_tint'))
-sql("DROP TABLE IF EXISTS `items`; CREATE TABLE `items` (`id` INT(11) NOT NULL, `housepet_file_name` VARCHAR(31) NOT NULL DEFAULT '', PRIMARY KEY (`id`)) ENGINE=InnoDB;")
+sql("DROP TABLE IF EXISTS `items`; CREATE TABLE `items` (`id` INT(11) NOT NULL, `Name` VARCHAR(64) NOT NULL DEFAULT '', `housepet_file_name` VARCHAR(31) NOT NULL DEFAULT '', PRIMARY KEY (`id`)) ENGINE=InnoDB;")
 sql(housingTables())
-sql(open(os.path.join(os.path.dirname(housingSchemaPath), 'npcItemActionBehavior.sql'), encoding='utf-8').read())
+for name in ('npcItemActionBehavior.sql', 'trainingDummyLevels.sql', 'npcItemBehaviorEnds.sql'):
+  sql(open(os.path.join(os.path.dirname(housingSchemaPath), name), encoding='utf-8').read())
 sql('INSERT INTO items (id, housepet_file_name) VALUES ' + ', '.join(f"({itemId}, '{name.replace(chr(39), chr(39) * 2)}')" for itemId, name in items) + ';')
 print(f'tables made; {len(items)} NPC items in the items table, {sum(1 for _, name in items if not name)} without a name')
 
+sql("UPDATE items SET Name = 'Decorative Dummy: Azia' WHERE id = 66700; UPDATE items SET Name = 'Renamed by hand' WHERE id = 66701;")
 content = open(npcItemsPath, encoding='utf-8').read()
 sql(content)
-check('528 NPC types in the housing block', 'SELECT COUNT(*) FROM npc_types WHERE id BETWEEN 3000000 AND 3999999', '528')
-check('528 NPC item rows, each naming its type', 'SELECT COUNT(*) FROM real_estate_npc_items i JOIN npc_types n ON n.id = i.npc_type_id AND n.id = 3000000 + i.item_id', '528')
-check('the 42 gaps have no row but keep their names', "SELECT COUNT(*) FROM items it LEFT JOIN real_estate_npc_items i ON i.item_id = it.id WHERE i.item_id IS NULL AND it.housepet_file_name <> ''", '42')
+check('546 NPC types in the housing block', 'SELECT COUNT(*) FROM npc_types WHERE id BETWEEN 3000000 AND 3999999', '546')
+check('546 NPC item rows, each naming its type', 'SELECT COUNT(*) FROM real_estate_npc_items i JOIN npc_types n ON n.id = i.npc_type_id AND n.id = 3000000 + i.item_id', '546')
+check('the 24 gaps have no row but keep their names', "SELECT COUNT(*) FROM items it LEFT JOIN real_estate_npc_items i ON i.item_id = it.id WHERE i.item_id IS NULL AND it.housepet_file_name <> ''", '24')
 check("24 merchant rows, the General Supply Merchant's", 'SELECT merchantid, COUNT(*) FROM merchantlist GROUP BY merchantid ORDER BY merchantid', '3066639\t24')
 check('every merchant row shows to every status', 'SELECT min_status, max_status, COUNT(*) FROM merchantlist GROUP BY min_status, max_status', '0\t255\t24')
 check('3 tint sets, each on its NPC type', 'SELECT COUNT(*) FROM npc_types_tint t JOIN npc_types n ON n.armortint_id = t.id', '3')
-check('2003 actions, all on NPC items', 'SELECT COUNT(*) FROM real_estate_npc_item_actions a JOIN real_estate_npc_items i ON i.item_id = a.item_id', '2003')
-check('17 training dummies', 'SELECT COUNT(*) FROM real_estate_npc_items WHERE training_dummy = 1', '17')
+check('2067 actions, all on NPC items', 'SELECT COUNT(*) FROM real_estate_npc_item_actions a JOIN real_estate_npc_items i ON i.item_id = a.item_id', '2067')
+check('20 training dummies', 'SELECT COUNT(*) FROM real_estate_npc_items WHERE training_dummy = 1', '20')
+check('their armor class by level, on dummies alone, from level 1', "SELECT COUNT(DISTINCT l.item_id), SUM(l.level = 1), SUM(i.training_dummy = 0) FROM real_estate_training_dummy_levels l JOIN real_estate_npc_items i ON i.item_id = l.item_id", '20\t20\t0')
+check("a dummy takes Live's name unless somebody renamed it", 'SELECT Name FROM items WHERE id IN (66700, 66701) ORDER BY id', 'Training Dummy: Pre-Planes of Power\nRenamed by hand')
+check('eleven pets tire of what they are told, their lines whole', "SELECT COUNT(DISTINCT item_id), COUNT(*), SUM(line LIKE '\\%1%') FROM real_estate_npc_item_behavior_ends", '11\t47\t47')
 check("the General Supply Merchant's row", "SELECT name, lastname, race, gender, class, level, size, merchant_id, armortint_green FROM npc_types WHERE id = 3066639",
       'General_Supply_Merchant\tGeneral Supplies\t6\t1\t41\t70\t5\t3066639\t128')
 check("the first dummy's surname and skin", "SELECT name, lastname, texture, level, special_abilities FROM npc_types WHERE id = 3066700",
@@ -85,7 +90,7 @@ check("the Assistant has his merchant list and no rows from this file", "SELECT 
 error = sql(content, expectError=True)
 assert 'npc_types already holds NPC item types' in error, f'a second run was not refused by the guard: {error[:300]}'
 print('a second run is refused by the first guard')
-check('and changes nothing', 'SELECT COUNT(*) FROM npc_types WHERE id BETWEEN 3000000 AND 3999999', '528')
+check('and changes nothing', 'SELECT COUNT(*) FROM npc_types WHERE id BETWEEN 3000000 AND 3999999', '546')
 error = sql("INSERT INTO real_estate_npc_items (item_id, npc_type_id, race_tag) VALUES (1, 3000001, 'TOOLONG')", expectError=True)
 assert 'real_estate_npc_item_race_tag' in error or 'Data too long' in error, f'a long race tag was not refused: {error[:200]}'
 print('a long race tag is refused')

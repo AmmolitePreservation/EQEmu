@@ -111,6 +111,16 @@ namespace housing {
     return message;
   }
 
+  WireWriter itemReplacement(const PlacedItem &row, uint32 holderOwnerId) {
+    const auto instance = itemInstance(row);
+    WireWriter message;
+    message.u32(row.property_id);
+    if (!instance || !writeItemEntry(message, row, holderOwnerId, *instance, characterIdentities({row.owner_character_id}))) {
+      throw std::runtime_error(fmt::format("record [{}] holds item [{}], which did not load", row.id, row.item_id));
+    }
+    return message;
+  }
+
   std::optional<PlacedItem> placedItem(uint32 propertyId, uint32 recordId) {
     auto rows = RealEstateItemsRepository::GetWhere(database, fmt::format("id = {} AND property_id = {}", recordId, propertyId));
     if (rows.empty()) {

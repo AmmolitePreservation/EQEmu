@@ -1,0 +1,48 @@
+itemId	itemName	behavior	seconds	line
+107137	Fabled Icerat	runAround	359	%1  squeaks and rests down for a bit.
+107137	Fabled Icerat	nap	23	%1  stands up and sniffs the ground around it.
+107137	Fabled Icerat	playDead	48	%1  opens its eye and looks around before standing up.
+107137	Fabled Icerat	followMe	91	%1  gets bored and looks for something else to do.
+107141	Robert the Leaping Longear	runAround	353	%1  yawns and lays down for a bit.
+107141	Robert the Leaping Longear	nap	21	%1  awakens from his fright-filled nightmares of hopping away from alligators.
+107141	Robert the Leaping Longear	playDead	49	%1  starts getting paranoid about playing dead and hops up.
+107141	Robert the Leaping Longear	followMe	95	%1  hops up and down and then begins to question the philosophical implications of living his life following others around.
+107142	Shik`Nar Spawn	runAround	333	%1  skitters itself out.
+107142	Shik`Nar Spawn	nap	25	%1  beings to hiss after waking up.
+107142	Shik`Nar Spawn	playDead	46	%1  gets up to avoid being stepped on.
+107142	Shik`Nar Spawn	followMe	83	%1  clicks its pincers and wanders away.
+107143	Venomous Crawler	runAround	322	%1  tuckers itself out by with the running around.
+107143	Venomous Crawler	nap	21	%1  awakens from dreams of Xegony's rainbow islands of Air.
+107143	Venomous Crawler	playDead	46	%1  tires of spending its day laying around.
+107143	Venomous Crawler	followMe	92	%1  goes off to find some nice spot to build a web.
+107144	Itty Bitty Spider	runAround	326	%1  tuckers itself out by with the running around.
+107144	Itty Bitty Spider	nap	28	%1  awakens from dreams of the caves in The Steppes.
+107144	Itty Bitty Spider	playDead	52	%1  tires of spending its day laying around.
+107144	Itty Bitty Spider	followMe	94	%1  goes off to find some nice spot to build a web.
+107150	Aviak Guardian	runAround	148	%1  squawks and huffs before laying down for a moment.
+107150	Aviak Guardian	nap	18	%1  squawks loudly as it awakens from nightmares of the a dark jungle.
+107150	Aviak Guardian	followMe	44	%1  caws and looks for something more interesting to do than play follow the leader.
+107152	Black Bear Cub	runAround	317	%1  roars and then ungracefully plops down on the floor.
+107152	Black Bear Cub	nap	21	%1  yawns and gives up its attempt at hibernation.
+107152	Black Bear Cub	playDead	45	%1  tires of laying down without napping and stands up.
+107152	Black Bear Cub	followMe	99	%1  scratches its head and forgoes its chase.
+107154	Beautiful Black Bear	runAround	386	%1  yawns and begins a short hibernation.
+107154	Beautiful Black Bear	nap	21	%1  awakens, refreshed from its nap.
+107154	Beautiful Black Bear	playDead	46	%1  gets up to find more productive pastimes.
+107154	Beautiful Black Bear	followMe	92	%1  goes in search of something more appetizing to chase.
+107156	Guardian Worg	stay	36	%1  gets bored of waiting around and runs around looking for something to do.
+107156	Guardian Worg	runAround	150	%1  lets out a deep growl before laying down to nap.
+107156	Guardian Worg	nap	16	%1  licks its fangs as it wakes up... You suspect you did not have a glamorous role in its dreams.
+107156	Guardian Worg	playDead	35	%1  growls, tired of being the one laying around dead.
+107156	Guardian Worg	followMe	26	%1  grows tired of the foodless chase.
+107157	Guardian Worg Pup	stay	43	%1  gets bored of waiting around and runs around looking for something to do.
+107157	Guardian Worg Pup	runAround	156	%1  ungracefully falls to the floor, completely out of energy.
+107157	Guardian Worg Pup	nap	37	%1  instantly begins yapping loudly as it awakens from its nap.
+107157	Guardian Worg Pup	playDead	30	%1  begins yapping, forgetting it was supposed to play dead!
+107157	Guardian Worg Pup	followMe	27	%1  yaps loudly and forgets about its chase.
+107167	Desert Coyote	stay	36	%1  gets bored of waiting around and runs around looking for something to do.
+107167	Desert Coyote	runAround	163	%1  sinks down to the ground to rest for a bit.
+107167	Desert Coyote	nap	18	%1's ears perk up as it awakens, sensing either food or foe approaching.
+107167	Desert Coyote	playDead	35	%1  realizes it's not camouflaged well and stands, smart enough to know feigning death is a useless skill here.
+107167	Desert Coyote	sitDown	60	%1  looks around itself, bored, and then stands.
+107167	Desert Coyote	followMe	30	%1  gives up its chase in favor of hunting for prey.
