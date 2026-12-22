@@ -157,10 +157,16 @@ namespace housing {
       return tail->npcRespawnInterval;
     }
 
-    void pose(NPC *npc, Spawned &entry, EmuAppearance appearance) {
+    // EQEmu walks a standing NPC back to the guard point it spawned with; a pet given an action keeps the place it takes it to.
+    void endMovement(NPC *npc, Spawned &entry) {
       entry.roam.reset();
       npc->SetFollowID(0);
+      npc->SaveGuardSpot(true);
       npc->StopNavigation();
+    }
+
+    void pose(NPC *npc, Spawned &entry, EmuAppearance appearance) {
+      endMovement(npc, entry);
       npc->SetAppearance(appearance);
     }
 
@@ -174,7 +180,7 @@ namespace housing {
     }
 
     void startRoaming(NPC *npc, Spawned &entry, bool running) {
-      npc->SetFollowID(0);
+      endMovement(npc, entry);
       npc->SetAppearance(eaStanding);
       entry.roam = Roam{roamArea(entry.row), running, Timer::GetCurrentTime()};
     }
@@ -462,7 +468,7 @@ namespace housing {
         startRoaming(npc, entry, true);
         break;
       case PetBehavior::followMe:
-        entry.roam.reset();
+        endMovement(npc, entry);
         npc->SetAppearance(eaStanding);
         npc->SetFollowID(client->GetID());
         break;
