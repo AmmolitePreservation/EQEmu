@@ -271,8 +271,11 @@ namespace housing {
           refuse(client, "Usage: #realestate definition create <unused id> <type 1-8> <name>");
           return;
         }
-        applyEdit(client, fmt::format("Definition {} created", id), {fmt::format(
-          "INSERT INTO real_estate_definitions (id, name, type) VALUES ({}, '{}', {})", id, Strings::Escape(sep->argplus[5]), type)});
+        const bool isPlot = type == static_cast<int64>(DefinitionType::plot) || type == static_cast<int64>(DefinitionType::guildPlot);
+        applyEdit(client, fmt::format("Definition {} created{}", id, isPlot ? ", its exit at you" : ""), {isPlot
+          ? fmt::format("INSERT INTO real_estate_definitions (id, name, type, exit_zone_id, exit_zone_version, exit_x, exit_y, exit_z, exit_heading) VALUES ({}, '{}', {}, {}, {}, {}, {}, {}, {})",
+              id, Strings::Escape(sep->argplus[5]), type, zone->GetZoneID(), zone->GetInstanceVersion(), client->GetX(), client->GetY(), client->GetZ(), client->GetHeading())
+          : fmt::format("INSERT INTO real_estate_definitions (id, name, type) VALUES ({}, '{}', {})", id, Strings::Escape(sep->argplus[5]), type)});
         return;
       }
       if (!definition) {
