@@ -34,10 +34,14 @@ namespace housing {
     constexpr uint8 noBodyType = 0;
     constexpr size_t bindingGuidLength = 0x14;
 
-    // Live's Walk Around takes a pet to points anywhere on its plot, with this wait at each (18 points, 2026-12-22).
+    // Live's pets walk to points anywhere on their plot, or anywhere in their house, with this wait at each (2026-12-22: 18 points in a
+    // yard, 29 in a house).
     constexpr uint32 roamPauseMilliseconds = 24500;
-    // What Live does with a roaming pet inside a house or a hall is unread; there it stays within this distance of its spot.
-    constexpr float interiorRoamDistance = 20.0f;
+    // Live answers an action from further off with 5231 (26 units taken, 33 refused).
+    constexpr float actionReach = 30.0f;
+    constexpr uint32 tooFarFromItem = 5231;
+    // Squared: a pet told to follow inside a house stops 13 to 14 units off.
+    constexpr uint32 followDistanceSquared = 200;
     // Live throws the kicker to this one point by the neighborhood's entrance, from wherever the gnome stands (six kicks, 2026-12-22).
     const glm::vec3 kickLanding{2030.4f, -2965.2f, 3.2f};
     constexpr float kickSpeed = 25.0f;
@@ -48,7 +52,7 @@ namespace housing {
     };
 
     struct Roam {
-      RegionBox area;
+      std::optional<RegionBox> yard;
       bool running;
       uint32 nextMoveAt;
     };
@@ -170,19 +174,19 @@ namespace housing {
       npc->SetAppearance(appearance);
     }
 
-    RegionBox roamArea(const PlacedItem &row) {
+    // The plot the item stands on; none inside a house or a hall.
+    std::optional<RegionBox> yardOf(const PlacedItem &row) {
       const auto holders = propertiesById({row.property_id});
       if (holders.size() != 1) {
         throw std::runtime_error(fmt::format("record [{}] stands in property [{}], which does not exist", row.id, row.property_id));
       }
-      const float span = 2.0f * interiorRoamDistance;
-      return catalog().regionBoxOf(holders.front().definition_id).value_or(RegionBox{row.x, row.y, row.z, span, span, span, 0.0f});
+      return catalog().regionBoxOf(holders.front().definition_id);
     }
 
     void startRoaming(NPC *npc, Spawned &entry, bool running) {
       endMovement(npc, entry);
       npc->SetAppearance(eaStanding);
-      entry.roam = Roam{roamArea(entry.row), running, Timer::GetCurrentTime()};
+      entry.roam = Roam{yardOf(entry.row), running, Timer::GetCurrentTime()};
     }
 
     void stepRoam(NPC *npc, Roam &roam) {
@@ -194,14 +198,25 @@ namespace housing {
       if (now < roam.nextMoveAt) {
         return;
       }
-      const auto [x, y] = regionPoint(roam.area, zone->random.Real(-0.5, 0.5), zone->random.Real(-0.5, 0.5));
-      if (roam.running) {
-        npc->RunTo(x, y, npc->GetZ());
+      glm::vec3 goal{0.0f};
+      if (roam.yard) {
+        const auto [x, y] = regionPoint(*roam.yard, zone->random.Real(-0.5, 0.5), zone->random.Real(-0.5, 0.5));
+        goal = {x, y, npc->GetZ()};
       }
       else {
-        npc->WalkTo(x, y, npc->GetZ());
+        goal = zone->pathing->GetRandomLocation(glm::vec3(npc->GetX(), npc->GetY(), npc->GetZ()));
+        if (goal == glm::vec3(0.0f)) {
+          LogError("Housing: [{}] stands off the zone's navigation mesh, or the zone has none; it cannot walk around", npc->GetCleanName());
+        }
+      }
+      if (goal != glm::vec3(0.0f)) {
+        roam.running ? npc->RunTo(goal.x, goal.y, goal.z) : npc->WalkTo(goal.x, goal.y, goal.z);
       }
       roam.nextMoveAt = now + roamPauseMilliseconds;
+    }
+
+    bool walksAround(const NpcItem &npcItem) {
+      return std::any_of(npcItem.actions.begin(), npcItem.actions.end(), [](const NpcItemAction &entry) { return entry.behavior == PetBehavior::walkAround; });
     }
 
     void kick(Client *client) {
@@ -321,27 +336,27 @@ namespace housing {
       }
       LogHousing("[{}] used training dummy action [{}] on [{}]", client->GetCleanName(), action, npc->GetCleanName());
     }
+
+    void spawnNpcItem(const PlacedItem &row) {
+      const NpcItem *npcItem = catalog().npcItem(row.item_id);
+      if (!npcItem) {
+        throw std::runtime_error(fmt::format("NPC item [{}] of record [{}] has no real_estate_npc_items row", row.item_id, row.id));
+      }
+      despawnNpcItem(row.id);
+      Spawned entry;
+      entry.row = row;
+      if (npcItem->mountNpcTypeId) {
+        entry.mountId = spawnMount(row, *npcItem);
+      }
+      entry.npcId = spawnRider(row, *npcItem);
+      spawned[row.id] = entry;
+      LogHousing("Spawned NPC item record [{}] (item [{}]) of property [{}] as spawn [{}]", row.id, row.item_id, row.property_id, entry.npcId);
+    }
   }
 
   bool isNpcItemId(uint32 itemId) {
     const EQ::ItemHousingTail *tail = EQ::placeableTail(itemId);
     return tail && isNpcItem(tail->housepetFileName, tail->interactiveObject != 0);
-  }
-
-  void spawnNpcItem(const PlacedItem &row) {
-    const NpcItem *npcItem = catalog().npcItem(row.item_id);
-    if (!npcItem) {
-      throw std::runtime_error(fmt::format("NPC item [{}] of record [{}] has no real_estate_npc_items row", row.item_id, row.id));
-    }
-    despawnNpcItem(row.id);
-    Spawned entry;
-    entry.row = row;
-    if (npcItem->mountNpcTypeId) {
-      entry.mountId = spawnMount(row, *npcItem);
-    }
-    entry.npcId = spawnRider(row, *npcItem);
-    spawned[row.id] = entry;
-    LogHousing("Spawned NPC item record [{}] (item [{}]) of property [{}] as spawn [{}]", row.id, row.item_id, row.property_id, entry.npcId);
   }
 
   void despawnNpcItem(uint32 recordId) {
@@ -434,6 +449,16 @@ namespace housing {
     }
   }
 
+  // A pet a player sets down, or moves, starts walking around by itself (Live, 2026-12-22); one a zone spawns as it boots stands where it was placed.
+  void spawnPlacedNpcItem(const PlacedItem &row) {
+    spawnNpcItem(row);
+    Spawned &entry = spawned.at(row.id);
+    NPC *npc = liveSpawn(entry.npcId, row.id, false);
+    if (npc && walksAround(*catalog().npcItem(row.item_id))) {
+      startRoaming(npc, entry, false);
+    }
+  }
+
   void performNpcItemAction(Client *client, const PlacedItem &row, uint32 action) {
     const NpcItem *npcItem = catalog().npcItem(row.item_id);
     if (!npcItem) {
@@ -444,6 +469,10 @@ namespace housing {
       WireWriter message;
       message.u32(npcNotFound);
       sendMessage(client, OP_RealEstateItemResult, message);
+      return;
+    }
+    if (DistanceSquared(client->GetPosition(), npc->GetPosition()) > actionReach * actionReach) {
+      client->MessageString(Chat::Red, tooFarFromItem);
       return;
     }
     if (npcItem->trainingDummy && isTrainingDummyAction(action)) {
@@ -459,7 +488,7 @@ namespace housing {
     // Live keeps a pet's action in the zone's memory only (NPC-45): nothing here is saved, and a booted zone spawns the pet as placed.
     switch (offered->behavior) {
       case PetBehavior::stay:
-        pose(npc, entry, eaStanding);
+        endMovement(npc, entry);
         break;
       case PetBehavior::walkAround:
         startRoaming(npc, entry, false);
@@ -468,8 +497,14 @@ namespace housing {
         startRoaming(npc, entry, true);
         break;
       case PetBehavior::followMe:
+        if (yardOf(row)) {
+          client->Message(Chat::White, "%s  is far too busy enjoying the freedom of your yard to follow you around right now.", npc->GetCleanName());
+          break;
+        }
         endMovement(npc, entry);
         npc->SetAppearance(eaStanding);
+        npc->SetFollowDistance(followDistanceSquared);
+        npc->SetFollowCanRun(false);
         npc->SetFollowID(client->GetID());
         break;
       case PetBehavior::playDead:

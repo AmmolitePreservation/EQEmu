@@ -12,7 +12,7 @@ namespace housing {
   bool isNpcItemId(uint32 itemId);
 
   void spawnShownNpcItems();
-  void spawnNpcItem(const PlacedItem &row);
+  void spawnPlacedNpcItem(const PlacedItem &row);
   void despawnNpcItem(uint32 recordId);
   NPC *npcItemSpawn(uint32 recordId);
   void forEachNpcItemSpawn(const std::function<void(const PlacedItem &, NPC *)> &visit);

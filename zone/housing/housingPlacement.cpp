@@ -909,7 +909,7 @@ namespace housing {
     void showRow(const PlacedItem &row) {
       closeContainersOf(row.id);
       if (isNpcItemId(row.item_id)) {
-        spawnNpcItem(row);
+        spawnPlacedNpcItem(row);
       }
       else {
         broadcastWorldObject(row);
