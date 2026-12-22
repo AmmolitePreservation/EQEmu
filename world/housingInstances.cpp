@@ -33,17 +33,54 @@ namespace housing {
     }
 
     // The children a definition makes: a root's plots and neighborhoods, an apartment plot's fixed house (X4).
-    void createChildren(uint32 definitionId, uint32 propertyId, int depth) {
-      if (depth > maximumDepth) {
-        throw std::runtime_error(fmt::format("definition [{}] nests deeper than [{}]", definitionId, maximumDepth));
-      }
+    std::vector<uint32> childDefinitions(uint32 definitionId) {
       std::set<uint32> childIds;
       for (auto row : query(content_db, fmt::format("SELECT child_id FROM real_estate_definition_children WHERE parent_id = {} ORDER BY child_id", definitionId))) {
         childIds.insert(Strings::ToUnsignedInt(row[0]));
       }
+      std::vector<uint32> made;
       for (const auto &[childId, type] : definitionTypes(content_db, childIds)) {
         if (type == plotType || type == guildPlotType || type == neighborhoodType || type == playerHouseType || type == guildHallType) {
-          createChildren(childId, insertProperty(propertyId, childId, 0, {}), depth + 1);
+          made.push_back(childId);
+        }
+      }
+      return made;
+    }
+
+    void createChildren(uint32 definitionId, uint32 propertyId, int depth) {
+      if (depth > maximumDepth) {
+        throw std::runtime_error(fmt::format("definition [{}] nests deeper than [{}]", definitionId, maximumDepth));
+      }
+      for (uint32 childId : childDefinitions(definitionId)) {
+        createChildren(childId, insertProperty(propertyId, childId, 0, {}), depth + 1);
+      }
+    }
+
+    // Plots an author gave a neighborhood's or public zone's definition after its properties were made (X2, X3).
+    void createAddedChildren() {
+      std::set<uint32> rootDefinitions;
+      for (auto row : query(database, "SELECT DISTINCT definition_id FROM real_estate_properties WHERE parent_id = 0 AND archived = 0")) {
+        rootDefinitions.insert(Strings::ToUnsignedInt(row[0]));
+      }
+      for (const auto &[definitionId, type] : definitionTypes(content_db, rootDefinitions)) {
+        if (type != neighborhoodType && type != regularZoneType) {
+          continue;
+        }
+        for (uint32 childId : childDefinitions(definitionId)) {
+          std::vector<uint32> roots;
+          for (auto row : query(database, fmt::format(
+            "SELECT r.id FROM real_estate_properties r LEFT JOIN real_estate_properties c ON c.parent_id = r.id AND c.definition_id = {} "
+            "WHERE r.parent_id = 0 AND r.archived = 0 AND r.definition_id = {} AND c.id IS NULL", childId, definitionId
+          ))) {
+            roots.push_back(Strings::ToUnsignedInt(row[0]));
+          }
+          for (uint32 rootId : roots) {
+            Transaction transaction(database);
+            const uint32 added = insertProperty(rootId, childId, 0, {});
+            createChildren(childId, added, 1);
+            transaction.commit();
+            LogHousing("Created property [{}] of definition [{}], added to property [{}]", added, childId, rootId);
+          }
         }
       }
     }
@@ -52,12 +89,17 @@ namespace housing {
       if (!RuleB(Housing, EnableZoneRoots)) {
         return;
       }
+      std::map<uint32, uint32> rootOfZone;
       for (uint32 definitionId : definitionList(RuleS(Housing, ZoneRootDefinitions), "Housing:ZoneRootDefinitions")) {
         if (definitionTypes(content_db, {definitionId}).at(definitionId) != regularZoneType) {
           throw std::runtime_error(fmt::format("Housing:ZoneRootDefinitions lists definition [{}], which is not a Regular Zone", definitionId));
         }
-        if (zoneTemplateOf(content_db, definitionId).zoneVersion != 0) {
+        const auto zoneTemplate = zoneTemplateOf(content_db, definitionId);
+        if (zoneTemplate.zoneVersion != 0) {
           throw std::runtime_error(fmt::format("zone root definition [{}] names a zone version other than 0", definitionId));
+        }
+        if (const auto [other, added] = rootOfZone.emplace(zoneTemplate.zoneId, definitionId); !added) {
+          throw std::runtime_error(fmt::format("Housing:ZoneRootDefinitions lists [{}] and [{}] for zone [{}]; a zone has one root", other->second, definitionId, zoneTemplate.zoneId));
         }
         auto existing = query(database, fmt::format("SELECT COUNT(*) FROM real_estate_properties WHERE parent_id = 0 AND definition_id = {}", definitionId));
         if (Strings::ToUnsignedInt(existing.begin()[0]) > 0) {
@@ -111,6 +153,7 @@ namespace housing {
     const InstanceRange range = instanceRange(RuleI(Instances, ReservedInstances));
     query(database, fmt::format("INSERT IGNORE INTO real_estate_instance_counter (id, next_instance_id) VALUES (1, {})", range.first));
     createZoneRoots();
+    createAddedChildren();
   }
 
   void processHousingInstances() {
