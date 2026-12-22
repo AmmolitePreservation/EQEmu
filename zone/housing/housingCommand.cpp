@@ -244,7 +244,7 @@ namespace housing {
     }
 
     void definitionCommand(Client *client, const Seperator *sep) {
-      const std::string usage = "Usage: #realestate definition show <id> | set <id> <field> <value> | origin <id> | create <id> <type 1-8> <name> | child add|remove <parent> <child>";
+      const std::string usage = "Usage: #realestate definition show <id> | set <id> <field> <value> | origin <id> | exit <id> | create <id> <type 1-8> <name> | child add|remove <parent> <child>";
       const std::string action = Strings::ToLower(sep->arg[2]);
       if (action == "child") {
         const std::string direction = Strings::ToLower(sep->arg[3]);
@@ -287,6 +287,12 @@ namespace housing {
         applyEdit(client, fmt::format("Definition {} switch set to you", id), {fmt::format(
           "UPDATE real_estate_definitions SET switch_x = {}, switch_y = {}, switch_z = {}, switch_heading = {} WHERE id = {}",
           client->GetX(), client->GetY(), client->GetZ(), client->GetHeading(), id)});
+        return;
+      }
+      if (action == "exit") {
+        applyEdit(client, fmt::format("Definition {} exit set to you", id), {fmt::format(
+          "UPDATE real_estate_definitions SET exit_zone_id = {}, exit_zone_version = {}, exit_x = {}, exit_y = {}, exit_z = {}, exit_heading = {} WHERE id = {}",
+          zone->GetZoneID(), zone->GetInstanceVersion(), client->GetX(), client->GetY(), client->GetZ(), client->GetHeading(), id)});
         return;
       }
       if (action == "set") {
@@ -470,7 +476,7 @@ namespace housing {
     void help(Client *client) {
       say(client, "#realestate info: the properties and regions where you stand");
       say(client, "#realestate region create <across> <along> [name] | move <id> | size <id> <across> <along> | show: a box 350 below and above your feet");
-      say(client, "#realestate definition show <id> | set <id> <field> <value> | origin <id> (the switch, at you) | create <id> <type 1-8> <name> | child add|remove <parent> <child>");
+      say(client, "#realestate definition show <id> | set <id> <field> <value> | origin <id> (the switch, at you) | exit <id> (where its front door leads out, at you) | create <id> <type 1-8> <name> | child add|remove <parent> <child>");
       say(client, "#realestate cost set <cost id> <currency> <amount>: any cost's price in coin (currency 0, in copper) or an alternate currency; a negative amount is a reduction");
       say(client, "#realestate poll list | create | location | option | unoption | prompt | hideresults | publish | close | archive: Peridot's polls");
       say(client, "#realestate reload: every zone reloads the catalog; players get it at their next zone-in");
