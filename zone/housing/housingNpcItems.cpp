@@ -166,7 +166,7 @@ namespace housing {
     }
 
     void kick(Client *client) {
-      client->Message(Chat::White, kickLines[zone->random.Int(0, static_cast<int>(kickLines.size()) - 1)]);
+      client->Message(Chat::Yellow, kickLines[zone->random.Int(0, static_cast<int>(kickLines.size()) - 1)]);
       client->Fling(kickSpeed, kickLanding.x, kickLanding.y, kickLanding.z, true, false, false);
     }
 
