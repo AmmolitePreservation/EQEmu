@@ -21,6 +21,7 @@ public:
 	struct Forage {
 		int32_t     id;
 		int32_t     zoneid;
+		int16_t     version;
 		int32_t     Itemid;
 		int16_t     level;
 		int16_t     chance;
@@ -40,6 +41,7 @@ public:
 		return {
 			"id",
 			"zoneid",
+			"version",
 			"Itemid",
 			"level",
 			"chance",
@@ -55,6 +57,7 @@ public:
 		return {
 			"id",
 			"zoneid",
+			"version",
 			"Itemid",
 			"level",
 			"chance",
@@ -104,6 +107,7 @@ public:
 
 		e.id                     = 0;
 		e.zoneid                 = 0;
+		e.version                = -1;
 		e.Itemid                 = 0;
 		e.level                  = 0;
 		e.chance                 = 0;
@@ -149,13 +153,14 @@ public:
 
 			e.id                     = row[0] ? static_cast<int32_t>(atoi(row[0])) : 0;
 			e.zoneid                 = row[1] ? static_cast<int32_t>(atoi(row[1])) : 0;
-			e.Itemid                 = row[2] ? static_cast<int32_t>(atoi(row[2])) : 0;
-			e.level                  = row[3] ? static_cast<int16_t>(atoi(row[3])) : 0;
-			e.chance                 = row[4] ? static_cast<int16_t>(atoi(row[4])) : 0;
-			e.min_expansion          = row[5] ? static_cast<int8_t>(atoi(row[5])) : -1;
-			e.max_expansion          = row[6] ? static_cast<int8_t>(atoi(row[6])) : -1;
-			e.content_flags          = row[7] ? row[7] : "";
-			e.content_flags_disabled = row[8] ? row[8] : "";
+			e.version                = row[2] ? static_cast<int16_t>(atoi(row[2])) : -1;
+			e.Itemid                 = row[3] ? static_cast<int32_t>(atoi(row[3])) : 0;
+			e.level                  = row[4] ? static_cast<int16_t>(atoi(row[4])) : 0;
+			e.chance                 = row[5] ? static_cast<int16_t>(atoi(row[5])) : 0;
+			e.min_expansion          = row[6] ? static_cast<int8_t>(atoi(row[6])) : -1;
+			e.max_expansion          = row[7] ? static_cast<int8_t>(atoi(row[7])) : -1;
+			e.content_flags          = row[8] ? row[8] : "";
+			e.content_flags_disabled = row[9] ? row[9] : "";
 
 			return e;
 		}
@@ -190,13 +195,14 @@ public:
 		auto columns = Columns();
 
 		v.push_back(columns[1] + " = " + std::to_string(e.zoneid));
-		v.push_back(columns[2] + " = " + std::to_string(e.Itemid));
-		v.push_back(columns[3] + " = " + std::to_string(e.level));
-		v.push_back(columns[4] + " = " + std::to_string(e.chance));
-		v.push_back(columns[5] + " = " + std::to_string(e.min_expansion));
-		v.push_back(columns[6] + " = " + std::to_string(e.max_expansion));
-		v.push_back(columns[7] + " = '" + Strings::Escape(e.content_flags) + "'");
-		v.push_back(columns[8] + " = '" + Strings::Escape(e.content_flags_disabled) + "'");
+		v.push_back(columns[2] + " = " + std::to_string(e.version));
+		v.push_back(columns[3] + " = " + std::to_string(e.Itemid));
+		v.push_back(columns[4] + " = " + std::to_string(e.level));
+		v.push_back(columns[5] + " = " + std::to_string(e.chance));
+		v.push_back(columns[6] + " = " + std::to_string(e.min_expansion));
+		v.push_back(columns[7] + " = " + std::to_string(e.max_expansion));
+		v.push_back(columns[8] + " = '" + Strings::Escape(e.content_flags) + "'");
+		v.push_back(columns[9] + " = '" + Strings::Escape(e.content_flags_disabled) + "'");
 
 		auto results = db.QueryDatabase(
 			fmt::format(
@@ -220,6 +226,7 @@ public:
 
 		v.push_back(std::to_string(e.id));
 		v.push_back(std::to_string(e.zoneid));
+		v.push_back(std::to_string(e.version));
 		v.push_back(std::to_string(e.Itemid));
 		v.push_back(std::to_string(e.level));
 		v.push_back(std::to_string(e.chance));
@@ -258,6 +265,7 @@ public:
 
 			v.push_back(std::to_string(e.id));
 			v.push_back(std::to_string(e.zoneid));
+			v.push_back(std::to_string(e.version));
 			v.push_back(std::to_string(e.Itemid));
 			v.push_back(std::to_string(e.level));
 			v.push_back(std::to_string(e.chance));
@@ -300,13 +308,14 @@ public:
 
 			e.id                     = row[0] ? static_cast<int32_t>(atoi(row[0])) : 0;
 			e.zoneid                 = row[1] ? static_cast<int32_t>(atoi(row[1])) : 0;
-			e.Itemid                 = row[2] ? static_cast<int32_t>(atoi(row[2])) : 0;
-			e.level                  = row[3] ? static_cast<int16_t>(atoi(row[3])) : 0;
-			e.chance                 = row[4] ? static_cast<int16_t>(atoi(row[4])) : 0;
-			e.min_expansion          = row[5] ? static_cast<int8_t>(atoi(row[5])) : -1;
-			e.max_expansion          = row[6] ? static_cast<int8_t>(atoi(row[6])) : -1;
-			e.content_flags          = row[7] ? row[7] : "";
-			e.content_flags_disabled = row[8] ? row[8] : "";
+			e.version                = row[2] ? static_cast<int16_t>(atoi(row[2])) : -1;
+			e.Itemid                 = row[3] ? static_cast<int32_t>(atoi(row[3])) : 0;
+			e.level                  = row[4] ? static_cast<int16_t>(atoi(row[4])) : 0;
+			e.chance                 = row[5] ? static_cast<int16_t>(atoi(row[5])) : 0;
+			e.min_expansion          = row[6] ? static_cast<int8_t>(atoi(row[6])) : -1;
+			e.max_expansion          = row[7] ? static_cast<int8_t>(atoi(row[7])) : -1;
+			e.content_flags          = row[8] ? row[8] : "";
+			e.content_flags_disabled = row[9] ? row[9] : "";
 
 			all_entries.push_back(e);
 		}
@@ -333,13 +342,14 @@ public:
 
 			e.id                     = row[0] ? static_cast<int32_t>(atoi(row[0])) : 0;
 			e.zoneid                 = row[1] ? static_cast<int32_t>(atoi(row[1])) : 0;
-			e.Itemid                 = row[2] ? static_cast<int32_t>(atoi(row[2])) : 0;
-			e.level                  = row[3] ? static_cast<int16_t>(atoi(row[3])) : 0;
-			e.chance                 = row[4] ? static_cast<int16_t>(atoi(row[4])) : 0;
-			e.min_expansion          = row[5] ? static_cast<int8_t>(atoi(row[5])) : -1;
-			e.max_expansion          = row[6] ? static_cast<int8_t>(atoi(row[6])) : -1;
-			e.content_flags          = row[7] ? row[7] : "";
-			e.content_flags_disabled = row[8] ? row[8] : "";
+			e.version                = row[2] ? static_cast<int16_t>(atoi(row[2])) : -1;
+			e.Itemid                 = row[3] ? static_cast<int32_t>(atoi(row[3])) : 0;
+			e.level                  = row[4] ? static_cast<int16_t>(atoi(row[4])) : 0;
+			e.chance                 = row[5] ? static_cast<int16_t>(atoi(row[5])) : 0;
+			e.min_expansion          = row[6] ? static_cast<int8_t>(atoi(row[6])) : -1;
+			e.max_expansion          = row[7] ? static_cast<int8_t>(atoi(row[7])) : -1;
+			e.content_flags          = row[8] ? row[8] : "";
+			e.content_flags_disabled = row[9] ? row[9] : "";
 
 			all_entries.push_back(e);
 		}
@@ -416,6 +426,7 @@ public:
 
 		v.push_back(std::to_string(e.id));
 		v.push_back(std::to_string(e.zoneid));
+		v.push_back(std::to_string(e.version));
 		v.push_back(std::to_string(e.Itemid));
 		v.push_back(std::to_string(e.level));
 		v.push_back(std::to_string(e.chance));
@@ -447,6 +458,7 @@ public:
 
 			v.push_back(std::to_string(e.id));
 			v.push_back(std::to_string(e.zoneid));
+			v.push_back(std::to_string(e.version));
 			v.push_back(std::to_string(e.Itemid));
 			v.push_back(std::to_string(e.level));
 			v.push_back(std::to_string(e.chance));

@@ -997,6 +997,21 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 )",
 		.content_schema_update = true,
 	},
+	ManifestEntry{
+		.version = 23,
+		.description = "2026_12_22_forage_fishing_version",
+		.check = "SHOW COLUMNS FROM `fishing` LIKE 'version'",
+		.condition = "empty",
+		.match = "",
+		.sql =
+			R"(ALTER TABLE `forage`
+  ADD COLUMN IF NOT EXISTS `version` SMALLINT(6) NOT NULL DEFAULT -1 AFTER `zoneid`;
+)"
+			R"(ALTER TABLE `fishing`
+  ADD COLUMN IF NOT EXISTS `version` SMALLINT(6) NOT NULL DEFAULT -1 AFTER `zoneid`;
+)",
+		.content_schema_update = true,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,

@@ -95,6 +95,10 @@ laterColumnFiles = [
 laterTableFiles = [
   (22, '2026_12_22_real_estate_training_dummy_levels', 'trainingDummyLevels.sql', 'real_estate_training_dummy_levels', 'true'),
 ]
+# As columnFiles; a third list so the entries stay in version order. The check reads the table the file alters last.
+lastColumnFiles = [
+  (23, '2026_12_22_forage_fishing_version', 'forageVersionColumns.sql', 'fishing', 'version', 'true'),
+]
 
 itemTail = statements(open(os.path.join(here, '..', 'sql', 'itemHousingTail.sql')).read())
 itemAdoption = statements(open(os.path.join(here, '..', 'sql', 'itemHousingAdoption.sql')).read())
@@ -128,4 +132,7 @@ print(entry(1, '2026_09_26_items_housing_tail', "SHOW COLUMNS FROM `items` LIKE 
                       statements(open(os.path.join(here, '..', 'sql', file)).read()), content)
                 for version, description, file, table, column, content in laterColumnFiles)
       + ''.join(entry(version, description, f"SHOW TABLES LIKE '{table}'", 'empty', statements(open(os.path.join(here, '..', 'sql', file)).read()), content)
-                for version, description, file, table, content in laterTableFiles), end='')
+                for version, description, file, table, content in laterTableFiles)
+      + ''.join(entry(version, description, f"SHOW COLUMNS FROM `{table}` LIKE '{column}'", 'empty',
+                      statements(open(os.path.join(here, '..', 'sql', file)).read()), content)
+                for version, description, file, table, column, content in lastColumnFiles), end='')

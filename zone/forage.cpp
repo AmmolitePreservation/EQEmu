@@ -34,6 +34,7 @@
 #include "../common/repositories/forage_repository.h"
 #include "../common/repositories/fishing_repository.h"
 #include "../common/events/player_event_logs.h"
+#include "housing/housing.h"
 #include "worldserver.h"
 #include "queryserv.h"
 
@@ -51,6 +52,16 @@ struct NPCType;
 constexpr uint8 FORAGE_ITEM_LIMIT = 50;
 constexpr uint8 FISHING_ITEM_LIMIT = 50;
 
+// A housing copy forages and fishes only what its own version lists, never its source zone's rows or every zone's.
+static std::string ZoneRows(uint32 zone_id)
+{
+	const uint16 version = zone->GetInstanceVersion();
+
+	return housing::hostedCopyPropertyId() ?
+		fmt::format("`zoneid` = {} AND `version` = {}", zone_id, version) :
+		fmt::format("((`zoneid` = {} AND `version` IN (-1, {})) OR `zoneid` = 0)", zone_id, version);
+}
+
 uint32 ZoneDatabase::LoadForage(uint32 zone_id, uint8 skill_level)
 {
 	uint32 forage_items[FORAGE_ITEM_LIMIT] = {};
@@ -58,8 +69,8 @@ uint32 ZoneDatabase::LoadForage(uint32 zone_id, uint8 skill_level)
 	const auto& l = ForageRepository::GetWhere(
 		*this,
 		fmt::format(
-			"(`zoneid` = {} || `zoneid` = 0) AND `level` <= {} {} LIMIT {}",
-			zone_id,
+			"{} AND `level` <= {} {} LIMIT {}",
+			ZoneRows(zone_id),
 			skill_level,
 			ContentFilterCriteria::apply(),
 			FORAGE_ITEM_LIMIT
@@ -123,8 +134,8 @@ uint32 ZoneDatabase::LoadFishing(uint32 zone_id, uint8 skill_level, uint32 &npc_
 	const auto& l = FishingRepository::GetWhere(
 		*this,
 		fmt::format(
-			"(`zoneid` = {} || `zoneid` = 0) AND `skill_level` <= {} {}",
-			zone_id,
+			"{} AND `skill_level` <= {} {}",
+			ZoneRows(zone_id),
 			skill_level,
 			ContentFilterCriteria::apply()
 		)
