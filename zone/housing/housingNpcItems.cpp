@@ -37,7 +37,7 @@ namespace housing {
     constexpr float roamDistance = 20.0f;
     // Live throws the kicker to this one point by the neighborhood's entrance, from wherever the gnome stands (six kicks, 2026-12-22).
     const glm::vec3 kickLanding{2030.4f, -2965.2f, 3.2f};
-    constexpr float kickSpeed = 10.0f;
+    constexpr float kickSpeed = 25.0f;
     constexpr std::array<const char *, 3> kickLines{
       "You charge the despicable little Gnome and attempt to side sweep it with your shin. Just as your leg makes contact with his forehead you are thrown backwards through the sky!",
       "The miserable little creature laughs at you as he kicks your shin with the force and fury of a thousand and one Gnomes!",
