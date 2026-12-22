@@ -118,6 +118,7 @@ namespace housing {
     bool personalTrophy = false;
     bool guildTrophy = false;
     bool ownsDestination = false;
+    bool itemNamesOwner = false;
     bool underOwnGuildPlot = false;
     bool mayModifyTrophies = false;
   };
@@ -281,7 +282,8 @@ namespace housing {
     if (facts.splitsStack && facts.realEstateCount >= facts.maxItems) {
       return ItemResult::stackSplitFull;
     }
-    if (facts.personalTrophy && facts.fromPlaced && facts.intoStorage && !facts.ownsDestination) {
+    // Its last test (0x5b7138): on a player plot, a placed personal trophy whose record names no owner is stored by the plot's owner alone.
+    if (facts.personalTrophy && facts.fromPlaced && facts.intoStorage && !facts.underGuildPlot && !facts.itemNamesOwner && !facts.ownsDestination) {
       return ItemResult::ownerOnly;
     }
     return ItemResult::success;

@@ -76,7 +76,7 @@ public:
     TEST_ADD(HousingTest::anItemOffAStoredStackNeedsRoomForItsEntry);
     TEST_ADD(HousingTest::aMoveBetweenPlotsTakesTheRemoveRuleThenTheInventorySet);
     TEST_ADD(HousingTest::storedAndMovedItemsNeedMoveItem);
-    TEST_ADD(HousingTest::aPlacedPersonalTrophyIsStoredByItsOwnerAlone);
+    TEST_ADD(HousingTest::aPlacedPersonalTrophyOfNobodysIsStoredByThePlotsOwnerAlone);
     TEST_ADD(HousingTest::aGuildTrophyInItsGuildsPlotNeedsModifyTrophies);
     TEST_ADD(HousingTest::pickUpRulesFollowTheClientsTexts);
     TEST_ADD(HousingTest::mailToOwnerNeedsMailItemAnotherPlacerAndNoRealEstate);
@@ -460,7 +460,7 @@ private:
     return static_cast<uint32>(housing::placementResult(facts));
   }
 
-  void aPlacedPersonalTrophyIsStoredByItsOwnerAlone() {
+  void aPlacedPersonalTrophyOfNobodysIsStoredByThePlotsOwnerAlone() {
     auto stored = yardPlacement();
     stored.source = housing::PlacementSource::sameProperty;
     stored.personalTrophy = true;
@@ -470,6 +470,12 @@ private:
     stored.ownsDestination = true;
     TEST_ASSERT_EQUALS(code(stored), 0u);
     stored.ownsDestination = false;
+    stored.itemNamesOwner = true;
+    TEST_ASSERT_EQUALS(code(stored), 0u);
+    stored.itemNamesOwner = false;
+    stored.underGuildPlot = true;
+    TEST_ASSERT_EQUALS(code(stored), 0u);
+    stored.underGuildPlot = false;
     stored.intoStorage = false;
     TEST_ASSERT_EQUALS(code(stored), 0u);
     auto carriedIn = yardPlacement();

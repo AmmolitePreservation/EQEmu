@@ -463,7 +463,8 @@ namespace housing {
       if (candidate.tail && candidate.tail->trophyBenefitId >= 0) {
         facts.personalTrophy = candidate.tail->placeable & (typeBit(DefinitionType::playerHouse) | typeBit(DefinitionType::plot));
         facts.guildTrophy = candidate.tail->placeable & (typeBit(DefinitionType::guildHall) | typeBit(DefinitionType::guildPlot));
-        facts.ownsDestination = client->GetGM() || destination.owner_character_id == client->CharacterID();
+        facts.ownsDestination = client->GetGM() || (plot && plot->owner_character_id == client->CharacterID());
+        facts.itemNamesOwner = candidate.row && candidate.row->owner_character_id;
         facts.underOwnGuildPlot = facts.underGuildPlot && inOwningGuild(client, destination, lookup);
         facts.mayModifyTrophies = client->GetGM() || guild_mgr.CheckPermission(client->GuildID(), client->GuildRank(), GUILD_ACTION_REAL_ESTATE_MODIFY_TROPHIES);
       }

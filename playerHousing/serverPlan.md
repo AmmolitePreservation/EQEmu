@@ -602,7 +602,7 @@ Personal and guild trophies, in `zone/housing/housingTrophies`, `world/housingGu
 - **A benefit ends** when its trophy leaves the place it stands: picked up, stored, packed, its house stored, the plot sold, reclaimed or expired; a login checks the same.
 - **Guild:** world holds each guild's four slots, the clock, the charge and the edit lock (one member at a time, freed by a save, by leaving and by a restart). Modify needs rank permission 25 (760 otherwise) and Veil of Alaris (5437); a second editor reads 759, a save without the lock 758. Each opted-in member in the world whose level meets a tier costs the guild its favor (the client's own sum, `0x423fd0`). **Opt-in (`0x2bc`)** is taken from a guild member anywhere (Live; RoF2 enables its checkbox only in a hall-flag zone or on a plot under the guild's guild plot, a client limitation), and the leader may opt a member out, who reads 756 (TRO-2).
 - **Applying benefits:** each active tier's item goes to the client in its trophy slot (types 7 and 22, ten and four slots) and into the bonuses (**T24**) as tribute's do.
-- **Placement:** a placed personal trophy goes to storage by its property's owner alone (`0x17`); a guild trophy in its guild's plot or hall needs rank permission 29 (`0x46`).
+- **Placement:** on a player plot a placed personal trophy whose record names no owner goes to storage by the plot's owner alone (`0x17`); a guild trophy in its guild's plot or hall needs rank permission 29 (`0x46`).
 
 **T23** (`zone/zone.h`, `zone/zone.cpp`): a housing `Timer` in `Zone::Process()`, like `spawn2_timer`, for the zone's periodic housing work: transfer-offer expiry, NPC item respawns, poll prompts, and trophy clocks and charges.
 
