@@ -29,6 +29,20 @@
 
 namespace housing {
   namespace {
+    bool isGuildTrophy(const EQ::ItemHousingTail &tail) {
+      return tail.trophyBenefitId >= 0 && tail.placeable & (typeBit(DefinitionType::guildHall) | typeBit(DefinitionType::guildPlot));
+    }
+
+    // 0x46, as the client asks it of a guild's plot and all under it: a member whose rank may modify trophies, or a GM.
+    bool guildTrophiesLocked(Client *client, const Property &property, const PropertyLookup &lookup) {
+      const Property *guildPlot = ancestorOfType(property, typeBit(DefinitionType::guildPlot), false, lookup);
+      if (!guildPlot || !activeGuildId(*guildPlot) || client->GetGM()) {
+        return false;
+      }
+      return !inOwningGuild(client, property, lookup)
+        || !guild_mgr.CheckPermission(client->GuildID(), client->GuildRank(), GUILD_ACTION_REAL_ESTATE_MODIFY_TROPHIES);
+    }
+
     constexpr size_t placeRequestSize = 60;
     constexpr size_t commitSize = 96;
     constexpr size_t storeRequestSize = 48;
@@ -445,8 +459,8 @@ namespace housing {
       facts.mayAdd = permitted(client, add, destination, lookup, listOf);
       if (candidate.row) {
         const Property &holder = view.at(candidate.row->property_id);
-        facts.mayMove = permitted(client, Permission::moveItem, holder, lookup, listOf);
-        facts.mayRemoveHouse = permitted(client, Permission::removeHouse, holder, lookup, listOf);
+        facts.mayMove = permitted(client, Permission::moveItem, destination, lookup, listOf);
+        facts.mayRemoveHouse = permitted(client, Permission::removeHouse, destination, lookup, listOf);
         const uint32 plotTypes = typeBit(DefinitionType::plot) | typeBit(DefinitionType::guildPlot);
         const Property *sourcePlot = ancestorOfType(holder, plotTypes, false, lookup);
         const Property *destinationPlot = ancestorOfType(destination, plotTypes, false, lookup);
@@ -462,11 +476,10 @@ namespace housing {
       facts.maxPerRealEstate = candidate.tail ? candidate.tail->maxPerRealEstate : -1;
       if (candidate.tail && candidate.tail->trophyBenefitId >= 0) {
         facts.personalTrophy = candidate.tail->placeable & (typeBit(DefinitionType::playerHouse) | typeBit(DefinitionType::plot));
-        facts.guildTrophy = candidate.tail->placeable & (typeBit(DefinitionType::guildHall) | typeBit(DefinitionType::guildPlot));
+        facts.guildTrophy = isGuildTrophy(*candidate.tail);
         facts.ownsDestination = client->GetGM() || (plot && plot->owner_character_id == client->CharacterID());
         facts.itemNamesOwner = candidate.row && candidate.row->owner_character_id;
-        facts.underOwnGuildPlot = facts.underGuildPlot && inOwningGuild(client, destination, lookup);
-        facts.mayModifyTrophies = client->GetGM() || guild_mgr.CheckPermission(client->GuildID(), client->GuildRank(), GUILD_ACTION_REAL_ESTATE_MODIFY_TROPHIES);
+        facts.guildTrophiesLocked = guildTrophiesLocked(client, destination, lookup);
       }
       return facts;
     }
@@ -1160,6 +1173,8 @@ namespace housing {
     // holds items goes home with whoever holds Remove Crate or Remove House (Live, ACC-12).
     facts.noTrade = !item.NoDrop;
     facts.carriesItems = carriesItems;
+    const EQ::ItemHousingTail *tail = EQ::placeableTail(item.ID);
+    facts.guildTrophyLocked = tail && isGuildTrophy(*tail) && guildTrophiesLocked(client, holder, lookup);
     return facts;
   }
 

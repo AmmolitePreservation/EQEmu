@@ -78,6 +78,10 @@ public:
     TEST_ADD(HousingTest::storedAndMovedItemsNeedMoveItem);
     TEST_ADD(HousingTest::aPlacedPersonalTrophyOfNobodysIsStoredByThePlotsOwnerAlone);
     TEST_ADD(HousingTest::aGuildTrophyInItsGuildsPlotNeedsModifyTrophies);
+    TEST_ADD(HousingTest::aGuildTrophyMovedWhereItStandsAsksNoTrophyRight);
+    TEST_ADD(HousingTest::anothersGuildTrophyIsTakenOnlyWithTheTrophyRight);
+    TEST_ADD(HousingTest::thePerItemLimitIsForItemsFromElsewhere);
+    TEST_ADD(HousingTest::aMoveWithinAPlotAsksTheDestinationsHouseRight);
     TEST_ADD(HousingTest::pickUpRulesFollowTheClientsTexts);
     TEST_ADD(HousingTest::mailToOwnerNeedsMailItemAnotherPlacerAndNoRealEstate);
     TEST_ADD(HousingTest::petCapsTakeTheLowerNonNegativeCap);
@@ -487,19 +491,68 @@ private:
     auto placed = yardPlacement();
     placed.guildTrophy = true;
     placed.underGuildPlot = true;
-    placed.underOwnGuildPlot = true;
+    placed.guildTrophiesLocked = true;
     TEST_ASSERT_EQUALS(code(placed), 70u);
     placed.mayAdd = false;
     TEST_ASSERT_EQUALS(code(placed), 71u);
     placed.mayAdd = true;
-    placed.mayModifyTrophies = true;
+    placed.guildTrophy = false;
     TEST_ASSERT_EQUALS(code(placed), 0u);
-    placed.mayModifyTrophies = false;
+    placed.guildTrophy = true;
+    placed.guildTrophiesLocked = false;
+    TEST_ASSERT_EQUALS(code(placed), 0u);
+  }
+
+  // 0x5b1e40 compares where the trophy stood with where it goes.
+  void aGuildTrophyMovedWhereItStandsAsksNoTrophyRight() {
+    auto trophy = yardPlacement();
+    trophy.source = housing::PlacementSource::sameProperty;
+    trophy.guildTrophy = true;
+    trophy.guildTrophiesLocked = true;
+    trophy.fromPlaced = true;
+    TEST_ASSERT_EQUALS(code(trophy), 0u);
+    trophy.intoStorage = true;
+    TEST_ASSERT_EQUALS(code(trophy), 70u);
+    trophy.fromPlaced = false;
+    trophy.intoStorage = false;
+    TEST_ASSERT_EQUALS(code(trophy), 70u);
+  }
+
+  void anothersGuildTrophyIsTakenOnlyWithTheTrophyRight() {
+    housing::PickUpFacts facts;
+    facts.mayRemoveKind = true;
+    facts.guildTrophyLocked = true;
+    TEST_ASSERT_EQUALS(static_cast<uint32>(housing::pickUpAccessResult(facts)), 70u);
+    facts.mayRemoveKind = false;
+    TEST_ASSERT_EQUALS(static_cast<uint32>(housing::pickUpAccessResult(facts)), 72u);
+    facts.placedByTaker = true;
+    TEST_ASSERT_EQUALS(static_cast<uint32>(housing::pickUpAccessResult(facts)), 0u);
+  }
+
+  // The client's per-item limit (0x5ab270) is asked of an item that comes from elsewhere, never of one its property already counts.
+  void thePerItemLimitIsForItemsFromElsewhere() {
+    auto placed = yardPlacement();
+    placed.maxPerRealEstate = 1;
+    placed.sameItemCount = 1;
+    TEST_ASSERT_EQUALS(code(placed), 31u);
+    placed.source = housing::PlacementSource::otherProperty;
+    TEST_ASSERT_EQUALS(code(placed), 31u);
     placed.source = housing::PlacementSource::sameProperty;
-    placed.intoStorage = true;
-    TEST_ASSERT_EQUALS(code(placed), 70u);
-    placed.underOwnGuildPlot = false;
     TEST_ASSERT_EQUALS(code(placed), 0u);
+  }
+
+  void aMoveWithinAPlotAsksTheDestinationsHouseRight() {
+    auto house = yardPlacement();
+    house.source = housing::PlacementSource::otherProperty;
+    house.carried = housing::CarriedKind::house;
+    house.mayAdd = false;
+    TEST_ASSERT_EQUALS(code(house), 75u);
+    house.mayAdd = true;
+    TEST_ASSERT_EQUALS(code(house), 0u);
+    house.fromPlaced = true;
+    house.intoStorage = true;
+    house.mayRemoveHouse = false;
+    TEST_ASSERT_EQUALS(code(house), 76u);
   }
 
   // PLC-14: Pariator's begin map on 107 Terminus Street held 0 for his region, 24 for the two expired plots he is a trustee
@@ -750,7 +803,9 @@ private:
     TEST_ASSERT_EQUALS(code(moved), 47u);
     moved.houseOfThule = true;
     moved.mayAdd = false;
-    TEST_ASSERT_EQUALS(code(moved), 71u);
+    TEST_ASSERT_EQUALS(code(moved), 0u);
+    moved.mayMove = false;
+    TEST_ASSERT_EQUALS(code(moved), 73u);
   }
 
   void aMoveWithinAPlotLastAsksTheSourcesExpiry() {

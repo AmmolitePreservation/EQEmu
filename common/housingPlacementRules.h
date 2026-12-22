@@ -119,8 +119,8 @@ namespace housing {
     bool guildTrophy = false;
     bool ownsDestination = false;
     bool itemNamesOwner = false;
-    bool underOwnGuildPlot = false;
-    bool mayModifyTrophies = false;
+    // The destination stands under a guild's plot, and the player is no member of that guild whose rank may modify trophies.
+    bool guildTrophiesLocked = false;
   };
 
   inline bool isHouseKind(CarriedKind kind) {
@@ -289,81 +289,63 @@ namespace housing {
     return ItemResult::success;
   }
 
-  inline ItemResult otherPropertyPlacementResult(const PlacementFacts &facts) {
+  // The client's virtual table holds each set behind a wrapper whose last word is the guild trophy's (0x5b1da0, 0x5b1e40); within
+  // a property it asks only where the trophy goes up or comes down.
+  inline ItemResult trophyRuleResult(const PlacementFacts &facts) {
+    return facts.guildTrophy && facts.guildTrophiesLocked ? ItemResult::noModifyTrophies : ItemResult::success;
+  }
+
+  inline ItemResult fromInventoryResult(const PlacementFacts &facts) {
+    const ItemResult result = inventoryPlacementResult(facts);
+    return result == ItemResult::success ? trophyRuleResult(facts) : result;
+  }
+
+  inline ItemResult withinPropertyResult(const PlacementFacts &facts) {
+    const ItemResult result = samePropertyPlacementResult(facts);
+    const bool changesState = facts.fromPlaced == facts.intoStorage;
+    return result == ItemResult::success && changesState ? trophyRuleResult(facts) : result;
+  }
+
+  // 0x5b5ff0 on two properties of one plot: the rights are the same-property set's, asked of the destination, so no add right for an
+  // ordinary item.
+  inline ItemResult withinPlotResult(const PlacementFacts &facts) {
     if (!facts.houseOfThule) {
       return ItemResult::needsHouseOfThule;
     }
     if (facts.underGuildPlot && !facts.veilOfAlaris) {
       return ItemResult::needsVeilOfAlaris;
     }
+    if (atItemLimit(facts)) {
+      return ItemResult::itemLimit;
+    }
     if (facts.intoOwnProperty) {
       return ItemResult::intoOwnProperty;
     }
-    if (placesItem(facts) && !facts.placeable) {
-      return ItemResult::notPlaceable;
-    }
-    if (placesItem(facts) && !facts.allowedHere) {
-      return ItemResult::notAllowedHere;
-    }
-    for (ItemResult result : {houseLimitResult(facts), crateRuleResult(facts), capacityResult(facts)}) {
+    for (ItemResult result : {withinPropertyResult(facts), capacityResult(facts)}) {
       if (result != ItemResult::success) {
         return result;
       }
     }
-    if (facts.plotUpkeepExpired) {
-      return ItemResult::plotUpkeepExpired;
-    }
-    if (facts.itemUpkeepExpired) {
-      return ItemResult::itemUpkeepExpired;
-    }
-    if (!facts.mayMove) {
-      return ItemResult::noMoveItem;
-    }
-    if (!facts.mayAdd) {
-      return addRefusal(facts.carried);
+    // Its last test is the source's own expiry (0x5b6434-0x5b645e; AUD-34).
+    if (facts.sourceUpkeepExpired) {
+      return facts.sourceIsPlot ? ItemResult::plotUpkeepExpired : ItemResult::itemUpkeepExpired;
     }
     return ItemResult::success;
   }
 
-  // The last word of the inventory and same-property wrappers (0x5b1da0, 0x5b1e40), once their rule set has passed.
-  inline ItemResult trophyRuleResult(const PlacementFacts &facts) {
-    return facts.guildTrophy && facts.underOwnGuildPlot && !facts.mayModifyTrophies ? ItemResult::noModifyTrophies : ItemResult::success;
-  }
-
-  // The client's rule set for the source; the inventory set holds the per-item limit (0x1f) itself, and the other two are followed by
-  // it until their own place in them is traced (PLC-19).
+  // Between plots, or with no plot on either side, the client runs the remove rule on the source (0x5b72c0) and then the inventory
+  // set on the destination (AUD-1).
   inline ItemResult placementResult(const PlacementFacts &facts) {
     switch (facts.source) {
-      case PlacementSource::inventory: {
-        const ItemResult result = inventoryPlacementResult(facts);
-        return result == ItemResult::success ? trophyRuleResult(facts) : result;
-      }
-      case PlacementSource::sameProperty: {
-        const ItemResult result = samePropertyPlacementResult(facts);
-        if (result != ItemResult::success) {
-          return result;
+      case PlacementSource::inventory:
+        return fromInventoryResult(facts);
+      case PlacementSource::sameProperty:
+        return withinPropertyResult(facts);
+      case PlacementSource::otherProperty:
+        if (!facts.crossPlot) {
+          return withinPlotResult(facts);
         }
-        return atItemLimit(facts) ? ItemResult::itemLimit : trophyRuleResult(facts);
-      }
-      case PlacementSource::otherProperty: {
-        // 0x5b5ff0 keeps its own set within one plot; between plots, or with no plot on either side, it runs the remove rule on
-        // the source (0x5b72c0) and then the inventory set on the destination (AUD-1).
-        if (facts.crossPlot) {
-          return facts.sourceRemoveResult != ItemResult::success ? facts.sourceRemoveResult : inventoryPlacementResult(facts);
-        }
-        const ItemResult result = otherPropertyPlacementResult(facts);
-        if (result != ItemResult::success) {
-          return result;
-        }
-        if (atItemLimit(facts)) {
-          return ItemResult::itemLimit;
-        }
-        // Its last test is the source's own expiry (0x5b6434-0x5b645e; AUD-34).
-        if (facts.sourceUpkeepExpired) {
-          return facts.sourceIsPlot ? ItemResult::plotUpkeepExpired : ItemResult::itemUpkeepExpired;
-        }
-        return ItemResult::success;
-      }
+        return facts.sourceRemoveResult != ItemResult::success ? facts.sourceRemoveResult : fromInventoryResult(facts);
     }
     throw std::invalid_argument(fmt::format("placement source [{}]", static_cast<uint32>(facts.source)));
   }
@@ -379,10 +361,12 @@ namespace housing {
     bool carriesItems = false;
     bool takerCarriesSameKindWithItems = false;
     bool inventoryRoom = false;
+    bool guildTrophyLocked = false;
   };
 
   // RoF2's remove rule (0x5b72c0, ACC-11): the upkeeps, then the placer, or the plot's owner where the record has none, passes;
-  // anyone else needs Remove House on a house or hall, Remove Crate on a crate, Remove Item on an item, then a tradable item.
+  // anyone else needs Remove House on a house or hall, Remove Crate on a crate, Remove Item on an item, then a tradable item, and
+  // for a guild trophy the right to modify the guild's trophies (its wrapper 0x5b1ee0).
   inline ItemResult pickUpAccessResult(const PickUpFacts &facts) {
     if (facts.plotUpkeepExpired) {
       return ItemResult::plotUpkeepExpired;
@@ -407,7 +391,7 @@ namespace housing {
     if (facts.noTrade) {
       return ItemResult::noDropNotOwner;
     }
-    return ItemResult::success;
+    return facts.guildTrophyLocked ? ItemResult::noModifyTrophies : ItemResult::success;
   }
 
   // The server also refuses the placer a LORE item they already hold, which the client's rule lets through.
