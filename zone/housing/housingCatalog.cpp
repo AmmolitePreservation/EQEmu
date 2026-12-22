@@ -510,6 +510,16 @@ namespace housing {
     return found == regions.end() ? nullptr : &found->second;
   }
 
+  RegionBox regionBox(const RealEstateRegionsRepository::RealEstateRegions &region) {
+    return RegionBox{region.x, region.y, region.z, region.size_x, region.size_y, region.size_z, region.heading};
+  }
+
+  std::optional<RegionBox> Catalog::regionBoxOf(uint32 definitionId) const {
+    const Definition *found = definition(definitionId);
+    const auto *area = found && found->row.area_id ? region(found->row.area_id) : nullptr;
+    return area ? std::optional<RegionBox>(regionBox(*area)) : std::nullopt;
+  }
+
   const ZoneTemplate *Catalog::zoneTemplate(uint32 dzId) const {
     auto found = templates.find(dzId);
     return found == templates.end() ? nullptr : &found->second;

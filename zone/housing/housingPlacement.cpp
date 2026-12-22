@@ -483,13 +483,8 @@ namespace housing {
     // The plot whose region holds the point, else the current property (the client's fallback, 0x4b2bf0, 0x4b2f40).
     uint32 propertyAt(const Session &state, float x, float y, float z) {
       for (uint32 id : state.hostedIds) {
-        const Property &property = state.properties.at(id);
-        const Definition *definition = catalog().definition(property.definition_id);
-        if (!definition || !definition->row.area_id) {
-          continue;
-        }
-        const auto *region = catalog().region(definition->row.area_id);
-        if (region && regionContains(RegionBox{region->x, region->y, region->z, region->size_x, region->size_y, region->size_z, region->heading}, x, y, z)) {
+        const auto box = catalog().regionBoxOf(state.properties.at(id).definition_id);
+        if (box && regionContains(*box, x, y, z)) {
           return id;
         }
       }

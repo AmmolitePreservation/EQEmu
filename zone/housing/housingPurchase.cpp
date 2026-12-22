@@ -52,10 +52,8 @@ namespace housing {
     }
 
     bool standsOn(Client *client, const Property &plot) {
-      const Definition *definition = catalog().definition(plot.definition_id);
-      const auto *region = definition && definition->row.area_id ? catalog().region(definition->row.area_id) : nullptr;
-      return region && regionContains(RegionBox{region->x, region->y, region->z, region->size_x, region->size_y, region->size_z, region->heading},
-        client->GetX(), client->GetY(), client->GetZ());
+      const auto box = catalog().regionBoxOf(plot.definition_id);
+      return box && regionContains(*box, client->GetX(), client->GetY(), client->GetZ());
     }
 
     void sendResult(Client *client, bool success) {

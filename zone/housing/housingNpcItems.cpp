@@ -6,6 +6,7 @@
 #include "housingItemTail.h"
 #include "housingMessages.h"
 #include "housingSession.h"
+#include "housingStore.h"
 #include "housingWorldObjects.h"
 
 #include "../../common/bodytypes.h"
@@ -20,8 +21,8 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <map>
+#include <optional>
 #include <stdexcept>
 
 extern EntityList entity_list;
@@ -33,8 +34,10 @@ namespace housing {
     constexpr uint8 noBodyType = 0;
     constexpr size_t bindingGuidLength = 0x14;
 
-    // Live's roaming distance is not captured (NPC-20); this keeps a pet in the yard it stands in.
-    constexpr float roamDistance = 20.0f;
+    // Live's Walk Around takes a pet to points anywhere on its plot, with this wait at each (18 points, 2026-12-22).
+    constexpr uint32 roamPauseMilliseconds = 24500;
+    // What Live does with a roaming pet inside a house or a hall is unread; there it stays within this distance of its spot.
+    constexpr float interiorRoamDistance = 20.0f;
     // Live throws the kicker to this one point by the neighborhood's entrance, from wherever the gnome stands (six kicks, 2026-12-22).
     const glm::vec3 kickLanding{2030.4f, -2965.2f, 3.2f};
     constexpr float kickSpeed = 25.0f;
@@ -44,12 +47,19 @@ namespace housing {
       "As you lean back and prepare to kick the Gnome straight in the mouth, you find yourself suddenly flying through the air! The Punter has become the Puntee!"
     };
 
+    struct Roam {
+      RegionBox area;
+      bool running;
+      uint32 nextMoveAt;
+    };
+
     struct Spawned {
       PlacedItem row;
       uint16 npcId = 0;
       uint16 mountId = 0;
       int64 respawnAt = 0;
       int64 mountRespawnAt = 0;
+      std::optional<Roam> roam;
     };
 
     std::map<uint32, Spawned> spawned;
@@ -147,22 +157,45 @@ namespace housing {
       return tail->npcRespawnInterval;
     }
 
-    void stopMoving(NPC *npc) {
+    void pose(NPC *npc, Spawned &entry, EmuAppearance appearance) {
+      entry.roam.reset();
       npc->SetFollowID(0);
-      npc->AI_SetRoambox(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
       npc->StopNavigation();
-    }
-
-    void pose(NPC *npc, EmuAppearance appearance) {
-      stopMoving(npc);
       npc->SetAppearance(appearance);
     }
 
-    void roam(NPC *npc, const PlacedItem &row, bool running) {
+    RegionBox roamArea(const PlacedItem &row) {
+      const auto holders = propertiesById({row.property_id});
+      if (holders.size() != 1) {
+        throw std::runtime_error(fmt::format("record [{}] stands in property [{}], which does not exist", row.id, row.property_id));
+      }
+      const float span = 2.0f * interiorRoamDistance;
+      return catalog().regionBoxOf(holders.front().definition_id).value_or(RegionBox{row.x, row.y, row.z, span, span, span, 0.0f});
+    }
+
+    void startRoaming(NPC *npc, Spawned &entry, bool running) {
       npc->SetFollowID(0);
       npc->SetAppearance(eaStanding);
-      npc->SetRunning(running);
-      npc->AI_SetRoambox(roamDistance, row.x + roamDistance, row.x - roamDistance, row.y + roamDistance, row.y - roamDistance);
+      entry.roam = Roam{roamArea(entry.row), running, Timer::GetCurrentTime()};
+    }
+
+    void stepRoam(NPC *npc, Roam &roam) {
+      const uint32 now = Timer::GetCurrentTime();
+      if (npc->IsMoving()) {
+        roam.nextMoveAt = now + roamPauseMilliseconds;
+        return;
+      }
+      if (now < roam.nextMoveAt) {
+        return;
+      }
+      const auto [x, y] = regionPoint(roam.area, zone->random.Real(-0.5, 0.5), zone->random.Real(-0.5, 0.5));
+      if (roam.running) {
+        npc->RunTo(x, y, npc->GetZ());
+      }
+      else {
+        npc->WalkTo(x, y, npc->GetZ());
+      }
+      roam.nextMoveAt = now + roamPauseMilliseconds;
     }
 
     void kick(Client *client) {
@@ -371,9 +404,14 @@ namespace housing {
         continue;
       }
       ++current;
-      if (entry.npcId && !liveSpawn(entry.npcId, recordId, false)) {
+      NPC *npc = liveSpawn(entry.npcId, recordId, false);
+      if (entry.npcId && !npc) {
         entry.npcId = 0;
+        entry.roam.reset();
         entry.respawnAt = now + respawnSeconds(entry.row.item_id);
+      }
+      if (npc && entry.roam) {
+        stepRoam(npc, *entry.roam);
       }
       if (entry.mountId && !liveSpawn(entry.mountId, recordId, true)) {
         entry.mountId = 0;
@@ -411,36 +449,37 @@ namespace housing {
       LogHousing("[{}] asked NPC item record [{}] for action [{}], which its menu does not offer", client->GetCleanName(), row.id, action);
       return;
     }
+    Spawned &entry = spawned.at(row.id);
     // Live keeps a pet's action in the zone's memory only (NPC-45): nothing here is saved, and a booted zone spawns the pet as placed.
     switch (offered->behavior) {
       case PetBehavior::stay:
-        pose(npc, eaStanding);
+        pose(npc, entry, eaStanding);
         break;
       case PetBehavior::walkAround:
-        roam(npc, row, false);
+        startRoaming(npc, entry, false);
         break;
       case PetBehavior::runAround:
-        roam(npc, row, true);
+        startRoaming(npc, entry, true);
         break;
       case PetBehavior::followMe:
-        npc->AI_SetRoambox(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        entry.roam.reset();
         npc->SetAppearance(eaStanding);
         npc->SetFollowID(client->GetID());
         break;
       case PetBehavior::playDead:
-        pose(npc, eaDead);
+        pose(npc, entry, eaDead);
         break;
       case PetBehavior::sitDown:
-        pose(npc, eaSitting);
+        pose(npc, entry, eaSitting);
         break;
       case PetBehavior::sitOrStand:
-        pose(npc, npc->GetAppearance() == eaSitting ? eaStanding : eaSitting);
+        pose(npc, entry, npc->GetAppearance() == eaSitting ? eaStanding : eaSitting);
         break;
       case PetBehavior::crouch:
-        pose(npc, eaCrouching);
+        pose(npc, entry, eaCrouching);
         break;
       case PetBehavior::stand:
-        pose(npc, eaStanding);
+        pose(npc, entry, eaStanding);
         break;
       case PetBehavior::kickTheGnome:
         kick(client);

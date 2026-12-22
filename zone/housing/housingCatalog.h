@@ -1,6 +1,7 @@
 #ifndef EQEMU_ZONE_HOUSING_HOUSING_CATALOG_H
 #define EQEMU_ZONE_HOUSING_HOUSING_CATALOG_H
 
+#include "housingGeometry.h"
 #include "housingWire.h"
 
 #include "../../common/repositories/real_estate_cost_items_repository.h"
@@ -117,6 +118,8 @@ namespace housing {
 
   using ZoneTemplate = RealEstateZoneTemplatesRepository::RealEstateZoneTemplates;
 
+  RegionBox regionBox(const RealEstateRegionsRepository::RealEstateRegions &region);
+
   class Catalog {
   public:
     bool load();
@@ -127,6 +130,8 @@ namespace housing {
     const Cost *cost(uint32 id) const;
     const CostOption *option(uint32 costId, uint32 currency) const;
     const RealEstateRegionsRepository::RealEstateRegions *region(uint32 id) const;
+    // The box of the definition's region; none for a definition without one (a neighborhood, a house, a crate).
+    std::optional<RegionBox> regionBoxOf(uint32 definitionId) const;
     const ZoneTemplate *zoneTemplate(uint32 dzId) const;
     bool isZoneTemplate(uint32 zoneId, uint16 zoneVersion) const;
     const NpcItem *npcItem(uint32 itemId) const;

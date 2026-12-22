@@ -43,7 +43,7 @@ namespace housing {
     message.u32(static_cast<uint32>(regions.size()));
     for (const auto &region : regions) {
       message.u32(region.id);
-      for (float value : regionMatrix(RegionBox{region.x, region.y, region.z, region.size_x, region.size_y, region.size_z, region.heading})) {
+      for (float value : regionMatrix(regionBox(region))) {
         message.f32(value);
       }
       for (int unused = 0; unused < 5; unused++) {

@@ -55,10 +55,6 @@ namespace housing {
       return type < 9 ? names[type] : "unknown";
     }
 
-    RegionBox boxOf(const RealEstateRegionsRepository::RealEstateRegions &region) {
-      return RegionBox{region.x, region.y, region.z, region.size_x, region.size_y, region.size_z, region.heading};
-    }
-
     std::string pricesOf(uint32 costId) {
       const Cost *cost = catalog().cost(costId);
       if (!cost) {
@@ -104,7 +100,7 @@ namespace housing {
     void listRegionsHere(Client *client) {
       int found = 0;
       for (const auto &[id, region] : catalog().allRegions()) {
-        if (!regionContains(boxOf(region), client->GetX(), client->GetY(), client->GetZ())) {
+        if (!regionContains(regionBox(region), client->GetX(), client->GetY(), client->GetZ())) {
           continue;
         }
         std::vector<std::string> users;
@@ -138,7 +134,7 @@ namespace housing {
         }
         const Definition *definition = catalog().definition(property.definition_id);
         const auto *region = definition && definition->row.area_id ? catalog().region(definition->row.area_id) : nullptr;
-        if (id == state->currentPropertyId || (region && regionContains(boxOf(*region), client->GetX(), client->GetY(), client->GetZ()))) {
+        if (id == state->currentPropertyId || (region && regionContains(regionBox(*region), client->GetX(), client->GetY(), client->GetZ()))) {
           here.push_back(&property);
         }
       }

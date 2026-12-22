@@ -42,9 +42,8 @@ namespace housing {
       if (!state.hostedIds.count(propertyId)) {
         return std::nullopt;
       }
-      const Definition *definition = catalog().definition(state.properties.at(propertyId).definition_id);
-      const auto *region = definition && definition->row.area_id ? catalog().region(definition->row.area_id) : nullptr;
-      return region ? std::optional<glm::vec3>(glm::vec3(region->x, region->y, region->z)) : std::nullopt;
+      const auto box = catalog().regionBoxOf(state.properties.at(propertyId).definition_id);
+      return box ? std::optional<glm::vec3>(glm::vec3(box->x, box->y, box->z)) : std::nullopt;
     }
 
     // Live's teleflinger throws at the plot's exit point, as high for a near plot as for a far one (three flights, 2026-12-22).
