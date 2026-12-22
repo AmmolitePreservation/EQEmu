@@ -1,6 +1,5 @@
 #include "housingInteriors.h"
 
-#include "housing.h"
 #include "housingAccess.h"
 #include "housingCatalog.h"
 #include "housingItems.h"
