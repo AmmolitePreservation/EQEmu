@@ -50,8 +50,8 @@ def run(*extra, version=str(deploy.requiredCustomVersion)):
   return result, calls
 
 
-check('sixteen content files, the catalog first, the item actions last', (len(deploy.contentFiles), deploy.contentFiles[0], deploy.contentFiles[-1]),
-      (16, 'housingCatalog.sql', 'itemActions.sql'))
+check('seventeen content files, the catalog first, the item actions last', (len(deploy.contentFiles), deploy.contentFiles[0], deploy.contentFiles[-1]),
+      (17, 'housingCatalog.sql', 'itemActions.sql'))
 check('the housing doors load after the guild border doors and the Guild Lobby', deploy.contentFiles.index('housingDoors.sql') > deploy.contentFiles.index('guildBorderDoors.sql')
       and deploy.contentFiles.index('housingDoors.sql') > deploy.contentFiles.index('guildLobby.sql'), True)
 check('the guild services load after the NPC items', deploy.contentFiles.index('guildServices.sql') > deploy.contentFiles.index('npcItems.sql'), True)

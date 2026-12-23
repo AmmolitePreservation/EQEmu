@@ -64,6 +64,8 @@ petActions = {16175: 'stay', 16176: 'walkAround', 16177: 'runAround', 16178: 'fo
 movementActions = (16175, 16176, 16177, 16178)
 # EQEmu's own set for a decorative mount (zone/horse.cpp): MeleeImmunity 19, MagicImmunity 20 and AggroImmunity 24 (common/emu_constants.h).
 unkillable = '19,1^20,1^24,1'
+# Live starts no attack on a house pet (EQPOP-139): HarmFromClientImmunity 35 ends a player's swings before they begin.
+unassailable = unkillable + '^35,1'
 # A training dummy takes hits and never fights back.
 unaggressive = '24,1'
 generalSupplyMerchant, teleportationAssistant, teleportationDevice = 66639, 66640, 66646
@@ -428,7 +430,7 @@ def baseNpc(itemId, name, level, race, gender, kind, size):
   return {'id': npcTypeId(itemId), 'name': name, 'lastname': '', 'level': level, 'race': race, 'class': 1, 'bodytype': humanoidBodyType,
           'hp': level * hitPointsPerLevel, 'mana': 0, 'gender': gender, 'texture': 0, 'helmtexture': 0, 'size': size, 'loottable_id': 0,
           'merchant_id': 0, 'npc_spells_id': 0, 'npc_faction_id': 0, 'mindmg': 0, 'maxdmg': 0,
-          'special_abilities': unaggressive if kind == 'dummy' else unkillable, 'aggroradius': 0, 'assistradius': 0, 'face': 0,
+          'special_abilities': {'dummy': unaggressive, 'pet': unassailable}.get(kind, unkillable), 'aggroradius': 0, 'assistradius': 0, 'face': 0,
           'luclin_hairstyle': 0, 'luclin_haircolor': 0, 'luclin_eyecolor': 0, 'luclin_eyecolor2': 0, 'luclin_beardcolor': 0, 'luclin_beard': 0,
           'drakkin_heritage': 0, 'drakkin_tattoo': 0, 'drakkin_details': 0, 'armortint_id': 0, 'armortint_red': 0, 'armortint_green': 0,
           'armortint_blue': 0, 'd_melee_texture1': 0, 'd_melee_texture2': 0, 'runspeed': petRunSpeed if kind == 'pet' else 0,

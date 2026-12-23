@@ -1,0 +1,112 @@
+id	Name	price	sellrate	nodrop	placeable
+8080	Hickory Bow Staff	67	3	1	0
+8081	Elm Bow Staff	670	3	1	0
+8086	Planing Tool	3400	3	1	0
+8090	Silk String	25	2	1	0
+8500	CLASS 1 Wood Point Arrow	3	1	1	0
+8572	CLASS 1 Wood Point Arrow	5	1	1	0
+8644	CLASS 1 Wood Point Arrow	10	1	1	0
+8645	CLASS 2 Wood Point Arrow	14	1	1	0
+61064	Painting: Adiene's Terris-Thule	310000	1	0	142
+61065	Painting: Dkelf's Morell-Thule	310000	1	0	142
+61066	Rolaque's Feir`Dal Memories	310000	1	0	142
+61067	Painting: Innania's What Dreams May Come	310000	1	0	142
+61923	Cobbler Style Stone Residence, Wood interior	5000000	1	1	8
+61930	Behroe Style Brick Residence, Stone interior	5000000	1	1	8
+66618	Standard Guild Hall	1000	1	0	128
+66621	Guild Kiln	1000	1	1	130
+66622	Guild Loom	1000	1	1	130
+66623	Guild Oven	1000	1	1	130
+66624	Guild Pottery Wheel	1000	1	1	130
+66625	Guild Forge	1000	1	1	130
+66626	Guild Brewing Barrel	1000	1	1	130
+66627	Decorative Augmentation Sealer	1000	1	1	142
+66628	Guild Poisoncrafting Table	1000	1	1	130
+66629	Guild Alchemy Table	1000	1	1	130
+66630	Guild Fletching Table	1000	1	1	130
+66631	Guild Jewelry Making Table	1000	1	1	130
+66632	Guild Fly Making Bench	1000	1	1	130
+66633	Guild Ice Cream Churn	1000	1	1	130
+66634	Guild Tinkering Table	1000	1	1	130
+66635	Guild Mixing Bowl	1000	1	1	130
+66636	Statue of the Altruistic Valorian	1000	1	1	130
+66637	Guild Hall Left Counter	1000	1	1	130
+66638	Guild Hall Right Counter	1000	1	1	130
+66639	Friendly Guild General Supply Merchant	1000	1	1	2
+66640	Friendly Guild Teleportation Assistant	1000	1	1	2
+66641	Friendly Guild Personal-Banker	1000	1	1	2
+66642	Friendly Guild Guild-Banker	1000	1	1	2
+66643	Friendly Guild Guild-Tribute Master	1000	1	1	2
+66644	Friendly Guild Personal-Tribute Master	1000	1	1	2
+66645	Guild Regeneration Pool	1000	1	1	2
+66646	Guild Teleportation Device	1000	1	1	2
+66647	Friendly Guild Parcel Delivery Liaison	1000	1	0	2
+66649	Complete Standard Guild Hall Package	19000	1	1	0
+66652	Collection of Standard Guild Furnishings	10000	1	1	0
+66653	Collection of Standard Guild Services	8000	1	1	0
+66654	Collection of Extra Guild Furnishings	8000	1	1	0
+66659	Shabby Lobby Door	1000	1	1	2
+66660	Modest Guild Hall	1	1000000	0	128
+66661	Complete Modest Guild Hall Package	1	1018000	1	0
+66700	Training Dummy: Pre-Planes of Power	100000	1	0	6
+66701	Training Dummy: The Planes of Power	101000	1	0	6
+66702	Training Dummy: The Legacy of Ykesha	102000	1	0	6
+66703	Training Dummy: Lost Dungeons of Norrath	103000	1	0	6
+66704	Training Dummy: Gates of Discord	104000	1	0	6
+66705	Training Dummy: Omens of War	105000	1	0	6
+66706	Training Dummy: Dragons of Norrath	106000	1	0	6
+66707	Training Dummy: Depths of Darkhollow	107000	1	0	6
+66708	Training Dummy: Prophecy of Ro	108000	1	0	6
+66709	Training Dummy: The Serpent's Spine	109000	1	0	6
+66710	Training Dummy: The Buried Sea	110000	1	0	6
+66711	Training Dummy: Secrets of Faydwer	111000	1	0	6
+66712	Training Dummy: Seeds of Destruction	112000	1	0	6
+66713	Training Dummy: Underfoot	113000	1	0	6
+66714	Training Dummy: House of Thule	114000	1	0	6
+66715	Training Dummy: Veil of Alaris [Easy]	115000	1	0	6
+66716	Training Dummy: Veil of Alaris [Hard]	116000	1	0	6
+66717	Training Dummy: Rain of Fear	117000	1	0	6
+66718	Training Dummy: Call of the Forsaken	118000	1	0	6
+66719	Training Dummy: The Darkened Sea	119000	1	0	6
+66799	Gold-Plated Battle Axe	20000	1	0	142
+66800	Gold-Plated Hammer	20000	1	0	142
+66801	Gold-Plated Sword	20000	1	0	142
+66802	Gold-Plated Shield	20000	1	0	142
+66803	Hanging Crane Rope	10000	1	0	142
+66804	Long Handled Baking Board	10000	1	0	142
+66805	Short Baking Board with Loaves	10000	1	0	142
+66806	Meat Board	10000	1	0	142
+66807	Fresh Loaf of Bread	10000	1	0	142
+66808	Dusty Square Crate	12000	1	0	142
+66809	Dusty Rectangular Crate	12000	1	0	142
+66810	Tin Wash Basin	15000	1	0	142
+66811	Mail Cubby	15000	1	0	142
+66813	All That's Left of The Wagon	20000	1	0	142
+66818	Wall Torch	10000	1	0	142
+66819	Weathered Scarecrow	50000	1	0	142
+66824	Bronze Chess Table	100000	1	0	142
+66825	Stocks	50000	1	0	142
+66832	Hanging Skeleton	40000	1	0	142
+66833	Sitting Skeleton	40000	1	0	142
+66835	Sarith Bed	300000	1	0	142
+66837	Sarith Dresser	200000	1	0	142
+66839	Sarith Desk	250000	1	0	142
+66841	Sarith Table - Large	180000	1	0	142
+66848	Floating Tower of Argath	350000	1	0	142
+66849	Cerulean Flytrap of The Domain	20000	1	0	142
+66851	Sunset Worm-Flower of The Domain	20000	1	0	142
+66852	Blazing Fire-Flower of the Domain	20000	1	0	142
+66857	Potted Tree	20000	1	0	142
+66859	Cave Bed	20000	1	0	142
+66860	Cave Chair	20000	1	0	142
+66869	Brazier of Refuse	10000	1	0	142
+66870	Cauldron of Refuse	12000	1	0	142
+66871	Throne of Refuse	80000	1	0	142
+66874	Resplendent Table - Hexagonal	250000	1	0	142
+66875	Ophidian Relic	200000	1	0	142
+66876	Water-Prism Relic	120000	1	0	142
+66878	Floating Tower of Sarith	350000	1	0	142
+66879	Sea Horse Lamp	150000	1	0	142
+93476	Longflight Javelin Shafts	40	1	1	0
+107217	Decorative Black Bear	575000	1.15	1	6
+107218	Decorative Brown Bear	575000	1.15	1	6
