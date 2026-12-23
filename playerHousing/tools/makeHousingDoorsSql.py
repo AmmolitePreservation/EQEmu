@@ -3,7 +3,8 @@
 Doors are Live's (a livedumps clone's master/doors.tsv for name, type, position, heading and size; master/fields/doors.tsv for
 state, remain-open and RealEstateDoorID). Each Live zone maps to its Peridot zone through makeHousingZonesSql.py's table
 (guildhall_int is guildhall at version 2); the zones RoF2 lacks (dragonhouseinta, plhbixieint, plhpirateshipint, Q12) are
-left out. Every column a door row does not set is copied from one of PEQ's neighborhood plot borders (OBP_LOTSQUARE, open
+left out. The interiors Live never sold (makeHousingZonesSql.py, the zones with no Live header) take Live's form of a house's front
+door (door 1, type 161, heading 128, closed) in the doorway of the client's own zone, which housingZoneGeometry.py checks. Every column a door row does not set is copied from one of PEQ's neighborhood plot borders (OBP_LOTSQUARE, open
 type 160, version 0), as makeGuildBorderDoorsSql.py does, since PEQ has no rows in these zones; each row sets zone, version,
 door id, name, position, heading, size and open type, and is closed and uninverted (doorisopen 0, invert_state 0).
 
@@ -36,6 +37,19 @@ frontDoorModels = {
   'guildhall3_int': 'GUILDHALL_DOOR_SWITCH', 'guildhallsml_int': 'OBJ_GUILDHALL_SML_DOOR',
   'guildhalllrg_int': 'OBJ_FRONTENTRANCE', 'guildhall_int': 'OBJ_GUILD_DOOR',
 }
+# (model, x, y, z, size) of the front doors of the interiors Live never sold. The zone files place the door model too, but some of them
+# out of sight below or behind the house, only to load it: x is the doorway's middle, y the files' own where they stand it in the doorway
+# and else the doorway's middle, z puts its bottom on the floor.
+derivedFrontDoors = {
+  'phinterior1b1': ('OBJ_PINTERIOR1B_DOOR', -15.0, -19.35, 0.07, 100),
+  'plhogrinteriors1a1': ('OBJ_DOORA', 0.77, -6.83, 2.21, 100), 'plhogrinteriors1a2': ('OBJ_DOORA', 0.57, -5.84, 1.17, 100),
+  'plhogrinteriors3a1': ('OBJ_DOORB', -0.35, -7.9, 1.44, 100), 'plhogrinteriors3a2': ('OBJ_DOORB', -0.17, -6.44, 2.0, 100),
+  'plhogrinteriors3b1': ('OBJ_DOORB', -0.55, -7.24, 2.95, 100), 'plhogrinteriors3b2': ('OBJ_DOORB', -0.19, -7.16, 2.51, 100),
+  'plhdkeinteriors1a1': ('OBJ_DARKELF_DOOR', 0.0, -8.04, 0.06, 95), 'plhdkeinteriors1a2': ('OBJ_DARKELF_DOOR', 0.0, -8.04, 0.06, 95),
+  'plhdkeinteriors1a3': ('OBJ_DARKELF_DOOR', 0.0, -8.04, 0.06, 95), 'plhdkeinteriors3a1': ('OBJ_DARKELF_DOOR', 0.0, -8.04, 0.06, 95),
+  'plhdkeinteriors3a2': ('OBJ_DARKELF_DOOR', 0.0, -8.04, 0.06, 95), 'plhdkeinteriors3a3': ('OBJ_DARKELF_DOOR', 0.0, -8.04, 0.06, 95),
+}
+derivedFrontDoorID, frontDoorHeading = 1, 128.0
 zonesWithInteriorDoors = {'guildhalllrg_int'}
 zonesRoF2Lacks = {'dragonhouseinta', 'plhbixieint', 'plhpirateshipint'}
 typeNeighborhoodList, typePlotBorder, typeFrontDoor = 159, 160, 161
@@ -164,6 +178,13 @@ def housingDoorRows(liveDoors):
     if len(doors) > 1 and liveZone not in zonesWithInteriorDoors:
       raise ValueError(f"Live's {liveZone} has doors besides its front door: {[(d['id'], d['name']) for d in doors]}")
     rows.extend(doorRow(door, zoneID, version, shortName) for door in doors)
+  neverSold = {shortName: (zoneID, version) for zoneID, version, shortName, _, liveZone, _ in housingZones if liveZone is None}
+  if set(neverSold) != set(derivedFrontDoors):
+    raise ValueError(f'the interiors Live never sold {sorted(neverSold)} are not those with a derived front door {sorted(derivedFrontDoors)}')
+  for shortName, (model, x, y, z, size) in derivedFrontDoors.items():
+    zoneID, version = neverSold[shortName]
+    rows.append(dict(zone=shortName, zoneID=zoneID, version=version, doorID=derivedFrontDoorID, name=model, type=typeFrontDoor, x=x, y=y, z=z,
+                     heading=frontDoorHeading, size=size, state=0, defaultState=0, remainOpen=0, realEstateDoorID=0))
   return rows
 
 
