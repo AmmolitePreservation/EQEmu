@@ -286,11 +286,13 @@ namespace housing {
     return zoneId == Zones::GUILDHALL || zoneId == 737 || zoneId == 738 || zoneId == 751;
   }
 
-  bool hostsGuildHall() {
-    if (!housingActive() || !hostsInterior()) {
-      return false;
+  // Live sets bit 15 of an instanced zone's id, and RoF2 holds a guild hall's bank to the hall's guild only when it is set (ACC-7).
+  // RoF2 also compares the id of a move with the one it entered the zone with, and zones when they differ, so both take it from here.
+  uint16 zoneIdForClient(uint16 zoneId, uint16 instanceId) {
+    if (!housingActive() || !hostsInterior() || zoneId != zone->GetZoneID() || instanceId != zone->GetInstanceID()) {
+      return zoneId;
     }
-    return typeOf(*hostedRoot()) == DefinitionType::guildHall;
+    return typeOf(*hostedRoot()) == DefinitionType::guildHall ? zoneId | 0x8000 : zoneId;
   }
 
   uint32 guildHallGuildId() {

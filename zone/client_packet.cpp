@@ -1755,10 +1755,7 @@ void Client::Handle_Connect_OP_ZoneEntry(const EQApplicationPacket *app)
 	/* The entityid field in the Player Profile is used by the Client in relation to Group Leadership AA */
 	m_pp.entityid = GetID();
 	memcpy(outapp->pBuffer, &m_pp, outapp->size);
-	// Live sets bit 15 of an instanced zone's id, and RoF2 holds a guild hall's bank to the hall's guild only when it is set (ACC-7).
-	if (housing::hostsGuildHall()) {
-		reinterpret_cast<PlayerProfile_Struct *>(outapp->pBuffer)->zone_id |= 0x8000;
-	}
+	reinterpret_cast<PlayerProfile_Struct *>(outapp->pBuffer)->zone_id = housing::zoneIdForClient(m_pp.zone_id, m_pp.zoneInstance);
 	outapp->priority = 6;
 	FastQueuePacket(&outapp);
 

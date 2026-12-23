@@ -22,6 +22,7 @@
 #include "../common/strings.h"
 
 #include "dynamic_zone.h"
+#include "housing/housing.h"
 #include "queryserv.h"
 #include "quest_parser_collection.h"
 #include "string_ids.h"
@@ -979,7 +980,7 @@ void Client::ZonePC(uint32 zoneID, uint32 instance_id, float x, float y, float z
 			auto outapp = new EQApplicationPacket(OP_RequestClientZoneChange, sizeof(RequestClientZoneChange_Struct));
 			RequestClientZoneChange_Struct* gmg = (RequestClientZoneChange_Struct*) outapp->pBuffer;
 
-			gmg->zone_id = zoneID;
+			gmg->zone_id = housing::zoneIdForClient(zoneID, instance_id);
 			gmg->x = x;
 			gmg->y = y;
 			gmg->z = z;
@@ -1046,7 +1047,7 @@ void Client::ZonePC(uint32 zoneID, uint32 instance_id, float x, float y, float z
 			    new EQApplicationPacket(OP_RequestClientZoneChange, sizeof(RequestClientZoneChange_Struct));
 			RequestClientZoneChange_Struct* gmg = (RequestClientZoneChange_Struct*) outapp->pBuffer;
 
-			gmg->zone_id = zoneID;
+			gmg->zone_id = housing::zoneIdForClient(zoneID, instance_id);
 			gmg->x = x;
 			gmg->y = y;
 			gmg->z = z;
