@@ -26,6 +26,14 @@ RoF2's race table (`content/rof2RaceTable.tsv`, 859 entries from the client's co
 
 **Needs:** a client whose race table registers these races and the model archives they load.
 
+## Skins RoF2's models lack
+
+The sixteen class hands (111540 to 111555, race 721) wear textures 2 to 17, a tattooed hand for each class in Live's `mrh.eqg`. RoF2's `mrh.eqg` holds textures 0 and 1 only, and draws every higher one as 1, the green Thulian hand (seen on the lab: the Bard's).
+
+**Today:** the hands spawn with Live's texture numbers.
+
+**Needs:** Live's `mrh.eqg`.
+
 ## Placed-object models RoF2's files lack
 
 Of Peridot's 14,667 placeable items (3,398 model tags), 798 items on 765 tags name an actor definition that none of the Peridot client's 2,109 archives carries: `content/placeableModelsRoF2Lacks.tsv` (item, name, model, real estate definition). Six of them carry `IT0`, no model at all. The archive index is the earlier research's (`rof2Archives.pkl`, taken from the owner's Peridot client), so a client package that adds archives changes the count.
