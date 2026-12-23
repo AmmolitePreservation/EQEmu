@@ -1,7 +1,7 @@
 """Proves the RoF2 item serializer's housing tail (T6) against the client's read order.
 
 Compiles the new code in common/patches/rof2.cpp (the else branch after `if (packet_type == ItemPacketInvalid)`) with the
-verbatim ItemQuaternaryBodyStruct from rof2_structs.h and common/itemHousingTail.cpp, serializes a housing item, an ordinary
+verbatim ItemQuaternaryBodyStruct from rof2_structs.h, a stand-in for the lookup that reads the items table (common/itemHousingTail.cpp), serializes a housing item, an ordinary
 item and today's struct, then reads each in the client reader's order (0x7f6bf0, windows/RealEstateItemsWnd.md): every
 housing field must read back, an ordinary item must read today's defaults with an empty name, and the bytes before the tail
 and the 14 after it must equal today's. Needs g++, or on Windows MSVC's cl in a Developer Command Prompt (vcvars64.bat).
@@ -36,7 +36,8 @@ DEFINITION
 #include "itemHousingTail.h"
 struct FakeItem { uint32 ID; };
 static EQ::ItemHousingTail housingItem;
-static const EQ::ItemHousingTail *provider(uint32 id) { return id == 7 ? &housingItem : nullptr; }
+static const EQ::ItemHousingTail ordinaryItem;
+const EQ::ItemHousingTail &EQ::itemHousingTail(uint32 id) { return id == 7 ? housingItem : ordinaryItem; }
 static void today(RoF2::structs::ItemQuaternaryBodyStruct &iqbs) {
   memset(&iqbs, 0, sizeof(iqbs));
   for (size_t i = 0; i < offsetof(RoF2::structs::ItemQuaternaryBodyStruct, Heirloom); i++) ((uint8 *)&iqbs)[i] = (uint8)(0xA0 + i % 16);
@@ -53,7 +54,6 @@ BODY
   return ob.str();
 }
 int main(int argc, char **argv) {
-  EQ::setItemHousingTailProvider(provider);
   housingItem.placeable = 0x0c; housingItem.placeableIgnoreCollisions = 1; housingItem.placementType = 3; housingItem.realEstateDefinitionId = 5;
   housingItem.placeableScaleMin = 0.5f; housingItem.placeableScaleMax = 2.0f; housingItem.realEstateUpkeepId = 17; housingItem.maxPerRealEstate = 1;
   strcpy(housingItem.housepetFileName, "IT20300"); housingItem.interactiveObject = 1; housingItem.trophyBenefitId = 100;
@@ -73,7 +73,7 @@ int main(int argc, char **argv) {
 
 with tempfile.TemporaryDirectory() as work:
   open(os.path.join(work, 'harness.cpp'), 'w').write(harness)
-  harnessPath, sources = os.path.join(work, 'harness.exe' if os.name == 'nt' else 'harness'), [os.path.join(work, 'harness.cpp'), os.path.join(peridot, 'common', 'itemHousingTail.cpp')]
+  harnessPath, sources = os.path.join(work, 'harness.exe' if os.name == 'nt' else 'harness'), [os.path.join(work, 'harness.cpp')]
   if os.name == 'nt':
     subprocess.run(['cl', '/nologo', '/std:c++20', '/EHsc', '/I', os.path.join(peridot, 'common'), f'/Fe{harnessPath}', '/Fo' + os.path.join(work, ''), *sources], check=True, cwd=work)
   else:

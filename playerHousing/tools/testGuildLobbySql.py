@@ -51,7 +51,7 @@ liveDoors = re.findall(r"\(doorid = (\d+) AND name = '([A-Z_]+)' AND opentype = 
 assert len(liveDoors) == 36, f'the SQL names {len(liveDoors)} doors'
 
 sql(createTable('zone') + createTable('doors') + createTable('zone_points') + createTable('instance_list'))
-for migration in ('zoneHeaderColumns.sql', 'doorColumns.sql'):
+for migration in ('zoneHeaderColumns.sql', 'zoneNewEngineColumn.sql', 'doorColumns.sql'):
   sql(open(os.path.join(sqlFolder, migration), encoding='utf-8').read())
 print('zone and doors carry the housing columns')
 sql("INSERT INTO zone (zoneidnumber, short_name, version, long_name, min_expansion, max_expansion, expansion, safe_x, safe_y, safe_z, note) VALUES (344, 'guildlobby', 0, 'Guild Lobby', -1, -1, 9, 19, -55, 5, '');")
