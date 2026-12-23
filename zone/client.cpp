@@ -11460,7 +11460,7 @@ bool Client::UnpackIntoBag(int16 slot_id, uint32 bag_item_id, const std::vector<
 		return false;
 	}
 
-	DeleteItemInInventory(slot_id, 0, true);
+	DeleteItemInInventory(slot_id, 0, true, ItemRetirement::Consumed);
 	if (cursor_was_empty) {
 		unpacked_bag_timer.Start(client_weighs_within_ms);
 	}
