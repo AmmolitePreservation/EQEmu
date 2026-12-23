@@ -1453,6 +1453,7 @@ uint8* ZoneGuildManager::MakeGuildMembers(uint32 guild_id, const char* prefix_na
 
 	//fill in the global header
 	strcpy(gms->player_name, prefix_name);
+	gms->guild_id    = guild_id;
 	gms->count       = members.size();
 	gms->name_length = name_len;
 	gms->note_length = note_len;

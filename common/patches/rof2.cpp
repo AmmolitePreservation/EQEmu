@@ -1794,8 +1794,7 @@ namespace RoF2
 		*buffer = '\0';
 		buffer++;
 
-		// Guild ID
-		//*((uint32*)buffer) = htonl(2);
+		*((uint32 *)buffer) = htonl(emu->guild_id);
 		buffer += sizeof(uint32);
 
 		//add member count.
