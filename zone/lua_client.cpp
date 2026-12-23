@@ -2369,12 +2369,7 @@ void Lua_Client::ReadBookByName(std::string book_name, uint8 book_type) {
 	self->ReadBookByName(book_name, book_type);
 }
 
-void Lua_Client::SummonBaggedItems(uint32 bag_item_id, luabind::adl::object bag_items_table) {
-	Lua_Safe_Call_Void();
-	if (luabind::type(bag_items_table) != LUA_TTABLE) {
-		return;
-	}
-
+static std::vector<LootItem> LootItemsOf(luabind::adl::object bag_items_table) {
 	std::vector<LootItem> bagged_items;
 
 	luabind::raw_iterator end; // raw_iterator uses lua_rawget
@@ -2398,7 +2393,25 @@ void Lua_Client::SummonBaggedItems(uint32 bag_item_id, luabind::adl::object bag_
 		}
 	}
 
-	self->SummonBaggedItems(bag_item_id, bagged_items);
+	return bagged_items;
+}
+
+void Lua_Client::SummonBaggedItems(uint32 bag_item_id, luabind::adl::object bag_items_table) {
+	Lua_Safe_Call_Void();
+	if (luabind::type(bag_items_table) != LUA_TTABLE) {
+		return;
+	}
+
+	self->SummonBaggedItems(bag_item_id, LootItemsOf(bag_items_table));
+}
+
+bool Lua_Client::UnpackIntoBag(int16 slot_id, uint32 bag_item_id, luabind::adl::object bag_items_table) {
+	Lua_Safe_Call_Bool();
+	if (luabind::type(bag_items_table) != LUA_TTABLE) {
+		return false;
+	}
+
+	return self->UnpackIntoBag(slot_id, bag_item_id, LootItemsOf(bag_items_table));
 }
 
 void Lua_Client::RemoveLDoNLoss(uint32 theme_id) {
@@ -4227,6 +4240,7 @@ luabind::scope lua_register_client() {
 	.def("UnmemSpellAll", (void(Lua_Client::*)(bool))&Lua_Client::UnmemSpellAll)
 	.def("UnmemSpellAll", (void(Lua_Client::*)(void))&Lua_Client::UnmemSpellAll)
 	.def("UnmemSpellBySpellID", (void(Lua_Client::*)(int32))&Lua_Client::UnmemSpellBySpellID)
+	.def("UnpackIntoBag", (bool(Lua_Client::*)(int16,uint32,luabind::adl::object))&Lua_Client::UnpackIntoBag)
 	.def("UnscribeSpell", (void(Lua_Client::*)(int))&Lua_Client::UnscribeSpell)
 	.def("UnscribeSpell", (void(Lua_Client::*)(int,bool))&Lua_Client::UnscribeSpell)
 	.def("UnscribeSpellAll", (void(Lua_Client::*)(bool))&Lua_Client::UnscribeSpellAll)

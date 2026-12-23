@@ -1196,7 +1196,10 @@ public:
 	bool AutoPutLootInInventory(EQ::ItemInstance& inst, bool try_worn = false, bool try_cursor = true, LootItem** bag_item_data = 0);
 	bool SummonItem(uint32 item_id, int16 charges = -1, uint32 aug1 = 0, uint32 aug2 = 0, uint32 aug3 = 0, uint32 aug4 = 0, uint32 aug5 = 0, uint32 aug6 = 0, bool attuned = false, uint16 to_slot = EQ::invslot::slotCursor, uint32 ornament_icon = 0, uint32 ornament_idfile = 0, uint32 ornament_hero_model = 0);
 	void SummonItemIntoInventory(uint32 item_id, int16 charges = -1, uint32 aug1 = 0, uint32 aug2 = 0, uint32 aug3 = 0, uint32 aug4 = 0, uint32 aug5 = 0, uint32 aug6 = 0, bool is_attuned = false);
-	void SummonBaggedItems(uint32 bag_item_id, const std::vector<LootItem>& bag_items);
+	bool SummonBaggedItems(uint32 bag_item_id, const std::vector<LootItem>& bag_items, bool client_update = true);
+	// Turns the package in a slot into a bag of its contents on the cursor.
+	bool UnpackIntoBag(int16 slot_id, uint32 bag_item_id, const std::vector<LootItem>& bag_items);
+	void ShowUnpackedBag();
 	void SetStats(uint8 type,int16 set_val);
 	void IncStats(uint8 type,int16 increase_val);
 	void DropItem(int16 slot_id, bool recurse = true);
@@ -2259,6 +2262,8 @@ private:
 	Timer parcel_timer;	//Used to limit the number of parcels to one every 30 seconds (default).  Changable via rule.
 	Timer lazy_load_bank_check_timer;
 	Timer bandolier_throttle_timer;
+	// Runs while the cursor holds an unpacked bag the client has not been shown.
+	Timer unpacked_bag_timer;
 
 	bool m_lazy_load_bank            = false;
 	int  m_lazy_load_sent_bank_slots = 0;

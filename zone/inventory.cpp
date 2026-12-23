@@ -1096,6 +1096,7 @@ bool Client::SwapSlots(int16 source_slot, int16 destination_slot)
 bool Client::PushItemOnCursor(const EQ::ItemInstance& inst, bool client_update)
 {
 	LogInventory("Putting item [{}] ([{}]) on the cursor", inst.GetItem()->Name, inst.GetItem()->ID);
+	ShowUnpackedBag();
 	m_inv.PushCursor(inst);
 	const bool saved = database.SaveCursor(this);
 	// An evolving item's record is keyed by its GUID, so it waits for the save that issues one.
@@ -1558,6 +1559,12 @@ bool Client::SwapItem(MoveItem_Struct* move_in) {
 
 	if (move_in->from_slot == move_in->to_slot) { // Item summon, no further processing needed
 		return true;
+	}
+
+	// The move was made on a cursor the client shows empty; refusing it resends what the slots hold.
+	if (unpacked_bag_timer.Enabled() && (src_slot_check == EQ::invslot::slotCursor || dst_slot_check == EQ::invslot::slotCursor)) {
+		unpacked_bag_timer.Disable();
+		return false;
 	}
 
 	if (move_in->to_slot == (uint32)INVALID_INDEX) {

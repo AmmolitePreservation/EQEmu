@@ -189,7 +189,8 @@ Client::Client() : Mob(
 				   tmSitting(0),
 				   parcel_timer(RuleI(Parcel, ParcelDeliveryDelay)),
 				   lazy_load_bank_check_timer(1000),
-				   bandolier_throttle_timer(0)
+				   bandolier_throttle_timer(0),
+				   unpacked_bag_timer(0)
 {
 	eqs = nullptr;
 	for (auto client_filter = FilterNone; client_filter < _FilterCount; client_filter = eqFilterType(client_filter + 1)) {
@@ -496,7 +497,8 @@ Client::Client(EQStreamInterface *ieqs) : Mob(
 	tmSitting(0),
 	parcel_timer(RuleI(Parcel, ParcelDeliveryDelay)),
 	lazy_load_bank_check_timer(1000),
-	bandolier_throttle_timer(0)
+	bandolier_throttle_timer(0),
+	unpacked_bag_timer(0)
 {
 	for (auto client_filter = FilterNone; client_filter < _FilterCount; client_filter = eqFilterType(client_filter + 1)) {
 		SetFilter(client_filter, FilterShow);
@@ -11369,11 +11371,11 @@ std::vector<Client *> Client::GetPartyMembers()
 	return clients_to_update;
 }
 
-void Client::SummonBaggedItems(uint32 bag_item_id, const std::vector<LootItem>& bag_items)
+bool Client::SummonBaggedItems(uint32 bag_item_id, const std::vector<LootItem>& bag_items, bool client_update)
 {
 	if (bag_items.empty())
 	{
-		return;
+		return false;
 	}
 
 	// todo: maybe some common functions for SE_SummonItem and SE_SummonItemIntoBag
@@ -11382,13 +11384,13 @@ void Client::SummonBaggedItems(uint32 bag_item_id, const std::vector<LootItem>& 
 	if (!bag_item)
 	{
 		Message(Chat::Red, fmt::format("Unable to summon item [{}]. Item not found.", bag_item_id).c_str());
-		return;
+		return false;
 	}
 
 	if (CheckLoreConflict(bag_item))
 	{
 		DuplicateLoreMessage(bag_item_id);
-		return;
+		return false;
 	}
 
 	int bag_item_charges = 1; // just summoning a single bag
@@ -11397,7 +11399,7 @@ void Client::SummonBaggedItems(uint32 bag_item_id, const std::vector<LootItem>& 
 	{
 		Message(Chat::Red, fmt::format("Failed to summon bag item [{}]", bag_item_id).c_str());
 		safe_delete(summoned_bag);
-		return;
+		return false;
 	}
 
 	for (const auto& item : bag_items)
@@ -11440,8 +11442,37 @@ void Client::SummonBaggedItems(uint32 bag_item_id, const std::vector<LootItem>& 
 		}
 	}
 
-	PushItemOnCursor(*summoned_bag, true);
+	PushItemOnCursor(*summoned_bag, client_update);
 	safe_delete(summoned_bag);
+	return true;
+}
+
+// A client weighs what is carried on the frame after an item goes, not when one lands on the cursor. On Live that lets whoever opens a
+// guild hall's package walk off with a box that would otherwise root them, so the box is the character's at once and shown a moment
+// after the package went.
+bool Client::UnpackIntoBag(int16 slot_id, uint32 bag_item_id, const std::vector<LootItem>& bag_items)
+{
+	constexpr uint32 client_weighs_within_ms = 500;
+
+	ShowUnpackedBag();
+	const bool cursor_was_empty = m_inv.CursorEmpty();
+	if (!SummonBaggedItems(bag_item_id, bag_items, !cursor_was_empty)) {
+		return false;
+	}
+
+	DeleteItemInInventory(slot_id, 0, true);
+	if (cursor_was_empty) {
+		unpacked_bag_timer.Start(client_weighs_within_ms);
+	}
+	return true;
+}
+
+void Client::ShowUnpackedBag()
+{
+	if (unpacked_bag_timer.Enabled()) {
+		unpacked_bag_timer.Disable();
+		SendCursorBuffer();
+	}
 }
 
 void Client::SaveSpells()

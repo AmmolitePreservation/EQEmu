@@ -69,6 +69,10 @@ bool Client::Process() {
 			SendAllPackets();
 		}
 
+		if (unpacked_bag_timer.Check()) {
+			ShowUnpackedBag();
+		}
+
 		if (adventure_request_timer) {
 			if (adventure_request_timer->Check()) {
 				safe_delete(adventure_request_timer);
