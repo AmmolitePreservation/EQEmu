@@ -71,7 +71,9 @@ Hive of the Bixie (definition 43, deed 85369, exterior IT60022, interior `plhbix
 
 ## Teleport keys to zones RoF2 lacks
 
-The Teleportation Assistant sells 25 of Live's 37 keys. Ten go to zones the RoF2 client has no files for (`sharvahltwo`, `maidentwo`, `overtheretwo`, `eastwastestwo`, `cobaltscartwo`, `kattacastrumb`, `ethernere`, `lceanium`, `stratos`, `laurioninn`), and two more are to Scarred Grove and Hodstock Hills, which Live refused and RoF2 lacks as well (NPC-15; `content/guildGeodeDestinations.tsv`).
+The Teleportation Assistant sells 25 of the 37 keys Live's sold when they were tried (2026-10). Ten go to zones the RoF2 client has no files for (`sharvahltwo`, `maidentwo`, `overtheretwo`, `eastwastestwo`, `cobaltscartwo`, `kattacastrumb`, `ethernere`, `lceanium`, `stratos`, `laurioninn`), and two more are to Scarred Grove and Hodstock Hills, which Live refused and RoF2 lacks as well (NPC-15; `content/guildGeodeDestinations.tsv`).
+
+Live has added a 38th since the client of 2026-12-03, Cast Luck-Forged Die (88996); where it goes is unread. Live also puts his list, and the General Supply Merchant's, in another order from patch to patch, so only what they sell is compared with a new capture, never the order (`tools/makeNpcItemsSql.py`).
 
 **Needs:** those zones in the client and on the server.
 
