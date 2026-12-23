@@ -15,7 +15,7 @@ BEGIN NOT ATOMIC
 
   -- The housing versions of the two host zones: their own geometry, housing's bind, bypass and shutdown.
   CREATE TEMPORARY TABLE lab_zone AS SELECT * FROM zone WHERE zoneidnumber IN (22, 76) AND version = 0;
-  UPDATE lab_zone SET id = id + (SELECT MAX(z.id) FROM zone z), version = 100, canbind = 0, min_level = 0, flag_needed = '', bypass_expansion_check = 1, shutdowndelay = 1920000;
+  UPDATE lab_zone SET id = id + (SELECT MAX(z.id) FROM zone z), version = 100, canbind = 0, min_status = 0, min_level = 0, max_level = 255, flag_needed = '', bypass_expansion_check = 1, shutdowndelay = 1920000;
   INSERT INTO zone SELECT * FROM lab_zone;
   DROP TEMPORARY TABLE lab_zone;
 

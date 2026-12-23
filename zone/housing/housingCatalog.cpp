@@ -49,9 +49,10 @@ namespace housing {
     loaded = false;
     // problems are faults of the catalog's core (definitions, costs, regions, templates, unreadable tables): the catalog stays
     // invalid and housing off in this zone. itemProblems are faults of single items (an NPC item without its row, a bad row, an
-    // aura item): logged, the item left out and unplaceable, housing on.
+    // aura item): logged, the item left out and unplaceable, housing on. closedTemplates are private zones that turn players away.
     std::vector<std::string> problems;
     std::vector<std::string> itemProblems;
+    std::vector<std::string> closedTemplates;
 
     for (const auto &row : RealEstateDefinitionsRepository::All(content_db)) {
       definitions[row.id].row = row;
@@ -197,6 +198,21 @@ namespace housing {
       }
       else if (row.dz_id) {
         problems.push_back(fmt::format("definition [{}] of type [{}] has dz_id [{}]; it must be 0", id, row.type, row.dz_id));
+      }
+      const auto host = templates.find(row.dz_id);
+      if (host != templates.end()) {
+        const auto *hostZone = ZoneStore::Instance()->GetZone(host->second.zone_id, host->second.zone_version);
+        // Without a row of its own the version would run on the public zone's.
+        if (!hostZone) {
+          problems.push_back(fmt::format("definition [{}] runs in zone [{}] version [{}], which has no zone row", id, host->second.zone_id, host->second.zone_version));
+        }
+        else if (row.type != static_cast<uint8>(DefinitionType::regularZone)
+          && (hostZone->min_status > 0 || hostZone->min_level > 0 || hostZone->max_level < UINT8_MAX || !hostZone->flag_needed.empty())) {
+          closedTemplates.push_back(fmt::format(
+            "definition [{}] runs in zone [{}] version [{}], which turns players away: minimum status [{}], levels [{}] to [{}], flag [{}]", id,
+            host->second.zone_id, host->second.zone_version, hostZone->min_status, hostZone->min_level, hostZone->max_level, hostZone->flag_needed
+          ));
+        }
       }
       for (const auto &[use, costId] : {std::pair<const char *, uint32>{"purchase", row.cost_definition_id}, {"upkeep", row.upkeep_definition_id}}) {
         if (!costId) {
@@ -479,11 +495,15 @@ namespace housing {
     for (const auto &problem : itemProblems) {
       LogError("Housing catalog: {}", problem);
     }
+    for (const auto &closed : closedTemplates) {
+      LogError("Housing catalog: {}", closed);
+    }
     if (!gaps.empty()) {
       LogWarning("Housing catalog: {}", gaps);
     }
     lastProblems = problems;
     lastProblems.insert(lastProblems.end(), itemProblems.begin(), itemProblems.end());
+    lastProblems.insert(lastProblems.end(), closedTemplates.begin(), closedTemplates.end());
     if (!gaps.empty()) {
       lastProblems.push_back(gaps);
     }
