@@ -64,7 +64,9 @@ def check(label, query, expected):
 
 
 def seed():
-  sql('DROP TABLE IF EXISTS `real_estate_auras`; DROP TABLE IF EXISTS `real_estate_npc_item_actions`; DROP TABLE IF EXISTS `real_estate_npc_items`;')
+  # The npc item tables go before the one they refer to, the two that other tests leave behind included.
+  sql(''.join(f'DROP TABLE IF EXISTS `{table}`;' for table in ('real_estate_auras', 'real_estate_npc_item_behavior_ends', 'real_estate_training_dummy_levels',
+                                                              'real_estate_npc_item_actions', 'real_estate_npc_items')))
   sql(createTable('npc_types') + createTable('merchantlist') + createTable('auras') + createTable('zone'))
   sql('DROP TABLE IF EXISTS `items`; CREATE TABLE `items` (`id` INT(11) NOT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB;')
   sql(housingTables())
