@@ -41,6 +41,8 @@ namespace housing {
   };
 
   std::function<void(Client *)> say(uint32 stringId, std::vector<std::string> arguments = {});
+  // Names the coin or the alternate currency the player is short of.
+  std::function<void(Client *)> sayLacks(uint32 currency, uint64 amount);
 
   struct Session;
   // A purchase or an upkeep choice names its option by position in the catalog the client received at zone-in; after a

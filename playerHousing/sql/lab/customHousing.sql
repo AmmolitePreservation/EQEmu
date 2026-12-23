@@ -50,14 +50,14 @@ BEGIN NOT ATOMIC
   INSERT INTO real_estate_definitions SELECT * FROM lab_definition WHERE id = 9100;
   UPDATE lab_definition SET id = 9200, name = 'East Commonlands', type = 1, dz_id = 90023 WHERE id = 9100;
   INSERT INTO real_estate_definitions SELECT * FROM lab_definition WHERE id = 9200;
-  -- A currency of its own: its item, its name for the client (category 18; the client's dbstr_us.txt takes the row too), and the price
+  -- A currency of its own: its item, its names for the client (categories 17, one of it, and 18; the client's dbstr_us.txt takes the rows too), and the price
   -- and upkeep of 2 Merchant Road in coin or in it.
   CREATE TEMPORARY TABLE lab_mark AS SELECT * FROM items WHERE id = (SELECT item_id FROM alternate_currency WHERE id = 23);
   UPDATE lab_mark SET id = 990002, Name = 'Merchant Guild Mark', lore = 'Merchant Guild Mark';
   INSERT INTO items SELECT * FROM lab_mark;
   DROP TEMPORARY TABLE lab_mark;
   INSERT INTO alternate_currency (id, item_id) VALUES (100, 990002);
-  INSERT INTO db_str (id, type, value) VALUES (100, 18, 'Merchant Guild Marks');
+  INSERT INTO db_str (id, type, value) VALUES (100, 17, 'Merchant Guild Mark'), (100, 18, 'Merchant Guild Marks');
   INSERT INTO real_estate_costs (id, name) VALUES (9100, 'Plot purchase, 84pp or 20 marks'), (9101, 'Plot upkeep, 8.4pp or 1 mark a day');
   INSERT INTO real_estate_cost_options (cost_id, option_key) VALUES (9100, 0), (9100, 1), (9101, 0), (9101, 1);
   INSERT INTO real_estate_cost_items (cost_id, option_key, currency, sub_key, amount) VALUES (9100, 0, 0, 0, 84000), (9100, 1, 100, 1, 20), (9101, 0, 0, 0, 8400), (9101, 1, 100, 1, 1);

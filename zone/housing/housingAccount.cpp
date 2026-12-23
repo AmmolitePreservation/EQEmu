@@ -393,7 +393,7 @@ namespace housing {
               ? client->HasMoney(static_cast<uint64>(amount))
               : client->GetAlternateCurrencyValue(currency) >= static_cast<uint32>(amount);
             if (!affordable) {
-              throw Refusal(fmt::format("the player cannot pay [{}] of currency [{}]", amount, currency), nullptr);
+              throw Refusal(fmt::format("the player cannot pay [{}] of currency [{}]", amount, currency), sayLacks(currency, static_cast<uint64>(amount)));
             }
           }
           clearedHouses = depositInto(plot, credit);

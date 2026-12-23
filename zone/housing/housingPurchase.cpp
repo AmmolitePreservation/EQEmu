@@ -23,10 +23,10 @@ extern Zone *zone;
 
 namespace housing {
   namespace {
-    constexpr uint32 alreadyOwned = 6427;
-    constexpr uint32 spentAlternateCurrency = 6428;
     constexpr uint32 lacksAlternateCurrency = 6421;
     constexpr uint32 lacksCoin = 6422;
+    constexpr uint32 alreadyOwned = 6427;
+    constexpr uint32 spentAlternateCurrency = 6428;
     constexpr uint32 spentCoin = 6429;
     constexpr uint32 purchased = 6430;
     constexpr uint32 maximumPlots = 728;
@@ -70,6 +70,10 @@ namespace housing {
       arguments.resize(2);
       client->MessageString(Chat::Red, stringId, arguments[0].empty() ? nullptr : arguments[0].c_str(), arguments[1].empty() ? nullptr : arguments[1].c_str());
     };
+  }
+
+  std::function<void(Client *)> sayLacks(uint32 currency, uint64 amount) {
+    return currency == 0 ? say(lacksCoin, {std::to_string(amount)}) : say(lacksAlternateCurrency, {std::to_string(amount), std::to_string(currency)});
   }
 
   void requireClientCatalog(const Session &state) {
@@ -178,15 +182,7 @@ namespace housing {
         : client->GetAlternateCurrencyValue(price.currency) >= price.amount;
       if (!affordable) {
         // Live's Purchase button stays lit without the coin and the press answers with the price (STT-12).
-        const CostItemPrice owed = price;
-        throw Refusal("the buyer cannot pay the price", [owed](Client *buyer) {
-          if (owed.currency == 0) {
-            buyer->MessageString(Chat::Red, lacksCoin, std::to_string(owed.amount).c_str());
-          }
-          else {
-            buyer->MessageString(Chat::Red, lacksAlternateCurrency, std::to_string(owed.amount).c_str(), std::to_string(owed.currency).c_str());
-          }
-        });
+        throw Refusal("the buyer cannot pay the price", sayLacks(price.currency, price.amount));
       }
       const int64 now = currentTime();
       const int jitter = RuleI(Housing, UpkeepJitterSeconds);
