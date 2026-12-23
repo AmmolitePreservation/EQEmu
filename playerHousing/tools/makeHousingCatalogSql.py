@@ -4,15 +4,15 @@ Ids and costs are Live's, read from a livedumps clone's master/ (mqperidotlive's
 is definition 2 (Housing:RandomNeighborhoodDefinitions' default), its children Live's 71 player plots (101-173) and 4 guild
 plots (187-190), each matched to its plot in content/sunriseHillsPlots.json by its switch and checked against the
 template's price. Every definition keeps Live's area id, cost and upkeep ids, child limit, item caps, NPC item cap, switch,
-address, icon, zone id and dz id; the plot regions are the template's boxes. Every definition an item names comes from
+address, icon, zone id and dz id; the plot regions are Live's boxes (content/liveRegions.tsv, exportLiveRegions.py). Every definition an item names comes from
 content/itemDefinitions.txt (tools/exportItemDefinitions.sql). Costs are Live's, copied for every id a definition names or
 the plan's item upkeep table lists (the ids Peridot's placeable items carry, its amounts checked against Live's): each
 option a way to pay, coin always, and each alternate currency gated by the expansion it arrived in.
 
 Names are composed when sent, so a house, hall or crate carries Live's segment for it, checked against every property name
 Live sent for its definition. Each dz id gets a zone template: the zone its definition's interior is (the Standard Guild
-Hall's guildhall at version 2), entered at Live's arrival point. Each plot gets an exit point: Live's where it was measured
-(101 Market Street's house, 200 Terminus Heights' hall), otherwise the first corner of its outline at the plot's height, facing 0.
+Hall's guildhall at version 2), entered at Live's arrival point. Each plot gets an exit point: the corner of its
+region Live was seen to use, on leaving or by the teleport pad, at the region's height, facing 0 unless read otherwise.
 
 Refuses to write when a plot has no single matching template plot, a price or kind disagrees, an item's definition can't be
 placed, a named cost or definition is missing from Live's catalog, a currency has no known expansion, two plot footprints
@@ -28,10 +28,6 @@ content = os.path.join(here, '..', 'content')
 liveMaster = None
 neighborhoodDefinitionId = 2
 neighborhoodZoneId = 712
-# Live's yard regions are boxes centered on the plot's ground, reaching this far above and below it: the client's containment test
-# (eqgame 2026-09-17, 0x14066ef20) takes |local| <= 1 on each axis of a region's matrix, whose vertical axis reads 350 or 450.
-plotRegionHalfHeight = 350.0
-guildPlotRegionHalfHeight = 450.0
 switchMatchUnits = 6.0
 # Live's alternate currency ids (eqlib's ALTCURRENCY) and the EQEmu expansion (Expansion::ExpansionNumber) each arrived in.
 currencyExpansions = {10: 13, 11: 13, 12: 13, 13: 13, 14: 14, 15: 15}
@@ -215,6 +211,12 @@ def cornerOnSampledFlight(outline, flight, address):
   return onLine[0]
 
 
+def readLiveRegions():
+  numbers = ('x', 'y', 'z', 'sizeX', 'sizeY', 'sizeZ', 'heading')
+  rows = csv.DictReader(open(os.path.join(content, 'liveRegions.tsv'), encoding='ascii'), delimiter='	')
+  return {int(row['areaId']): dict(id=int(row['areaId']), name=row['address'], **{number: float(row[number]) for number in numbers}) for row in rows}
+
+
 def footprint(region):
   angle = region['heading'] * 2 * math.pi / 512
   along, across = (math.sin(angle), math.cos(angle)), (math.cos(angle), -math.sin(angle))
@@ -252,6 +254,7 @@ def main():
   groups = readItemDefinitions()
   liveDefinitions, liveCosts = readLiveCatalog()
   liveSegments = readLiveSegments()
+  liveRegions = readLiveRegions()
 
   coin = lambda costId: next(amount for currency, _, amount in liveCosts[costId][1] if currency == 0)
   livePlots = {i: d for i, d in liveDefinitions.items() if d['type'] in (str(typePlot), str(typeGuildPlot))}
@@ -281,22 +284,25 @@ def main():
       raise ValueError(f"Live plot {liveId} ({plot['address']}): Live price {coin(int(live['costDefinition']))} copper, template {plot['pricePlatinum']}pp")
     if live['address'] != plot['address']:
       raise ValueError(f"Live plot {liveId}: Live's address {live['address']!r}, the template's {plot['address']!r}")
-    regions.append(dict(id=int(live['areaId']), name=plot['address'], x=plot['center'][0], y=plot['center'][1],
-                        z=plot['center'][2], sizeX=plot['sizeAcross'], sizeY=plot['sizeAlong'],
-                        sizeZ=2 * (guildPlotRegionHalfHeight if guild else plotRegionHalfHeight), heading=plot['heading']))
+    region = liveRegions[int(live['areaId'])]
+    if region['name'] != plot['address']:
+      raise ValueError(f"Live plot {liveId} ({plot['address']}): its region is that of {region['name']}")
+    regions.append(region)
     outline = footprint(regions[-1])
     reads = (liveId in measuredExits) + (plot['address'] in padLandings) + (plot['address'] in padFlights)
     if reads != 1:
       raise ValueError(f"Live plot {liveId} ({plot['address']}): {reads} reads of its exit corner, not one")
     if liveId in measuredExits:
       exitX, exitY, exitZ, exitHeading = measuredExits[liveId]
-      if min(math.dist(corner, (exitX, exitY)) for corner in outline) > 3:
+      corner = min(outline, key=lambda point: math.dist(point, (exitX, exitY)))
+      # A position arrives rounded to an eighth of a unit on each axis.
+      if math.dist(corner, (exitX, exitY)) > 0.2:
         raise ValueError(f"Live plot {liveId}: its measured exit is not at a corner of its outline")
-      exit = exitIn((exitX, exitY, plot['center'][2] if exitZ is None else exitZ, exitHeading))
+      exit = exitIn((*corner, region['z'] if exitZ is None else exitZ, exitHeading))
     elif plot['address'] in padLandings:
-      exit = exitIn((*cornerOnFlightLine(outline, padLandings[plot['address']], plot['address']), plot['center'][2], 0.0))
+      exit = exitIn((*cornerOnFlightLine(outline, padLandings[plot['address']], plot['address']), region['z'], 0.0))
     else:
-      exit = exitIn((*cornerOnSampledFlight(outline, padFlights[plot['address']], plot['address']), plot['center'][2], 0.0))
+      exit = exitIn((*cornerOnSampledFlight(outline, padFlights[plot['address']], plot['address']), region['z'], 0.0))
     definitions.append(liveFields(live, id=liveId, name=plot['address'], segment='', type=typeGuildPlot if guild else typePlot, zone=0, exit=exit))
   itemUpkeeps = readPlanItemUpkeeps()
   for costId, amount in sorted(itemUpkeeps.items()):

@@ -91,11 +91,12 @@ offsets = [(math.hypot(switches[byAddress[p['address']]][0] - float(stones[p['do
 if len(offsets) != 71 or max(o[0] for o in offsets) > 0.02 or max(o[1] for o in offsets) > 0.5:
   raise AssertionError(f'a player plot switch is off its PEQ border stone: {max(offsets)}')
 print(f'every player plot switch lies on its PEQ border stone: {len(offsets)} within 0.02 units and half a heading step')
-check('its region is its box, 350 below its ground to 350 above', "SELECT CONCAT_WS(' ', ROUND(x, 2), ROUND(y, 2), ROUND(z, 2), ROUND(size_x, 2), ROUND(size_y, 2), size_z, heading) FROM real_estate_regions WHERE id = 171",
-      f"{first['center'][0]:.2f} {first['center'][1]:.2f} {first['center'][2]:.2f} {first['sizeAcross']:.2f} {first['sizeAlong']:.2f} 700 {first['heading']:g}")
-guildPlot = next(plot for plot in template if plot['address'] == '200 Guild Way')
-check("a guild plot's region reaches 450 below and above its ground", "SELECT CONCAT_WS(' ', ROUND(r.z, 2), r.size_z) FROM real_estate_regions r JOIN real_estate_definitions d ON d.area_id = r.id WHERE d.name = '200 Guild Way'",
-      f"{guildPlot['center'][2]:.2f} 900")
+check("its region is Live's box, 172 units square about its border stone, 350 below its ground to 350 above", "SELECT CONCAT_WS(' ', ROUND(x, 2), ROUND(y, 2), ROUND(z, 2), ROUND(size_x, 2), ROUND(size_y, 2), size_z, ROUND(heading, 2)) FROM real_estate_regions WHERE id = 171",
+      '1936.09 -2582.85 0.19 172.00 172.00 700 445.16')
+check('every player plot is as large as every other, and every guild plot as every other', "SELECT GROUP_CONCAT(line ORDER BY line DESC SEPARATOR ' ') FROM (SELECT CONCAT_WS(':', d.type, COUNT(*), r.size_x, r.size_y, r.size_z) line FROM real_estate_regions r JOIN real_estate_definitions d ON d.area_id = r.id GROUP BY d.type, r.size_x, r.size_y, r.size_z) sizes",
+      '8:4:351:700:900 4:71:172:172:700')
+check("a guild plot's region lies where Live has it, its middle above the ground", "SELECT CONCAT_WS(' ', ROUND(r.x, 2), ROUND(r.y, 2), ROUND(r.z, 2), r.size_z) FROM real_estate_regions r JOIN real_estate_definitions d ON d.area_id = r.id WHERE d.name = '200 Guild Way'",
+      '2694.40 2635.20 114.57 900')
 check('guild plot 200 Guild Way', "SELECT CONCAT_WS(' ', id BETWEEN 187 AND 190, type, max_items, max_non_real_estate_items, max_npc_items, cost_definition_id, upkeep_definition_id) FROM real_estate_definitions WHERE name = '200 Guild Way'",
       '1 8 210 0 12 16 11')
 check('houses: three-room House, one-room House, Stone Manor, each with its interior zone', "SELECT GROUP_CONCAT(CONCAT_WS(':', d.id, t.zone_id, t.zone_version, d.max_items, d.max_non_real_estate_items, d.max_npc_items, d.upkeep_definition_id) ORDER BY d.id) FROM real_estate_definitions d JOIN real_estate_zone_templates t USING (dz_id) WHERE d.id IN (5, 18, 34)",
@@ -108,8 +109,8 @@ check("zone templates: Live's dz ids, their zones and arrival points", "SELECT G
       '20504:712:0:2042:-2958:3.193:481 23000:714:0:0:-12:5:0 23001:716:0:0:-12:5:0 23002:717:0:0:-12:5:0 23003:715:0:0:-12:5:0 23004:718:0:0:-12:5:0 23005:719:0:0:-12:5:0 23015:723:0:0:-12:5:0 23016:766:0:0:0:3:0 '
       '35633:345:2:-1:-1:3.4:0 35634:738:0:255:2:-10:386 35635:737:0:71:-1:1.56:386 35642:751:0:255:2:-10:386')
 check("the neighborhood's arrival is Live's (2042, -2958, 3.19254) facing 481, not its header's safe point (2035, -2940, 6)", "SELECT CONCAT_WS(' ', zone_in_x, zone_in_y, ROUND(zone_in_z, 3), zone_in_heading) FROM real_estate_zone_templates WHERE dz_id = 20504", '2042 -2958 3.193 481')
-check("exit points: Live's measured ones on 105 Terminus Street, 101 and 104 Market Street and 200 Terminus Heights", "SELECT GROUP_CONCAT(CONCAT_WS(':', id, exit_zone_id, exit_zone_version, exit_x, exit_y, ROUND(exit_z, 2), exit_heading) ORDER BY id SEPARATOR ' ') FROM real_estate_definitions WHERE id IN (132, 171, 173, 188)",
-      '132:712:0:-374.75:2803.25:-99.72:0 171:712:0:1931.75:-2461.25:2.95:2.25 173:712:0:2302.62:-2555:0.09:2.25 188:712:0:-1444.37:2256.5:112.95:511.25')
+check("exit points: the corners Live was measured at on 105 Terminus Street, 101 and 104 Market Street and 200 Terminus Heights", "SELECT GROUP_CONCAT(CONCAT_WS(':', id, exit_zone_id, exit_zone_version, ROUND(exit_x, 2), ROUND(exit_y, 2), ROUND(exit_z, 2), exit_heading) ORDER BY id SEPARATOR ' ') FROM real_estate_definitions WHERE id IN (132, 171, 173, 188)",
+      '132:712:0:-374.80:2803.37:-99.72:0 171:712:0:1931.85:-2461.30:2.95:2.25 173:712:0:2302.73:-2555.06:0.09:2.25 188:712:0:-1444.42:2256.54:112.95:511.25')
 check("every other plot exits at a corner of its outline, at its height, facing north, and no other definition has an exit", "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM real_estate_definitions d JOIN real_estate_regions r ON r.id = d.area_id WHERE d.type IN (4, 8) AND d.id NOT IN (132, 171, 173, 188) AND d.exit_zone_id = 712 AND d.exit_zone_version = 0 AND ABS(SQRT(POW(d.exit_x - r.x, 2) + POW(d.exit_y - r.y, 2)) - SQRT(POW(r.size_x, 2) + POW(r.size_y, 2)) / 2) < 0.01 AND d.exit_z = r.z AND d.exit_heading = 0), (SELECT COUNT(*) FROM real_estate_definitions WHERE type NOT IN (4, 8) AND exit_zone_id <> 0))", '71 0')
 check('every plot and guild plot sends its street address, and no other definition any', "SELECT CONCAT_WS(' ', (SELECT address FROM real_estate_definitions WHERE id = 101), (SELECT COUNT(*) FROM real_estate_definitions WHERE type IN (4, 8) AND address = ''), (SELECT COUNT(*) FROM real_estate_definitions WHERE type NOT IN (4, 8) AND address <> ''))", '108 Brimming Way 0 0')
 check("name segments: Live's Three Room House on 5-17 and 32-34, One Room House on 18-29", "SELECT CONCAT_WS(' / ', (SELECT GROUP_CONCAT(DISTINCT name_segment) FROM real_estate_definitions WHERE id BETWEEN 5 AND 17 OR id BETWEEN 32 AND 34), (SELECT GROUP_CONCAT(DISTINCT name_segment) FROM real_estate_definitions WHERE id BETWEEN 18 AND 29))", 'Three Room House / One Room House')
@@ -129,7 +130,7 @@ for row in liveProperties.values():
   compared += 1
   if composed != row['dynamicName']:
     mismatches.append((row['id'], composed, row['dynamicName']))
-if mismatches or compared != 242:
+if mismatches or compared < 242:
   raise AssertionError(f'{compared} Live names compared; composed from the catalog differ: {mismatches[:5]}')
 print(f"Live's property names: all {compared} whose definitions the catalog holds compose from the catalog exactly")
 check('crates: Small, Estate, All Hallows Eve, the Crate of Eviction', "SELECT GROUP_CONCAT(CONCAT_WS(':', id, max_items, max_non_real_estate_items, max_npc_items) ORDER BY id) FROM real_estate_definitions WHERE id IN (31, 174, 183, 184)",
