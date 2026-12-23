@@ -632,6 +632,8 @@ void Client::DoParcelRetrieve(const ParcelRetrieve_Struct &parcel_in)
 					inst->DeleteItem(index);
 				}
 
+				// Merging into a stack the character has takes the charges off this one.
+				const int16 delivered_charges = inst->GetCharges();
 				if (!AutoPutLootInInventory(*inst.get(), false, true)) {
 					LogError("Parcel slot [{}] of character [{}] did not land item [{}]; the parcel stays", parcel_in.parcel_slot_id, CharacterID(), inst->GetID());
 					SendParcelRetrieveAck();
@@ -643,7 +645,7 @@ void Client::DoParcelRetrieve(const ParcelRetrieve_Struct &parcel_in)
 						Chat::Yellow,
 						PARCEL_DELIVERED_2,
 						merchant->GetCleanName(),
-						std::to_string(inst->GetCharges()).c_str(),
+						std::to_string(delivered_charges).c_str(),
 						inst->GetItem()->Name,
 						p->second.from_name.c_str()
 					);
@@ -667,7 +669,7 @@ void Client::DoParcelRetrieve(const ParcelRetrieve_Struct &parcel_in)
 					e.augment_4_id     = inst->GetAugmentItemID(3);
 					e.augment_5_id     = inst->GetAugmentItemID(4);
 					e.augment_6_id     = inst->GetAugmentItemID(5);
-					e.quantity         = inst->GetCharges();
+					e.quantity         = delivered_charges;
 					e.sent_date        = p->second.sent_date;
 					RecordPlayerEventLog(PlayerEvent::PARCEL_RETRIEVE, e);
 
