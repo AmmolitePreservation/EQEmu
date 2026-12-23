@@ -34,7 +34,7 @@ BEGIN NOT ATOMIC
     (9101, '1 Merchant Road', -1459, 110, -54.5, 150, 150, 700, 0),
     (9102, '2 Merchant Road', -1459, -110, -54.5, 150, 150, 700, 0),
     (9201, '1 Tunnel Road', -1459, 110, -54.5, 150, 150, 700, 0),
-    (9202, 'The Tunnel Loft', -1519, -110, -54.5, 24, 24, 60, 0);
+    (9202, 'The Tunnel Loft', -1519, -110, -54.5, 40, 40, 60, 0);
 
   CREATE TEMPORARY TABLE lab_definition AS SELECT * FROM real_estate_definitions WHERE id IN (2, 21, 38, 101);
   -- X1
@@ -78,7 +78,7 @@ BEGIN NOT ATOMIC
 
   INSERT INTO real_estate_definition_children (parent_id, child_id) VALUES (9100, 9101), (9100, 9102), (9200, 9201), (9200, 9202), (9202, 9203);
 
-  -- Border stones (160), the apartment's door and the Hate house's way out (161): the columns Sunrise Hills' first stone and a house's front door hold.
+  -- Border stones and the apartment's plaque (160), its door and the Hate house's way out (161): the columns Sunrise Hills' first stone and a house's front door hold.
   CREATE TEMPORARY TABLE lab_door AS SELECT * FROM doors WHERE zone = 'neighborhood' AND version = 0 AND name = 'OBP_LOTSQUARE' ORDER BY doorid LIMIT 1;
   SET @doorId = (SELECT MAX(id) FROM doors);
   UPDATE lab_door SET id = @doorId + 1, doorid = 201, zone = 'ecommons', version = 100, pos_x = -1459, pos_y = 110, pos_z = -54.34, heading = 0, real_estate_door_id = 9101;
@@ -86,6 +86,8 @@ BEGIN NOT ATOMIC
   UPDATE lab_door SET id = @doorId + 2, doorid = 202, pos_y = -110, real_estate_door_id = 9102;
   INSERT INTO doors SELECT * FROM lab_door;
   UPDATE lab_door SET id = @doorId + 3, doorid = 201, version = 0, pos_y = 110, real_estate_door_id = 9201;
+  INSERT INTO doors SELECT * FROM lab_door;
+  UPDATE lab_door SET id = @doorId + 6, doorid = 203, name = 'IT23418', pos_x = -1527, pos_y = -112, pos_z = -50, real_estate_door_id = 9202;
   INSERT INTO doors SELECT * FROM lab_door;
   DROP TEMPORARY TABLE lab_door;
   CREATE TEMPORARY TABLE lab_door AS SELECT * FROM doors WHERE zone = 'phinterior1a1' AND version = 0 AND name = 'OBJ_DOOR_PLHA' LIMIT 1;
