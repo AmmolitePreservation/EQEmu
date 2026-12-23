@@ -5183,7 +5183,9 @@ void Client::Handle_OP_Consider(const EQApplicationPacket *app)
 		}
 	}
 
-	if (t->GetClass() == Class::LDoNTreasure) {
+	// Live names a house pet and says nothing of its regard (EQPOP-139).
+	const bool is_house_pet = t->IsNPC() && t->CastToNPC()->IsHousingNpcItem() && t->GetBodyType() == BodyType::Familiar;
+	if (t->GetClass() == Class::LDoNTreasure || is_house_pet) {
 		Message(Chat::Yellow, fmt::format("{}", t->GetCleanName()).c_str());
 		return;
 	}
