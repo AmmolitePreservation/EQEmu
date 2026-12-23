@@ -14507,6 +14507,16 @@ void Client::Handle_OP_ShopRequest(const EQApplicationPacket *app)
 	if (!ItemRecovery::States().empty()) {
 		tabs_to_display |= MerchantWindowTabDisplay::Recover;
 	}
+	const auto fill_tabs = [&]() {
+		SetMerchantSessionEntityID(tmp->GetID());
+
+		if ((tabs_to_display & Parcel) == Parcel) {
+			SendBulkParcels();
+		}
+		if ((tabs_to_display & MerchantWindowTabDisplay::Recover) == MerchantWindowTabDisplay::Recover) {
+			SendRecoverableItems();
+		}
+	};
 	int action = MerchantActions::Open;
 	if (merchant_id == 0) {
 		auto outapp = new EQApplicationPacket(OP_ShopRequest, sizeof(MerchantClick_Struct));
@@ -14519,6 +14529,7 @@ void Client::Handle_OP_ShopRequest(const EQApplicationPacket *app)
 
 		QueuePacket(outapp);
 		safe_delete(outapp);
+		fill_tabs();
 		return;
 	}
 
@@ -14579,14 +14590,7 @@ void Client::Handle_OP_ShopRequest(const EQApplicationPacket *app)
 
 	if (action == MerchantActions::Open) {
 		BulkSendMerchantInventory(merchant_id, tmp->GetNPCTypeID());
-		SetMerchantSessionEntityID(tmp->GetID());
-
-		if ((tabs_to_display & Parcel) == Parcel) {
-			SendBulkParcels();
-		}
-		if ((tabs_to_display & MerchantWindowTabDisplay::Recover) == MerchantWindowTabDisplay::Recover) {
-			SendRecoverableItems();
-		}
+		fill_tabs();
 	}
 
 	return;
