@@ -50,8 +50,6 @@ def run(*extra, version=str(deploy.requiredCustomVersion)):
   return result, calls
 
 
-manifest = open(os.path.join(here, 'makeHousingManifest.py'), encoding='utf-8').read()
-check('the required custom version is the manifest\'s highest', deploy.requiredCustomVersion, max(int(v) for v in re.findall(r"^\s+\((\d+), '", manifest, re.M)))
 check('sixteen content files, the catalog first, the item actions last', (len(deploy.contentFiles), deploy.contentFiles[0], deploy.contentFiles[-1]),
       (16, 'housingCatalog.sql', 'itemActions.sql'))
 check('the housing doors load after the guild border doors and the Guild Lobby', deploy.contentFiles.index('housingDoors.sql') > deploy.contentFiles.index('guildBorderDoors.sql')

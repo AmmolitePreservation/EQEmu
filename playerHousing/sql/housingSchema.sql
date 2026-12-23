@@ -165,14 +165,16 @@ CREATE TABLE IF NOT EXISTS `real_estate_auras` (
 -- clock per property: a charge at next_upkeep_at takes the daily cost prorated over the seconds since upkeep_settled_at;
 -- upkeep_expired_time is the second a charge found the escrow empty (0 while paid). Ids start above every region id.
 -- container_guid is the item a house or a crate is, whether it stands placed or is carried; null on a property no item is
--- (a zone, a neighborhood, a plot) and on an evicted plot's crate, whose item is made when its owner takes delivery.
+-- (a zone, a neighborhood, a plot) and on an evicted plot's crate, whose item is made when its owner takes delivery. A house,
+-- hall or crate off its place keeps the name of where it last stood, as Live's records do ('Dysan Circle Village, 200 Brimming
+-- Way, Palatial Guild Hall, Crate of Eviction'; AUD-45), so a name is longer than a neighborhood's generated one.
 CREATE TABLE IF NOT EXISTS `real_estate_properties` (
   `id` INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
   `parent_id` INT(10) UNSIGNED NOT NULL DEFAULT 0,
   `definition_id` INT(10) UNSIGNED NOT NULL,
   `guild_id` INT(10) UNSIGNED NOT NULL DEFAULT 0,
   `owner_character_id` INT(10) UNSIGNED NOT NULL DEFAULT 0,
-  `name` VARCHAR(64) NOT NULL DEFAULT '',
+  `name` VARCHAR(255) NOT NULL DEFAULT '',
   `container_guid_first` INT(10) UNSIGNED NULL DEFAULT NULL,
   `container_guid_second` INT(10) UNSIGNED NULL DEFAULT NULL,
   `container_guid_third` INT(10) UNSIGNED NULL DEFAULT NULL,

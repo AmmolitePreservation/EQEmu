@@ -202,7 +202,7 @@ std::vector<ManifestEntry> manifest_entries_custom = {
   `definition_id` INT(10) UNSIGNED NOT NULL,
   `guild_id` INT(10) UNSIGNED NOT NULL DEFAULT 0,
   `owner_character_id` INT(10) UNSIGNED NOT NULL DEFAULT 0,
-  `name` VARCHAR(64) NOT NULL DEFAULT '',
+  `name` VARCHAR(255) NOT NULL DEFAULT '',
   `container_guid_first` INT(10) UNSIGNED NULL DEFAULT NULL,
   `container_guid_second` INT(10) UNSIGNED NULL DEFAULT NULL,
   `container_guid_third` INT(10) UNSIGNED NULL DEFAULT NULL,
@@ -664,16 +664,27 @@ std::vector<ManifestEntry> manifest_entries_custom = {
 	},
 	ManifestEntry{
 		.version = 13,
-		.description = "2026_11_29_real_estate_item_spells",
-		.check = "SHOW TABLES LIKE 'real_estate_item_spells'",
+		.description = "2026_12_13_real_estate_item_actions",
+		.check = "SHOW TABLES LIKE 'real_estate_item_actions'",
 		.condition = "empty",
 		.match = "",
 		.sql =
-			R"(CREATE TABLE IF NOT EXISTS `real_estate_item_spells` (
+			R"(CREATE TABLE IF NOT EXISTS `real_estate_item_actions` (
   `item_id` INT(11) UNSIGNED NOT NULL,
   `action_id` INT(10) UNSIGNED NOT NULL,
-  `spell_id` INT(11) UNSIGNED NOT NULL,
-  PRIMARY KEY (`item_id`, `action_id`)
+  `label_id` INT(10) UNSIGNED NOT NULL,
+  `spell_id` INT(11) UNSIGNED NULL DEFAULT NULL,
+  `dest_zone` VARCHAR(32) NULL DEFAULT NULL,
+  `dest_instance` INT(10) UNSIGNED NULL DEFAULT NULL,
+  `dest_x` FLOAT NULL DEFAULT NULL,
+  `dest_y` FLOAT NULL DEFAULT NULL,
+  `dest_z` FLOAT NULL DEFAULT NULL,
+  `dest_heading` FLOAT NULL DEFAULT NULL,
+  PRIMARY KEY (`item_id`, `action_id`),
+  CONSTRAINT `real_estate_item_actions_effect` CHECK (
+    (`spell_id` IS NOT NULL AND `dest_zone` IS NULL AND `dest_instance` IS NULL AND `dest_x` IS NULL AND `dest_y` IS NULL AND `dest_z` IS NULL AND `dest_heading` IS NULL)
+    OR (`spell_id` IS NULL AND `dest_zone` IS NOT NULL AND `dest_instance` IS NOT NULL AND `dest_x` IS NOT NULL AND `dest_y` IS NOT NULL AND `dest_z` IS NOT NULL AND `dest_heading` IS NOT NULL)
+  )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 )",
 		.content_schema_update = true,
@@ -891,50 +902,6 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 	},
 	ManifestEntry{
 		.version = 17,
-		.description = "2026_12_13_real_estate_item_actions",
-		.check = "SHOW TABLES LIKE 'real_estate_item_spells'",
-		.condition = "not_empty",
-		.match = "",
-		.sql =
-			R"(CREATE TABLE IF NOT EXISTS `real_estate_item_actions` (
-  `item_id` INT(11) UNSIGNED NOT NULL,
-  `action_id` INT(10) UNSIGNED NOT NULL,
-  `label_id` INT(10) UNSIGNED NOT NULL,
-  `spell_id` INT(11) UNSIGNED NULL DEFAULT NULL,
-  `dest_zone` VARCHAR(32) NULL DEFAULT NULL,
-  `dest_instance` INT(10) UNSIGNED NULL DEFAULT NULL,
-  `dest_x` FLOAT NULL DEFAULT NULL,
-  `dest_y` FLOAT NULL DEFAULT NULL,
-  `dest_z` FLOAT NULL DEFAULT NULL,
-  `dest_heading` FLOAT NULL DEFAULT NULL,
-  PRIMARY KEY (`item_id`, `action_id`),
-  CONSTRAINT `real_estate_item_actions_effect` CHECK (
-    (`spell_id` IS NOT NULL AND `dest_zone` IS NULL AND `dest_instance` IS NULL AND `dest_x` IS NULL AND `dest_y` IS NULL AND `dest_z` IS NULL AND `dest_heading` IS NULL)
-    OR (`spell_id` IS NULL AND `dest_zone` IS NOT NULL AND `dest_instance` IS NOT NULL AND `dest_x` IS NOT NULL AND `dest_y` IS NOT NULL AND `dest_z` IS NOT NULL AND `dest_heading` IS NOT NULL)
-  )
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-)"
-			R"(INSERT INTO `real_estate_item_actions` (`item_id`, `action_id`, `label_id`, `spell_id`)
-  SELECT `item_id`, `action_id`, `action_id`, `spell_id` FROM `real_estate_item_spells`
-  ON DUPLICATE KEY UPDATE `label_id` = VALUES(`label_id`), `spell_id` = VALUES(`spell_id`);
-)"
-			R"(DROP TABLE `real_estate_item_spells`;
-)",
-		.content_schema_update = true,
-	},
-	ManifestEntry{
-		.version = 18,
-		.description = "2026_12_13_real_estate_properties_name_width",
-		.check = "SHOW COLUMNS FROM `real_estate_properties` LIKE 'name'",
-		.condition = "contains",
-		.match = "varchar(64)",
-		.sql =
-			R"(ALTER TABLE `real_estate_properties` MODIFY COLUMN `name` VARCHAR(255) NOT NULL DEFAULT '';
-)",
-		.content_schema_update = false,
-	},
-	ManifestEntry{
-		.version = 19,
 		.description = "2026_12_20_zone_new_engine_zone",
 		.check = "SHOW COLUMNS FROM `zone` LIKE 'new_engine_zone'",
 		.condition = "empty",
@@ -946,7 +913,7 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 		.content_schema_update = true,
 	},
 	ManifestEntry{
-		.version = 20,
+		.version = 18,
 		.description = "2026_12_21_tribute_levels_tier",
 		.check = "SHOW COLUMNS FROM `tribute_levels` LIKE 'tier'",
 		.condition = "empty",
@@ -960,7 +927,7 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 		.content_schema_update = true,
 	},
 	ManifestEntry{
-		.version = 21,
+		.version = 19,
 		.description = "2026_12_22_npc_item_action_behavior",
 		.check = "SHOW COLUMNS FROM `real_estate_npc_item_actions` LIKE 'behavior'",
 		.condition = "empty",
@@ -980,7 +947,7 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 		.content_schema_update = true,
 	},
 	ManifestEntry{
-		.version = 22,
+		.version = 20,
 		.description = "2026_12_22_real_estate_training_dummy_levels",
 		.check = "SHOW TABLES LIKE 'real_estate_training_dummy_levels'",
 		.condition = "empty",
@@ -998,7 +965,7 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 		.content_schema_update = true,
 	},
 	ManifestEntry{
-		.version = 23,
+		.version = 21,
 		.description = "2026_12_22_forage_fishing_version",
 		.check = "SHOW COLUMNS FROM `fishing` LIKE 'version'",
 		.condition = "empty",
@@ -1013,7 +980,7 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 		.content_schema_update = true,
 	},
 	ManifestEntry{
-		.version = 24,
+		.version = 22,
 		.description = "2026_12_22_real_estate_npc_item_behavior_ends",
 		.check = "SHOW TABLES LIKE 'real_estate_npc_item_behavior_ends'",
 		.condition = "empty",
