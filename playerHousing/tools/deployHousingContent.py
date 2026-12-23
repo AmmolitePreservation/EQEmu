@@ -59,7 +59,7 @@ class Client:
     return subprocess.run(self.command + [f'--defaults-extra-file={self.defaultsPath}', '--batch'] + arguments, input=stdin, capture_output=True, text=True)
 
   def customVersion(self):
-    result = self.run(['-N', '-e', 'SELECT custom_version FROM db_version', self.settings['db']], None)
+    result = self.run(['-N', '-e', 'SELECT custom_version FROM db_version', self.settings['db']], '')
     if result.returncode != 0:
       raise DeployError(f'the database did not answer the version query: {result.stderr.strip()}')
     try:
