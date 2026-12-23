@@ -25,6 +25,7 @@ Approach: derive the wire protocol **statically from the client**. The client's 
 | `worldLayer.md` | placed items in the 3D world: world objects, NPC items, clicks, containers, houses and yards |
 | `permissions.md` | property groups and permissions, guild ranks and permission ids, membership |
 | `polls.md`, `trophyTribute.md` | the vote and trophy subsystems |
+| `guildBanners.md` | the guild's planted standard, which a hall's portal can lead to (not built) |
 | `opcode2698…`, `opcode2aa6…`, `opcode2691…`, `resultCodes.md` | message specs and result codes |
 | `windows/` | one page per window (controls, behavior, sends) plus generated usage maps |
 | `commandsAndKeybindings.md` | `/realestate`, `/leaverealestate`, the housing key bindings |
