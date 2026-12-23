@@ -1,4 +1,4 @@
-"""Tests makeNpcItemsSql.py on its data: the NPC item set, each look source, the owner's section 1 and 4 decisions, the dummies'
+"""Tests makeNpcItemsSql.py on its data: the NPC item set, each look source, the owner's section 1 and 4 decisions, the looks worked out in section 5, the dummies'
 surnames, skins, hit points, armor classes by level and item names, when the pets tire, the merchant lists, the actions, the race tags, the tints, the house-pet names, and the refusals.
 
 Usage: python testNpcItems.py --live <livedumps clone>
@@ -46,17 +46,27 @@ for merchant, slot, sold in rows['merchants']:
 with open(generator.sqlPath, encoding='utf-8') as file:
   sql = file.read()
 check("sql/npcItems.sql is the generator's output", sql == generator.renderSql(rows), True)
-check('570 NPC items in the migrated table: 9 services, 20 dummies, 517 pets and mounts with a look, 24 gaps', (report['NPC items'], report['service'], report['dummy'], len(npcs), len(gaps)),
-      (570, 9, 20, 546, 24))
+check('570 NPC items in the migrated table: 9 services, 20 dummies, 539 pets and mounts with a look, 2 gaps', (report['NPC items'], report['service'], report['dummy'], len(npcs), len(gaps)),
+      (570, 9, 20, 568, 2))
 check('the pets by look source', (report['pet from Live'], report['pet from familiar, named by Live'], report['pet from horse, named by Live'],
-                                  report['pet from horse, named by a Live analogue'], report['pet from horse, named by section 4']), (283, 58, 172, 2, 2))
+                                  report['pet from horse, named by a Live analogue'], report['pet from horse, named by section 4'],
+                                  report["pet worked out from Live's data (section 5)"]), (283, 58, 172, 2, 2, 22))
+workedOut = generator.workedOutLooks()
+check('every look section 5 works out is used', [itemId for itemId, look in workedOut.items() if (npcs[itemId]['race'], npcs[itemId]['texture'], npcs[itemId]['size']) != (look['race'], look['texture'], look['size'])], [])
+clickSpells = {int(row['id']): row['teleport_zone'] for row in generator.readTsv(os.path.join(generator.exportsDirectory, 'clickSpells.tsv'), 'utf-8')}
+mountSpells = {itemId: re.fullmatch(r'Sum([A-Z]{3})m?(\d+)(?:Run2|Gen)', clickSpells.get(item['clickEffect'], '')) for itemId, item in generator.peridotNpcItems(live).items()}
+check('the mounts among them wear the model and texture their spell names', [itemId for itemId in workedOut if mountSpells[itemId]
+      and (tags[itemId][0], npcs[itemId]['texture']) != (mountSpells[itemId].group(1), int(mountSpells[itemId].group(2)))], [])
+check('eleven hands, two wolves and a worg have such a spell', sum(1 for itemId in workedOut if mountSpells[itemId]), 14)
+check("captured mounts wear the texture their spell names, but the firescale wrulon", [itemId for itemId, spell in mountSpells.items() if spell and itemId in npcs and itemId not in workedOut
+      and npcs[itemId]['texture'] != int(spell.group(2))], [60945])
 gapIds = [gap['itemId'] for gap in gaps]
-check('no gap item gets a row, and the gaps are the items without a look', (any(itemId in npcs for itemId in gapIds), gapIds[:3], gapIds[-1]), (False, [39657, 61009, 64711], 111552))
-check('a gap says why: a familiar with no spell and no capture', gaps[0]['reason'], 'no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from')
+check('no gap item gets a row, and the gaps are the items without a look', (any(itemId in npcs for itemId in gapIds), gapIds), (False, [39657, 107386]))
+check('a gap says why: a familiar with no spell and no capture', gaps[0]['reason'], 'no section 1 or 5 entry, no summoning spell Peridot has and no Live capture to take a look from')
 check('no dummy is a gap', [gap['itemId'] for gap in gaps if gap['itemId'] in generator.trainingDummies], [])
 check("content/npcItemGaps.tsv is the generator's output", open(generator.gapsPath, encoding='utf-8').read() == generator.renderGaps(gaps), True)
 check('the gaps file names every gap once with its house-pet name', [line.split('\t')[:3] for line in open(generator.gapsPath, encoding='utf-8').read().split('\n')[1:3]],
-      [['39657', 'Automated Clockwork Bag Compressor', 'a_familiar_compressor'], ['61009', 'Dragonscale Skystrider Scales', 'a_familiar_scaly_skystrider']])
+      [['39657', 'Automated Clockwork Bag Compressor', 'a_familiar_compressor'], ['107386', 'Curious Box', 'a_frog']])
 check('every NPC type id is 3000000 + its item id', all(npc['id'] == generator.npcTypeId(itemId) for itemId, npc in npcs.items()), True)
 check('every name fits the client', all(1 <= len(npc['name']) <= generator.nameLimit and ' ' not in npc['name'] for npc in npcs.values()), True)
 check('every race tag is three upper-case characters', all(len(tag) == 3 and tag == tag.upper() for tag, _ in tags.values()), True)
@@ -126,14 +136,14 @@ check("every tag is RoF2's for the spawned race and gender wherever RoF2 registe
 check('the races RoF2 does not register keep a tag from Live, and the report counts their items',
       (sorted({npc['race'] for npc in npcs.values() if (npc['race'], npc['gender']) not in rof2Tags}),
        report['race tags from Live (RoF2 registers no such race and gender)']),
-      ([734, 751, 752, 753, 754, 757, 774, 780, 781, 794, 825, 835, 836], 32))
+      ([734, 751, 752, 753, 754, 757, 774, 780, 781, 794, 825, 835, 836], 35))
 check("RoF2's table: 859 entries, the old horse by gender, the newer horse and the two kinds of cat",
       (len(rof2Tags), rof2Tags[(216, 0)], rof2Tags[(216, 1)], rof2Tags[(492, 2)], rof2Tags[(713, 2)], (825, 2) in rof2Tags), (859, 'HSM', 'HSF', 'HRS', 'CAT', False))
 check('a pet with no captured menu gets the four movement actions', actions[7867], list(generator.movementActions))
 check("the Skeleton Pet's captured actions add Play Dead", actions[55445], [16175, 16176, 16177, 16178, 16179])
 check('the Punting Gnome only gets kicked', actions[107350], [16394])
-check('473 pets took the default, 14 their own labels, the rest their captured menu',
-      (report['pets given the movement actions (no captured menu)'], report['pets with actions of their own labels'], len(rows['actions'])), (473, 14, 473 * 4 + 46 + 129))
+check('495 pets took the default, 14 their own labels, the rest their captured menu',
+      (report['pets given the movement actions (no captured menu)'], report['pets with actions of their own labels'], len(rows['actions'])), (495, 14, 495 * 4 + 46 + 129))
 check("a movement action's label is its code", labels[7867, 16176], (16176, generator.behaviors['walkAround']))
 check("the Decorative Polar Bear's menu is Live's", [(code, *labels[107216, code]) for code in actions[107216]],
       [(16499, 10721600, 11), (16847, 10721601, 9), (16849, 10721602, 5), (18216, 10721603, 12)])

@@ -1,25 +1,3 @@
 item_id	name	housepet_file_name	why
-39657	Automated Clockwork Bag Compressor	a_familiar_compressor	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-61009	Dragonscale Skystrider Scales	a_familiar_scaly_skystrider	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-64711	Petamorph Wand - Gnomework	a_gnomework_familiar	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-66317	White Wolf Saddle	a_white_wolf_mount	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-66318	Gray Wolf Saddle	a_gray_wolf_mount	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-66397	Regal Worg Saddle	a_regal_worg_mount	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-71966	Petamorph Wand - Grandfather Clock	a_grandfather_clock_familiar	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-71975	Dark Prince Marionette Familiar	a_familiar_dark_prince_puppet	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-81505	Helping Hand Familiar	a_familiar_helping_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-106626	Tamed Oashim	Pet_Oashim	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-106642	Crystalline Trichordont Guardian - Amethyst	Crystalline_Trichordont01	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-106650	Gray Girplan Visitor	Girplan_Visitor00	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-107386	Curious Box	a_frog	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-111540	Bard's Severed Hand	bard`s_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-111541	Beastlord's Severed Hand	beastlord`s_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-111542	Berserker's Severed Hand	berserker`s_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-111543	Cleric's Severed Hand	cleric`s_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-111544	Druid's Severed Hand	druid`s_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-111545	Enchanter's Severed Hand	enchanter`s_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-111547	Monk's Severed Hand	monk`s_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-111549	Paladin's Severed Hand	paladin`s_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-111550	Ranger's Severed Hand	ranger`s_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-111551	Rogue's Severed Hand	rogue`s_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
-111552	Shadowknight's Severed Hand	shadowknight`s_hand	no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from
+39657	Automated Clockwork Bag Compressor	a_familiar_compressor	no section 1 or 5 entry, no summoning spell Peridot has and no Live capture to take a look from
+107386	Curious Box	a_frog	no section 1 or 5 entry, no summoning spell Peridot has and no Live capture to take a look from

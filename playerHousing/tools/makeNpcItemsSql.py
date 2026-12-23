@@ -16,7 +16,8 @@ look from one source in this order:
   look is the summoned creature, as on Live), with Live's name, level, size and race tag for the item, or, where Live never
   named the item's creature, those of the same creature (race, gender and texture) under another item, or section 4's;
 - Live's captured look of the NPC the item's house-pet name names (the house pets with no spell and the summons Peridot can't);
-- the Walking Death override (section 3: one of its sixteen forms).
+- the Walking Death override (section 3: one of its sixteen forms);
+- section 5 of the same document: a look worked out from Live's own spells and sibling items, until a capture shows the NPC.
 A playable race's look is voted on whole (race, gender, face, hair, eyes, Drakkin marks, armor materials and colors, held models);
 another race's on what the client reads for it (race, gender, texture, head texture, actor definition, held models), ties going
 to the lowest texture.
@@ -272,12 +273,28 @@ def authoredServices():
 def authoredMounts():
   """Item id -> the name, level and size of a mount Live never named, from section 4 of content/npcItemsToAuthor.md."""
   text = open(authoringPath, encoding='utf-8').read()
-  section = text[text.index('## 4.'):text.index('## Reference')]
+  section = text[text.index('## 4.'):text.index('## 5.')]
   result = {}
   for line in section.split('\n'):
     cells = [cell.strip() for cell in line.strip().strip('|').split('|')]
     if len(cells) == 6 and cells[0].isdigit():
       result[int(cells[0])] = {'displayedName': cells[2], 'level': int(cells[3]), 'size': float(cells[4])}
+  return result
+
+
+def workedOutLooks():
+  """Item id -> the name, look, level and size section 5 of content/npcItemsToAuthor.md works out for an NPC no capture shows."""
+  text = open(authoringPath, encoding='utf-8').read()
+  section = text[text.index('## 5.'):text.index('## Reference')]
+  result = {}
+  for line in section.split('\n'):
+    cells = [cell.strip() for cell in line.strip().strip('|').split('|')]
+    if len(cells) == 12 and cells[0].isdigit():
+      race, gender, texture, helmtexture, face, level = (int(cell) for cell in cells[3:9])
+      result[int(cells[0])] = {'displayedName': cells[2], 'race': race, 'gender': gender, 'texture': texture, 'helmtexture': helmtexture,
+                               'face': face, 'level': level, 'size': float(cells[9])}
+  if not result:
+    raise ValueError('section 5 of content/npcItemsToAuthor.md lists no look')
   return result
 
 
@@ -432,7 +449,7 @@ def compose(live):
   npcItems = peridotNpcItems(live)
   captures = spawnCaptures(live)
   sources = {'tags': raceTags(captures), 'analogues': creatureAnalogues(captures), 'liveItems': liveNpcItems(live), 'creatures': clickCreatures(),
-             'services': authoredServices(), 'mounts': authoredMounts(), 'actions': menuActions(live), 'labelledActions': labelledActions(), 'behaviorEnds': behaviorEnds(), 'bodyTypes': petBodyTypes(), 'dummies': trainingDummyStats(), 'vendors': vendorLists(live),
+             'services': authoredServices(), 'mounts': authoredMounts(), 'workedOut': workedOutLooks(), 'actions': menuActions(live), 'labelledActions': labelledActions(), 'behaviorEnds': behaviorEnds(), 'bodyTypes': petBodyTypes(), 'dummies': trainingDummyStats(), 'vendors': vendorLists(live),
              'peridotIds': peridotItemIds(), 'moduleKeys': {key['itemId'] for key in guildServices.keys(guildServices.readDestinations())},
              'captures': captures, 'rof2Tags': rof2RaceTable.readTable()}
   report = collections.Counter()
@@ -552,8 +569,16 @@ def composeItem(itemId, item, sources, rows, report, notes):
         npc.update({key: value for key, value in override.items()})
       raceTag = look['raceTag']
       report['pet from Live'] += 1
+    elif itemId in sources['workedOut']:
+      kind = 'pet'
+      look = sources['workedOut'][itemId]
+      npc = baseNpc(itemId, npcName(look['displayedName']), look['level'], look['race'], look['gender'], kind, size(look['size'], what))
+      npc.update(texture=look['texture'], helmtexture=look['helmtexture'], face=look['face'])
+      tintRow = None
+      raceTag = sources['tags'].get((look['race'], look['gender'])) or sources['tags'].get((look['race'], None))
+      report["pet worked out from Live's data (section 5)"] += 1
     else:
-      raise LookGap(f'{what}: no section 1 entry, no summoning spell Peridot has and no Live capture to take a look from')
+      raise LookGap(f'{what}: no section 1 or 5 entry, no summoning spell Peridot has and no Live capture to take a look from')
     if itemId == generalSupplyMerchant:
       npc['merchant_id'] = npc['id']
       missing = [sold for sold in vendors[generalSupplyVendor] if sold not in peridotIds]

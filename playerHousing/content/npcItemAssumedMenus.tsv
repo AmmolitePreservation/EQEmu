@@ -215,6 +215,7 @@ itemId	itemName
 60944	Venomous Raptor Saddle
 60945	Firescale Wrulon Saddle
 60958	Flame Wurmling
+61009	Dragonscale Skystrider Scales
 61036	Petamorph Wand - Brownie
 61061	Ognit's Mini Dirigible Device
 61948	Shadow Wurm Saddle
@@ -249,6 +250,7 @@ itemId	itemName
 64561	Nature-Touched Wurm Saddle
 64702	Tumbleweed Twig
 64704	Anizok's Steam Escalator
+64711	Petamorph Wand - Gnomework
 64713	Steamwork Companion
 66305	Pegasus Saddle
 66307	Battle Armored Pegasus Saddle
@@ -260,8 +262,11 @@ itemId	itemName
 66314	Celestial Skystrider Saddle
 66315	Dragonscale Skystrider Saddle
 66316	Black Wolf Saddle
+66317	White Wolf Saddle
+66318	Gray Wolf Saddle
 66319	Empowered Dragonscale Skystrider Saddle
 66396	Worg Saddle
+66397	Regal Worg Saddle
 66398	Battle Armor Worg Saddle
 66431	Petamorph Wand - Goo
 66449	Petamorph Wand - Kirin
@@ -291,7 +296,9 @@ itemId	itemName
 71033	Scribe Glyssel Familiar
 71034	Scribe Daror Familiar
 71965	Petamorph Wand - Blaster Steam Suit Pilot
+71966	Petamorph Wand - Grandfather Clock
 71974	Happy Noble Marionette Familiar
+71975	Dark Prince Marionette Familiar
 71976	Melancholy Jester Marionette Familiar
 71977	White Queen Marionette Familiar
 71978	Moody Harlequin Marionette Familiar
@@ -331,6 +338,7 @@ itemId	itemName
 81273	Metamorph Totem: Nightmare Scorpion
 81278	Metamorph Totem: Chetari Servant
 81283	Metamorph Totem: Chocolate Rabbit
+81505	Helping Hand Familiar
 81559	Metamorph Totem: Fearful Ant
 81560	Metamorph Totem: Crystal Spider
 81564	Frightful Wrulon Saddle
@@ -360,6 +368,7 @@ itemId	itemName
 106623	Friendly Dark Werewolf
 106624	Friendly Frost Werewolf
 106625	Tamed Zombie Rat
+106626	Tamed Oashim
 106627	Lost Spectre
 106628	Bound Spectral Wolf
 106629	Tamed Black Wolf
@@ -375,6 +384,7 @@ itemId	itemName
 106639	Gingerbread Monster
 106640	Bone Golem Guardian
 106641	Crystalline Trichordont Guardian - Ruby
+106642	Crystalline Trichordont Guardian - Amethyst
 106643	Living Bellikos Doll - Crimson
 106644	Living Bellikos Doll - Midnight
 106645	Living Bellikos Doll - Elegant
@@ -382,6 +392,7 @@ itemId	itemName
 106647	Living Bellikos Doll - Arcane
 106648	Living Bellikos Doll - Sorcerous
 106649	Undead Gnoll Guardian
+106650	Gray Girplan Visitor
 106651	Red Girplan Visitor
 106652	Nekhon Guardian
 106653	Shadow Nekhan Guardian
@@ -453,8 +464,19 @@ itemId	itemName
 111269	Queen's Prime Minion Saddle
 111274	Prime Cliknar Mount Saddle
 111278	Strong Captured Cliknar Mount Saddle
+111540	Bard's Severed Hand
+111541	Beastlord's Severed Hand
+111542	Berserker's Severed Hand
+111543	Cleric's Severed Hand
+111544	Druid's Severed Hand
+111545	Enchanter's Severed Hand
 111546	Mage's Severed Hand
+111547	Monk's Severed Hand
 111548	Necromancer's Severed Hand
+111549	Paladin's Severed Hand
+111550	Ranger's Severed Hand
+111551	Rogue's Severed Hand
+111552	Shadowknight's Severed Hand
 111553	Shaman's Severed Hand
 111554	Warrior's Severed Hand
 111555	Wizard's Severed Hand

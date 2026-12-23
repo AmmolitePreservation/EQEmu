@@ -4,7 +4,7 @@ What Live's housing has that the RoF2 client cannot show: models, races, zones a
 
 ## NPC item races RoF2 does not register
 
-RoF2's race table (`content/rof2RaceTable.tsv`, 859 entries from the client's constructor `0x50a5f0`) ends at race 732. Thirty-two of Peridot's 528 NPC items spawn one of thirteen later races, through Peridot's own horses and pets rows: `content/npcItemRacesRoF2Lacks.tsv` lists each item with its race, gender and the tag Live's client gives that race.
+RoF2's race table (`content/rof2RaceTable.tsv`, 859 entries from the client's constructor `0x50a5f0`) ends at race 732. Thirty-five of Peridot's 568 NPC items with a look spawn one of thirteen later races, thirty-two through Peridot's own horses and pets rows: `content/npcItemRacesRoF2Lacks.tsv` lists each item with its race, gender and the tag Live's client gives that race.
 
 | Race | Live's tag | Items | For example |
 |---|---|---|---|
@@ -15,8 +15,8 @@ RoF2's race table (`content/rof2RaceTable.tsv`, 859 entries from the client's co
 | 754 | MRM | 1 | Raptor Saddle |
 | 757 | MRE | 1 | Reindeer Saddle |
 | 774 | ANK | 1 | Metamorph Totem: Ankylosaurus |
-| 780 | WUM | 1 | Black Wolf Saddle |
-| 781 | WGM | 2 | Worg Saddle |
+| 780 | WUM | 3 | Black Wolf Saddle |
+| 781 | WGM | 3 | Worg Saddle |
 | 794 | PRM | 7 | Noble Prowler Saddle |
 | 825 | CAT | 10 | Moggie Kitten Familiar |
 | 835 | WIM | 4 | Pridewing Lion Mount |

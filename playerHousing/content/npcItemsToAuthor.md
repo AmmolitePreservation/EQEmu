@@ -152,6 +152,35 @@ Peridot has the creature (its `horses` row) but Live never listed the item and n
 | 40426 | Black Silken Worg Bridle | a black worg mount | 30 | 6 | the owner's content, 2026-10-24 |
 | 40427 | Brown Chain Worg Bridle | a brown worg mount | 30 | 6 | the owner's content, 2026-10-24 |
 
+## 5. Looks worked out from Live's own data (22)
+
+No capture shows these, and Peridot has no `horses` or `pets` row for their spells. Each look follows from something Live itself says: the name of the mount spell, which carries the model's tag and texture (68 of the 69 captured mounts whose spell is named so wear exactly that texture; the other is the firescale wrulon), the item's own spell, or an item for the same creature. The generator reads this table last, so a capture of the item replaces its row. The size is always another item's or NPC's, so it is the least certain part. The Automated Clockwork Bag Compressor (39657) and the Curious Box (107386, whose NPC is named `a_frog`) have nothing to go by and stay gaps (`npcItemGaps.tsv`).
+
+| Item | Item name | NPC name | Race | Gender | Texture | Head | Face | Level | Size | Look from | Size from |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 111540 | Bard's Severed Hand | bard`s hand | 721 | 2 | 2 | 2 | 0 | 30 | 1 | spell 38953, `SumMRHm2Run2` | the five captured hands' |
+| 111541 | Beastlord's Severed Hand | beastlord`s hand | 721 | 2 | 3 | 3 | 0 | 30 | 1 | spell 38955, `SumMRHm3Run2` | the five captured hands' |
+| 111542 | Berserker's Severed Hand | berserker`s hand | 721 | 2 | 4 | 4 | 0 | 30 | 1 | spell 38957, `SumMRHm4Run2` | the five captured hands' |
+| 111543 | Cleric's Severed Hand | cleric`s hand | 721 | 2 | 5 | 5 | 0 | 30 | 1 | spell 38959, `SumMRHm5Run2` | the five captured hands' |
+| 111544 | Druid's Severed Hand | druid`s hand | 721 | 2 | 6 | 6 | 0 | 30 | 1 | spell 38961, `SumMRHm6Run2` | the five captured hands' |
+| 111545 | Enchanter's Severed Hand | enchanter`s hand | 721 | 2 | 7 | 7 | 0 | 30 | 1 | spell 38963, `SumMRHm7Run2` | the five captured hands' |
+| 111547 | Monk's Severed Hand | monk`s hand | 721 | 2 | 9 | 9 | 0 | 30 | 1 | spell 38967, `SumMRHm9Run2` | the five captured hands' |
+| 111549 | Paladin's Severed Hand | paladin`s hand | 721 | 2 | 11 | 11 | 0 | 30 | 1 | spell 38971, `SumMRHm11Run2` | the five captured hands' |
+| 111550 | Ranger's Severed Hand | ranger`s hand | 721 | 2 | 12 | 12 | 0 | 30 | 1 | spell 38973, `SumMRHm12Run2` | the five captured hands' |
+| 111551 | Rogue's Severed Hand | rogue`s hand | 721 | 2 | 13 | 13 | 0 | 30 | 1 | spell 38975, `SumMRHm13Run2` | the five captured hands' |
+| 111552 | Shadowknight's Severed Hand | shadowknight`s hand | 721 | 2 | 14 | 14 | 0 | 30 | 1 | spell 38977, `SumMRHm14Run2` | the five captured hands' |
+| 66317 | White Wolf Saddle | a white wolf mount | 780 | 2 | 2 | 0 | 0 | 30 | 1 | spell 39849, `SumWUM02Gen`; Live's wum.eqg has a white coat | the Black Wolf Saddle's |
+| 66318 | Gray Wolf Saddle | a gray wolf mount | 780 | 2 | 1 | 0 | 0 | 30 | 1 | spell 39850, `SumWUM01Gen`; Live's wum.eqg has a gray coat | the Black Wolf Saddle's |
+| 66397 | Regal Worg Saddle | a regal worg mount | 781 | 2 | 1 | 0 | 0 | 30 | 1 | spell 39857, `SumWGM01Gen` | the other worg saddles' |
+| 64711 | Petamorph Wand - Gnomework | a gnomework familiar | 457 | 2 | 2 | 2 | 0 | 34 | 3 | its own spell 12341, Pet Illusion: Gnomework, makes a pet race 457 texture 2 | a familiar brewwork's, the same creature |
+| 106642 | Crystalline Trichordont Guardian - Amethyst | Crystalline Trichordont | 615 | 2 | 2 | 0 | 0 | 34 | 6 | the Metamorph Wand: Amethyst Crystalline Trichordont's creature (67923); hyc.eqg's texture 2 is purple, 1 the ruby one's red | the ruby guardian's |
+| 106650 | Gray Girplan Visitor | Girplan Visitor | 419 | 2 | 0 | 0 | 0 | 34 | 4 | ddv.eqg's texture 0 is the gray one; the red visitor wears 1 | the red visitor's |
+| 71975 | Dark Prince Marionette Familiar | a familiar dark prince puppet | 659 | 2 | 1 | 1 | 1 | 34 | 3 | mrt.eqg has five textures and the other four marionettes wear 0, 2, 3 and 4; 1 is dark-haired and red-eyed | the other four marionettes' |
+| 106626 | Tamed Oashim | Pet Oashim | 415 | 2 | 5 | 5 | 0 | 34 | 4 | the Oashim Familiar's creature (66785), and every oashim ProjectEQ has; the only oashim among rtn.eqg's textures | the Oashim Familiar's |
+| 61009 | Dragonscale Skystrider Scales | a familiar scaly skystrider | 709 | 2 | 11 | 11 | 0 | 34 | 4 | the Dragonscale Skystrider Saddle's creature (66315, `SumMPGm11Run2`); its own spell is Familiar: Tiny Dragonscale Skystrider | the only captured skystrider familiar's (106958) |
+| 81505 | Helping Hand Familiar | a familiar helping hand | 80 | 2 | 0 | 0 | 0 | 34 | 1 | ProjectEQ's 'a helping hand' of Morell's Castle (707097), where the marionettes are from too | that NPC's |
+| 71966 | Petamorph Wand - Grandfather Clock | a grandfather clock familiar | 665 | 2 | 0 | 0 | 0 | 34 | 6 | the Living Grandfather Clock's creature (106657); gfc.eqg's other texture is a broken clock no capture shows | the Living Grandfather Clock's |
+
 ## Reference: NPCs in the Guild Lobby and classic Guild Hall (46)
 
 | Zone | NPC | NPC name | Class | Race | Gender | Texture | Merchant list |
