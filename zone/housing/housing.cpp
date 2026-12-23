@@ -31,6 +31,7 @@
 #include "../../common/zone_store.h"
 #include "../client.h"
 #include "../entity.h"
+#include "../guild_mgr.h"
 #include "../zone.h"
 #include "../zonedb.h"
 
@@ -653,6 +654,9 @@ namespace housing {
       catch (const std::exception &error) {
         LogError("Housing: the property this zone runs could not be loaded: {}", error.what());
         return false;
+      }
+      if (hostsGuildHall() && !GuildBanks) {
+        GuildBanks = new GuildBankManager;
       }
     }
     return true;

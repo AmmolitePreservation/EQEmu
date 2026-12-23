@@ -280,28 +280,19 @@ namespace housing {
     }
   }
 
-  // RoF2's hall-flag zones (Q5), where every guild hall template stands: the Standard hall at 345 version 2, the others at 737, 738
-  // and 751. Each needs EQEmu's guild bank, which the zone makes before housing knows whose hall it hosts (AUD-4).
-  bool isGuildHallZone(uint32 zoneId) {
-    return zoneId == Zones::GUILDHALL || zoneId == 737 || zoneId == 738 || zoneId == 751;
-  }
-
   // Live sets bit 15 of an instanced zone's id, and RoF2 holds a guild hall's bank to the hall's guild only when it is set (ACC-7).
   // RoF2 also compares the id of a move with the one it entered the zone with, and zones when they differ, so both take it from here.
   uint16 zoneIdForClient(uint16 zoneId, uint16 instanceId) {
-    if (!housingActive() || !hostsInterior() || zoneId != zone->GetZoneID() || instanceId != zone->GetInstanceID()) {
-      return zoneId;
-    }
-    return typeOf(*hostedRoot()) == DefinitionType::guildHall ? zoneId | 0x8000 : zoneId;
+    const bool here = zoneId == zone->GetZoneID() && instanceId == zone->GetInstanceID();
+    return here && housingActive() && hostsGuildHall() ? zoneId | 0x8000 : zoneId;
   }
 
   uint32 guildHallGuildId() {
-    if (!housingActive() || !hostsInterior()) {
+    if (!housingActive() || !hostsGuildHall()) {
       return 0;
     }
-    const auto root = hostedRoot();
     const auto yard = hostedRootYard();
-    return typeOf(*root) == DefinitionType::guildHall && yard && typeOf(*yard) == DefinitionType::guildPlot ? activeGuildId(*yard) : 0;
+    return yard && typeOf(*yard) == DefinitionType::guildPlot ? activeGuildId(*yard) : 0;
   }
 
   bool guildBankServes(uint32 guildId) {

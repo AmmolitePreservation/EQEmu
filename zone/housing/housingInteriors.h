@@ -17,6 +17,7 @@ namespace housing {
   std::optional<Property> hostedRoot();
   std::optional<Property> hostedRootYard();
   bool hostsInterior();
+  bool hostsGuildHall();
   std::optional<Property> hostedInteriorPlot();
   std::vector<Property> hostedProperties();
 

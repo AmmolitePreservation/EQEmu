@@ -199,6 +199,10 @@ namespace housing {
     return root && isInterior(*root);
   }
 
+  bool hostsGuildHall() {
+    return hostsInterior() && typeOf(*root) == DefinitionType::guildHall;
+  }
+
   std::vector<Property> hostedProperties() {
     if (!root) {
       return {};

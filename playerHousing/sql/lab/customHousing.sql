@@ -1,5 +1,6 @@
 -- Lab content for the custom housing options X1 to X4 (extras.md, EQPOP-10): loaded by hand on peridothousing, never on Peridot, whose
--- zones, plots and terms are the owner's (decisions.md Q9 to Q11). X1: item 990001, a Plane of Hate house. X2: definition 9100, East
+-- zones, plots and terms are the owner's (decisions.md Q9 to Q11). X1: item 990001, a Plane of Hate house, and item
+-- 990003, a Plane of Hate guild hall. X2: definition 9100, East
 -- Commonlands as a neighborhood with two plots. X3: definition 9200, the root of the public East Commonlands with one plot. X4:
 -- definition 9202 under that root, an apartment with a fixed one-room house behind a door. A second run is refused.
 -- After it: the rules at the end take a world restart, and the item a run of shared_memory.
@@ -35,10 +36,12 @@ BEGIN NOT ATOMIC
     (9201, '1 Tunnel Road', -1459, 110, -54.5, 150, 150, 700, 0),
     (9202, 'The Tunnel Loft', -1519, -110, -54.5, 24, 24, 60, 0);
 
-  CREATE TEMPORARY TABLE lab_definition AS SELECT * FROM real_estate_definitions WHERE id IN (2, 21, 101);
+  CREATE TEMPORARY TABLE lab_definition AS SELECT * FROM real_estate_definitions WHERE id IN (2, 21, 38, 101);
   -- X1
   UPDATE lab_definition SET id = 9001, name = 'Plane of Hate Estate', name_segment = 'Plane of Hate Estate', dz_id = 90076 WHERE id = 21;
   INSERT INTO real_estate_definitions SELECT * FROM lab_definition WHERE id = 9001;
+  UPDATE lab_definition SET id = 9002, name = 'Plane of Hate Guild Hall', name_segment = 'Plane of Hate Guild Hall', dz_id = 90076 WHERE id = 38;
+  INSERT INTO real_estate_definitions SELECT * FROM lab_definition WHERE id = 9002;
   -- X4's fixed house
   UPDATE lab_definition SET id = 9203, name = 'The Tunnel Loft, interior', name_segment = 'Interior', dz_id = 23003 WHERE id = 9001;
   INSERT INTO real_estate_definitions SELECT * FROM lab_definition WHERE id = 9203;
@@ -94,6 +97,10 @@ BEGIN NOT ATOMIC
 
   CREATE TEMPORARY TABLE lab_item AS SELECT * FROM items WHERE id = 61916;
   UPDATE lab_item SET id = 990001, Name = 'Behroe Style Brick Hut, Plane of Hate Interior', real_estate_definition_id = 9001;
+  INSERT INTO items SELECT * FROM lab_item;
+  DROP TEMPORARY TABLE lab_item;
+  CREATE TEMPORARY TABLE lab_item AS SELECT * FROM items WHERE id = 66618;
+  UPDATE lab_item SET id = 990003, Name = 'Standard Guild Hall, Plane of Hate Interior', real_estate_definition_id = 9002;
   INSERT INTO items SELECT * FROM lab_item;
   DROP TEMPORARY TABLE lab_item;
 

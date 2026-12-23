@@ -50,7 +50,6 @@ namespace housing {
   void handleItemCastFinished(Client *client, uint16 spellId, uint32 inventorySlot);
   uint32 guildHallGuildId();
   uint16 zoneIdForClient(uint16 zoneId, uint16 instanceId);
-  bool isGuildHallZone(uint32 zoneId);
   bool guildBankServes(uint32 guildId);
   bool refuseGuildBank(Client *client);
   bool endGuildHousing(Client *actor, uint32 guildId);
