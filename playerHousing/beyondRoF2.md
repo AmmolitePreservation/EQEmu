@@ -84,3 +84,11 @@ Live's menus carry a Help entry (type 0xe, eqstr 13300) that opens the housing h
 **Today:** the menus leave Help out, and stay so (owner, 2026-12-20).
 
 **Needs:** a client whose type 0xe is Live's.
+
+## Placing a guild hall from off its plot
+
+On Live a guild leader placed a hall from where the teleflinger had set them down, outside the plot, through the Items window its stone's Purchase window opens. RoF2's client asks the property the character stands in whether the item may go there (`0x5b69b0`, rule 8), so off the plot it refuses with "You can't put that item in this real estate." and sends nothing.
+
+**Today:** a RoF2 player stands on the plot to place. The landing is 174 units short of 200 Brimming Way's edge, and a hall in an ordinary slot roots whoever carries it, so the hall comes in a bag that takes all weight off its contents (peridothousing.md, the second rehearsal).
+
+**Needs:** a client that takes the property from its Items window.
