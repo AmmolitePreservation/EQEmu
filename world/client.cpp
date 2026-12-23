@@ -818,18 +818,6 @@ bool Client::HandleEnterWorldPacket(const EQApplicationPacket *app) {
 		return true;
 	}
 
-	auto r = WorldContentService::Instance()->FindZone(zone_id, instance_id);
-	if (r.zone_id && r.instance.id != instance_id) {
-		LogInfo(
-			"Zone [{}] has been remapped to instance_id [{}] from instance_id [{}] for client [{}]",
-			r.zone.short_name,
-			r.instance.id,
-			instance_id,
-			char_name
-		);
-		instance_id = r.instance.id;
-	}
-
 	const auto& e = l.front();
 
 	// Make sure this account owns this character
@@ -919,6 +907,18 @@ bool Client::HandleEnterWorldPacket(const EQApplicationPacket *app) {
 		// This is to save people in an invalid zone, once it's removed from the DB
 		database.MoveCharacterToZone(charid, ZoneID("arena"));
 		LogInfo("Zone [{}] not found, moving [{}] to Arena.", zone_id, char_name);
+	}
+
+	auto r = WorldContentService::Instance()->FindZone(zone_id, instance_id);
+	if (r.zone_id && r.instance.id != instance_id) {
+		LogInfo(
+			"Zone [{}] has been remapped to instance_id [{}] from instance_id [{}] for client [{}]",
+			r.zone.short_name,
+			r.instance.id,
+			instance_id,
+			char_name
+		);
+		instance_id = r.instance.id;
 	}
 
 	if (instance_id) {
