@@ -79,7 +79,7 @@ The labels have no code of their own; the XML binds them to game data: **297** p
 
 - **Modify / Save** (Guild view): enabled by **guild permission 25**; the caption follows the edit lock (`0x1530` "Modify" / `0x152f` "Save").
 - **Upgrade / Downgrade** (and double-clicking a row): Personal: free; Guild: requires the edit lock, otherwise `0x1531` "In order to modify Guild Trophy Tribute Benefits, you must have \"Trophy Tribute: Change Active Benefit\" access… and first click the Modify button."
-- **Opt-in** (Guild view): **enabled when already checked (opting out is always allowed), or when the character is in a guild, has Veil of Alaris and `profileType` 0 (`0x483b70`), and is either in a zone with flag bit 31 (`0x7dc760`; *inferred:* guild hall zones) or standing on a plot under their guild's Guild Plot (`0x67f860`).**
+- **Opt-in** (Guild view): **enabled when already checked (opting out is always allowed), or when the character is in a guild, has Veil of Alaris and `profileType` 0 (`0x483b70`), and is either in the old shared Guild Hall (`0x7dc760`: zone flag bit 31, and the zone id without the instance bit `0x8000`) or on a plot, or in a hall on one, whose Guild Plot has the client's own guild (`0x67f860` of manager `+0x98`, against the guild object's `+0x70`, which the guild member list `OP_GuildMemberList` fills).** EQEmu's encoder left that id unwritten until 2026-12-23, so no member could tick it in a housing hall; a housing hall needs no zone flag for it.
 
 ## Server obligations
 
