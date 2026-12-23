@@ -36,6 +36,23 @@ On Live's side, 2,193 of the 5,020 placed-object tags Live's captures show (221,
 
 **Needs:** Live's archives for those tags and a client that loads them; whether RoF2 itself can load a later EQG was never tested.
 
+## Animated furniture sits too low
+
+RoF2's `EQGraphicsDX9.dll` draws a placed model that has a default animation 3.125 units, times its scale, below the position it was given (`0x100517a0`, `0x10051810`; the constant at `0x10137f94`), whatever the model. Its Collision and Cursor modes settle the item on the floor by half the height of the model's skeleton instead. The two agree for no item, so each stands wrong by the difference:
+
+| Item | Model | Settles at | Drawn, against the floor |
+|---|---|---|---|
+| Swan Pond (66955) | IT23631 | 1.13 | 2.0 too low: hidden |
+| Singing Aviaks (66952) | IT23630 | 0.36 | 2.8 too low: hidden |
+| Aviak Tree House (66949) | IT23629 | 4.67 | 1.5 too high |
+| Sentry Stone Replica (57198) | IT23389 | 7.19 | 4.1 too high |
+
+The pond's height was read in the client, the other three are half the skeletons in their files. Live's owners leave them at just those heights: 121 of 339 ponds at 1.14, 104 of 213 aviaks at 0.37, 241 of 380 tree houses at 4.67 and 220 of 279 stones at 7.19 above the ground (scale 1), so today's Live presumably draws them by the same half skeleton. Thirty-two ponds stand at 3.14, which is right for a client that draws as RoF2 does.
+
+**Today:** nothing is changed. A player raises or lowers the item in Free mode with the mouse wheel (seen on the lab: a pond placed at 3.13 stands on the ground, swans moving), and the server keeps the height the client sends.
+
+**Needs:** a client that draws them by half the skeleton.
+
 ## Houses and halls RoF2 cannot load
 
 Hive of the Bixie (definition 43, deed 85369, exterior IT60022, interior `plhbixieint` 774), The Wayward Lady (44, deed 72299, IT60153, `plhpirateshipint` 786) and Aureate Chalet (47, deed 174145, IT102717, `dragonhouseinta` 877): RoF2 has neither the exterior models nor a zone-table entry for the interiors (decisions.md Q12).
