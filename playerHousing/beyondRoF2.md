@@ -40,6 +40,8 @@ Of Peridot's 14,667 placeable items (3,398 model tags), 798 items on 765 tags na
 
 On Live's side, 2,193 of the 5,020 placed-object tags Live's captures show (221,021 placements) have no model in RoF2's files (decisions.md Q13).
 
+**In Live's Marketplace:** of the 498 housing items it sold on 2026-12-24 (`content/marketplaceHousing.tsv`), 222 have no model in RoF2 and 49 no item on Peridot, nearly all of them players' designs. Tobbin Farhaven leaves them out; `tools/makeMarketplaceVendorSql.py` adds each one once its model and item are there.
+
 **Today:** such an item renders as IT63 in every zone (`0x48b7da`). The owner decided no Live models in the first pass (Q13).
 
 **Needs:** Live's archives for those tags and a client that loads them; whether RoF2 itself can load a later EQG was never tested.

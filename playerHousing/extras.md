@@ -30,7 +30,7 @@ The worked example is `sql/lab/customHousing.sql`, loaded on peridothousing only
 - **Client file patches (patcher):** None for houses. Optional: on-demand lines for the standard front-door models (Q7 b). For halls on unflagged zones: the eqgame.exe flags immediate (Q5 a, EXT-13).
 - **Blockers:**
   - The class-66 Guild Banker and /outputfile guildbank do nothing outside 345/737/738/751 without an eqgame.exe zone-table patch; no server data can set the flag (Q5). The server's half is built: any zone that hosts a guild hall gets a guild bank. Tried on peridothousing 2026-12-23 in a Plane of Hate guild hall as a level 1 guild leader: the banker is silent in the client as shipped; with bit 31 set in its memory for zone 76 he opens the bank, which took, moved and gave back an item. The guild trophies' opt-in works there with no flag.
-  - A door without a loadable model is dropped and can't be clicked: the standard front doors are on-demand lines of Peridot's `OnDemandResources.txt` (`content/onDemandDoorModels.txt`, Q7), so they draw and take clicks in any zone (seen in the Plane of Hate).
+  - A door without a loadable model is dropped and can't be clicked: the standard front doors are on-demand lines of Peridot's `OnDemandResources.txt` (`content/onDemandPeridotModels.txt`, Q7), so they draw and take clicks in any zone (seen in the Plane of Hate).
   - Live-only interiors 774/786/850/877 are not in RoF2's zone table (Q12).
 - **Open questions:** none; Q9 in the testing phase, Q12 in final polish.
 

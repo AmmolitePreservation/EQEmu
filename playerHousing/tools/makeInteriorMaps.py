@@ -1,4 +1,4 @@
-"""Writes serverMaps/: the collision map (.map), navigation mesh (.nav) and water map (.wtr) of the seven house interiors that EQEmu's maps
+"""Writes serverMaps/: the collision map (.map), navigation mesh (.nav) and water map (.wtr) of the eight house interiors that EQEmu's maps
 package lacks, from the RoF2 client's zone files. Without them a pet in one of these houses cannot find its way around a wall. The files
 are zonewright's (server/serverMapFiles.py and server/serverNav.py: azone's map, and map_edit's mesh with its default settings), so this
 runs with zonewright's Python after its syncTooling. The interiors hold no water, so each .wtr is empty.
@@ -8,7 +8,7 @@ Usage: <zonewright>/.venv/Scripts/python makeInteriorMaps.py --zonewright <clone
 import argparse, os, pathlib, sys
 
 here = pathlib.Path(__file__).resolve().parent
-zones = ['phinterior1a1', 'phinterior1a2', 'phinterior1a3', 'phinterior1d1', 'phinterior3a1', 'phinterior3a2', 'phinterior3a3']
+zones = ['phinterior1a1', 'phinterior1a2', 'phinterior1a3', 'phinterior1b1', 'phinterior1d1', 'phinterior3a1', 'phinterior3a2', 'phinterior3a3']
 
 
 def main():

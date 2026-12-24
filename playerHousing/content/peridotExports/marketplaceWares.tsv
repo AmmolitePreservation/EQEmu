@@ -1,0 +1,475 @@
+id	Name	price	nodrop	stackable	placeable	idfile	scriptfileid	merchants
+14905	Mushroom	10	1	1	0	IT63	0	
+19781	Mushroom	0	1	0	0	IT63	0	
+29058	Velium Ice Wine	500	1	1	0	IT63	0	
+31485	Mushroom	0	0	0	0	IT63	0	
+52656	Guild Writ of the Sunrise	0	0	0	0	IT63	9671	
+54583	Nightmare Chair	0	0	1	142	IT23260	0	
+54584	Nightmare Sofa	0	0	0	142	IT23261	0	
+54585	Nightmare Bed	0	0	0	142	IT23262	0	
+54586	Nightmare Table	0	0	0	142	IT23263	0	
+54587	Nightmare Side Table	0	0	0	142	IT23264	0	
+54999	Hermit's Hideaway	0	0	0	8	IT20022	0	
+55245	Nightmare Lamp	0	0	1	142	IT23279	0	
+55246	Nightmare Rug	0	0	1	142	IT23280	0	
+55880	Compressed Nightmare Furniture Complete Set	0	0	0	0	IT64	9660	
+55881	Compressed Nightmare Living Room Set	0	0	0	0	IT64	9660	
+55882	Compressed Nightmare Bedroom Set	0	0	0	0	IT64	9660	
+55883	Compressed Nightmare Dining Room Set	0	0	0	0	IT64	9660	
+55884	Compressed Royal Furniture Complete Set	0	0	0	0	IT64	9660	
+55885	Compressed Royal Living Room Set	0	0	0	0	IT64	9660	
+55886	Compressed Royal Bedroom Set	0	0	0	0	IT64	9660	
+55887	Compressed Royal Dining Room Set	0	0	0	0	IT64	9660	
+55924	Painting: Scars of Velious	0	0	1	142	IT23330	0	
+55927	Painting: Secrets of Faydwer	0	0	1	142	IT23342	0	
+55928	Painting Package 2	0	0	1	0	IT63	17344	
+57370	Wrapped Presents	0	0	1	142	IT11923	0	
+57371	Tree Topper Star	0	0	1	142	IT11924	0	
+57478	Gnomish Alarm Clock	0	0	1	142	IT11967	0	
+57482	Building Block - Flat Square - Icy Stone	0	0	1	142	IT11971	0	
+57483	Building Block - Long Wall - Icy Stone	0	0	1	142	IT11972	0	
+57484	Building Block - Flat Rectangle - Icy Stone	0	0	1	142	IT11973	0	
+57485	Building Block - Cube - Icy Stone	0	0	1	142	IT11974	0	
+57486	Building Block - Column - Icy Stone	0	0	1	142	IT11975	0	
+57487	Building Block Package - Icy Stone	0	0	1	0	IT63	16552	
+57488	Building Block Package - Icy Stone	0	0	0	0	IT63	0	
+57507	Zimel Style Stone Manor, Stucco interior	4320000	0	0	8	IT20022	0	Pagus_Nonad
+57508	Zimel Style Stone Manor, Wood interior	4320000	0	0	8	IT20022	0	Pagus_Nonad
+57509	Zimel Style Stone Manor, Stone interior	4320000	0	0	8	IT20022	0	Pagus_Nonad
+57510	Monel Style Plaster Manor, Stucco interior	4320000	0	0	8	IT20023	0	Pagus_Nonad
+57511	Monel Style Plaster Manor, Wood interior	4320000	0	0	8	IT20023	0	Pagus_Nonad
+57512	Monel Style Plaster Manor, Stone interior	4320000	0	0	8	IT20023	0	Pagus_Nonad
+57513	Monel Style Country Manor, Stucco interior	4320000	0	0	8	IT20024	0	Pagus_Nonad
+57514	Monel Style Country Manor, Wood interior	4320000	0	0	8	IT20024	0	Pagus_Nonad
+57515	Monel Style Country Manor, Stone interior	4320000	0	0	8	IT20024	0	Pagus_Nonad
+57516	Monel Style Brick Manor, Stucco interior	4320000	0	0	8	IT20025	0	Pagus_Nonad
+57517	Monel Style Brick Manor, Wood interior	4320000	0	0	8	IT20025	0	Pagus_Nonad
+57518	Monel Style Brick Manor, Stone interior	4320000	0	0	8	IT20025	0	Pagus_Nonad
+57538	Painting of Erollisi Marr	0	0	1	142	IT11982	0	
+57539	Gnomish Lightwave Inhibitor	0	0	1	142	IT11983	0	
+57540	Lava Lamp	0	0	1	142	IT11984	0	
+57541	Building Block - Flat Square - Red Brick	0	0	1	142	IT11985	0	
+57542	Building Block - Long Wall - Red Brick	0	0	1	142	IT11986	0	
+57543	Building Block - Flat Rectangle - Red Brick	0	0	1	142	IT11987	0	
+57544	Building Block - Cube - Red Brick	0	0	1	142	IT11988	0	
+57545	Building Block - Column - Red Brick	0	0	1	142	IT11989	0	
+57546	Building Block Package - Red Brick	0	0	1	0	IT63	16800	
+57547	Building Block Package - Red Brick	0	0	0	0	IT63	0	
+57889	Primary Anchor Package	2160000	0	0	0	IT63	17027	Pagus_Nonad
+59441	Snowman	0	0	1	142	IT11926	0	
+59443	Lamp With Silver Tinsel	0	0	1	142	IT11949	0	
+59444	Lamp With Red Tinsel	0	0	1	142	IT11950	0	
+59445	Lamp With Gold Tinsel	1080000	0	1	142	IT11951	0	Pagus_Nonad
+59446	Seasons Greetings Rug	0	0	1	142	IT11929	0	
+59447	Happy Holidays Rug	0	0	1	142	IT11952	0	
+59448	Candy Cane	0	0	1	142	IT11930	0	
+59449	Candy Cane Row	0	0	1	142	IT11931	0	
+59450	Big Snowflake	0	0	1	142	IT11932	0	
+59451	Stocking	0	0	1	142	IT11933	0	
+59452	Snow Patch	0	0	1	142	IT11934	0	
+59453	Wreath	0	0	1	142	IT11935	0	
+59455	Gold Tree Topper	0	0	1	142	IT11938	0	
+59456	Silver Tree Topper	0	0	1	142	IT11939	0	
+59457	Unadorned Tree	0	0	1	142	IT11928	0	
+59458	Gold Trimmed Tree	2160000	0	1	142	IT11940	0	Pagus_Nonad
+59459	Red Trimmed Tree	0	0	1	142	IT11941	0	
+59460	Silver Trimmed Tree	0	0	1	142	IT11942	0	
+59461	Gold Trimmed Tree With Lights	3240000	0	1	142	IT11943	0	Pagus_Nonad
+59462	Red Trimmed Tree With Lights	0	0	1	142	IT11944	0	
+59463	Silver Trimmed Tree With Lights	0	0	1	142	IT11945	0	
+59464	Gold Trimmed Tree With Lights and Globes	4320000	0	1	142	IT11947	0	Pagus_Nonad
+59465	Red Trimmed Tree With Lights and Globes	0	0	1	142	IT11946	0	
+59466	Silver Trimmed Tree With Lights and Globes	0	0	1	142	IT11948	0	
+59468	Gold Ornament Package	540000	0	0	0	IT63	16532	Pagus_Nonad
+59469	Blue Ornament Package	0	0	0	0	IT63	16532	
+59470	Red Ornament Package	0	0	0	0	IT63	16532	
+59471	Green Ornament Package	0	0	0	0	IT63	16532	
+59478	Ornament Combo Package	0	0	0	0	IT63	16532	
+59479	Candy Cane Package	0	0	0	0	IT63	16532	
+59480	Candy Cane Row Package	0	0	0	0	IT63	16532	
+59481	Big Snowflake Package	0	0	0	0	IT63	16532	
+59482	Stocking Package	0	0	0	0	IT63	16532	
+59483	Hanging Lights Package	3240000	0	0	0	IT63	16532	Pagus_Nonad
+61037	Commonlands Hut	0	0	1	142	IT12011	0	
+61039	Painting: Rallos Zek	0	0	0	142	IT12012	0	
+61040	Open Door	0	0	1	142	IT12014	0	
+61041	Building Block - Flat Square - Obsidian	0	0	1	142	IT12015	0	
+61042	Building Block - Long Wall - Obsidian	0	0	1	142	IT12016	0	
+61043	Building Block - Flat Rectangle - Obsidian	0	0	1	142	IT12017	0	
+61044	Building Block - Cube - Obsidian	0	0	1	142	IT12018	0	
+61045	Building Block - Column - Obsidian	0	0	1	142	IT12019	0	
+61046	Building Block Package - Obsidian	0	0	1	0	IT63	16802	
+61047	Building Block Package - Obsidian	0	0	0	0	IT63	0	
+61949	Young Tiger Raptor	0	0	0	142	IT63	0	
+61956	Checkers Table	0	0	1	142	IT12021	0	
+61957	Barbeque Pit	0	0	1	142	IT12025	0	
+61958	Hammock	0	0	0	142	IT12026	0	
+61961	Door to No Where Package	0	0	0	0	IT63	17096	
+61968	Hedge Maze Package	0	0	0	0	IT63	17097	
+61969	Hedge Maze Package	0	0	0	0	IT63	0	
+61986	Fruit Tree	0	0	1	142	IT12061	0	
+61987	Sunflower	0	0	1	142	IT12062	0	
+61988	Patch of Sand	0	0	1	142	IT12063	0	
+62658	Simple Round Building Stone	0	0	1	142	IT20029	0	
+62659	Trimmed Round Building Stone	0	0	1	142	IT20030	0	
+62660	Patterned Round Building Stone	0	0	1	142	IT20031	0	
+62673	Vibrant Maple Tree	0	0	1	142	IT20044	0	
+62676	Massive Windmill	0	0	0	142	IT20047	0	
+62689	Festive String of Lights	0	0	1	142	IT20060	0	
+62690	Festive Pine	0	0	1	142	IT20061	0	
+62694	Carved Stone Bench	0	0	0	142	IT20065	0	
+62707	Oval Fountain Base	0	0	0	142	IT20079	0	
+62710	Wood Cabana	0	0	0	142	IT20082	0	
+62713	Bloodstone Gazebo	0	0	0	142	IT20085	0	
+62717	Miniature Wizard Spires	0	0	0	142	IT20091	0	
+62718	Miniature Druid Ring	0	0	0	142	IT20092	0	
+62722	Koi Pond	0	0	0	142	IT20096	0	
+62725	Narrow Birdhouse on Post	0	0	0	142	IT20099	0	
+62727	Spiked Barrier	0	0	0	142	IT20101	0	
+62739	Metal Mailbox on Post	0	0	0	142	IT20125	0	
+62752	Simple Blue Marble Building Block	0	0	1	142	IT20138	0	
+62753	Blue Marble Trimmed Building Block	0	0	1	142	IT20139	0	
+62754	Blue Marble Patterned Building Block	0	0	1	142	IT20140	0	
+62777	Patch of Dead Grass	0	0	1	142	IT12068	0	
+62778	Painting: A Shattered World	0	0	1	142	IT12066	0	
+62779	Palmyra Palm Tree	0	0	1	142	IT12069	0	
+62780	Building Block - Flat Square - Sand Castle	0	0	1	142	IT12072	0	
+62781	Building Block - Long Wall - Sand Castle	0	0	1	142	IT12073	0	
+62782	Building Block - Flat Rectangle - Sand Castle	0	0	1	142	IT12074	0	
+62784	Building Block - Column - Sand Castle	0	0	1	142	IT12076	0	
+62785	Building Block Package - Sand Castle	0	0	1	0	IT63	17195	
+62786	Building Block Package - Sand Castle	0	0	0	0	IT63	0	
+62790	Painting: Ruins of Kunark	0	0	1	142	IT23329	0	
+62792	Painting: Dragons of Norrath	0	0	1	142	IT23337	0	
+62793	Painting: The Buried Sea	0	0	1	142	IT23341	0	
+62794	Painting Package 1	0	0	1	0	IT63	17342	
+64384	Zimel Style Stone Manor, Stucco interior	0	0	0	8	IT20022	0	
+64385	Zimel Style Stone Manor, Wood interior	0	0	0	8	IT20022	0	
+64386	Zimel Style Stone Manor, Stone interior	0	0	0	8	IT20022	0	
+64387	Monel Style Plaster Manor, Stucco interior	0	0	0	8	IT20023	0	
+64388	Monel Style Plaster Manor, Wood interior	0	0	0	8	IT20023	0	
+64389	Monel Style Plaster Manor, Stone interior	0	0	0	8	IT20023	0	
+64390	Monel Style Country Manor, Stucco interior	0	0	0	8	IT20024	0	
+64391	Monel Style Country Manor, Wood interior	0	0	0	8	IT20024	0	
+64392	Monel Style Country Manor, Stone interior	0	0	0	8	IT20024	0	
+64393	Monel Style Brick Manor, Stucco interior	0	0	0	8	IT20025	0	
+64394	Monel Style Brick Manor, Wood interior	0	0	0	8	IT20025	0	
+64395	Monel Style Brick Manor, Stone interior	0	0	0	8	IT20025	0	
+64709	Mounted Stag's Head	0	0	1	142	IT23351	0	
+64742	Inviting Ornate Marble Fireplace	0	0	1	142	IT23360	0	
+64743	Ornate Marble Fireplace	0	0	1	142	IT23361	0	
+64744	Chimney Smoke	0	0	1	142	IT23362	0	
+66444	Decorative Stillmoon Warrior Armor	0	0	1	142	IT23392	0	
+66445	Sword Stand	0	0	1	142	IT23393	0	
+66446	Screen Painting	0	0	1	142	IT23394	0	
+66447	Stone Lantern	0	0	1	142	IT23395	0	
+66448	Torii Arch	0	0	1	142	IT23396	0	
+66545	Painting: Shadows of Luclin	0	0	1	142	IT23331	0	
+66546	Painting: Gates of Discord	0	0	1	142	IT23335	0	
+66547	Painting: Prophecy of Ro	0	0	1	142	IT23339	0	
+66549	Painting Package 3	0	0	1	0	IT63	17902	
+66559	Ghastly Tombstone	0	0	1	142	IT23509	0	
+66560	Spooky Tombstone	0	0	1	142	IT23510	0	
+66561	Hanging Skeleton	0	0	1	142	IT23511	0	
+66566	Painting: Planes of Power	0	0	1	142	IT23332	0	
+66570	Painting Package 4	0	0	1	0	IT63	17999	
+66650	Complete Grand Guild Hall Package	1018000	1	0	0	IT63	23056	
+66651	Complete Palatial Guild Hall Package	2518000	1	0	0	IT63	23056	
+66787	Resplendent Potted Plant	0	0	1	142	IT23473	0	
+66788	Resplendent Chair	0	0	1	142	IT23475	0	
+66812	Ornamental Wall Planter	0	0	1	142	IT23413	0	
+66822	God Blood Brazier	0	0	1	142	IT23423	0	
+66823	God Blood Torch	0	0	1	142	IT23424	0	
+66826	Torture Cage	0	0	1	142	IT23427	0	
+66832	Hanging Skeleton	40000	0	0	142	IT23433	0	#Kal`ture_Ashan
+66843	City of Bronze Banner - Law	0	0	1	142	IT23444	0	
+66854	Bronze Brazier - Purple	0	0	1	142	IT23455	0	
+66855	Bronze Brazier - Blue	0	0	1	142	IT23456	0	
+66861	Banner - Nature	0	0	1	142	IT23462	0	
+66862	Banner - Shadow	0	0	1	142	IT23463	0	
+66863	Banner - Light	0	0	1	142	IT23464	0	
+66864	Banner - Arcane	0	0	1	142	IT23465	0	
+66872	Resplendent Flowering Pot	0	0	1	142	IT23474	0	
+66949	Aviak Tree House	0	0	0	142	IT23629	0	
+66952	Singing Aviaks	0	0	0	142	IT23630	0	
+66955	Swan Pond	0	0	0	142	IT23631	0	
+77407	Evantil's Abode	0	0	0	8	IT23651	0	
+77543	Decorative Armor Stand	0	0	1	142	IT23901	0	
+77544	Elaborate Sapphire Wall	0	0	1	142	IT23902	0	
+77545	Elaborate Amethyst Granite Wall	0	0	1	142	IT23903	0	
+77546	Ornate Teal Granite Wall	0	0	1	142	IT23917	0	
+77547	Ornate Granite Wall	0	0	1	142	IT23905	0	
+77548	Ornate Emerald Granite Wall	0	0	1	142	IT23906	0	
+77549	Ornate Garnet Granite Wall	0	0	1	142	IT23907	0	
+77552	Elaborate Rose Granite Wall	0	0	1	142	IT23910	0	
+77553	Ornate Amethyst Granite Wall	0	0	1	142	IT23911	0	
+77554	Elaborate Ruby Granite Wall	0	0	1	142	IT23912	0	
+77555	Elaborate Granite Wall	0	0	1	142	IT23913	0	
+77557	Elaborate Emerald Granite Wall	0	0	1	142	IT23915	0	
+77559	Elaborate Teal Granite Wall	0	0	1	142	IT23904	0	
+77563	Elaborate Teal Building Cube	0	0	1	142	IT23921	0	
+77569	Elaborate Ruby Tile	0	0	1	142	IT23927	0	
+77570	Elaborate Granite Tile	0	0	1	142	IT23928	0	
+77572	Elaborate Emerald Tile	0	0	1	142	IT23930	0	
+77573	Elaborate Garnet Tile	0	0	1	142	IT23931	0	
+77574	Elaborate Amethyst Tile	0	0	1	142	IT23932	0	
+77575	Elaborate Rose Tile	0	0	1	142	IT23933	0	
+77576	Elaborate Sapphire Tile	0	0	1	142	IT23934	0	
+77577	Simple Straight Wood Staircase	0	0	1	142	IT23935	0	
+77578	Simple Straight Granite Staircase	0	0	1	142	IT23936	0	
+77579	Mushroom	0	0	1	142	IT23937	0	
+77580	Wishing Well	0	0	1	142	IT23938	0	
+81330	Ornate Sapphire Granite Column	0	0	1	142	IT23964	0	
+81339	Simple Brick Kitchen Oven	0	0	1	142	IT23988	0	
+81342	Elaborate Gold and Plaster Wall	0	0	1	142	IT23949	0	
+81343	Ornate Teal Granite Column	0	0	1	142	IT23944	0	
+81347	Ornate Sapphire Granite Wall	0	0	1	142	IT23961	0	
+81352	Ornate Rose Granite Column	0	0	1	142	IT23965	0	
+81357	Wood Pastry Board	0	0	1	142	IT23946	0	
+81359	Ornate Granite Column	0	0	1	142	IT23943	0	
+81360	White Chocolate Chip Cookie	0	0	1	142	IT23952	0	
+81362	Ornate Ruby Granite Wall	0	0	1	142	IT23955	0	
+81363	Simple Granite Landing	0	0	1	142	IT23962	0	
+81366	Simple Wooden Landing	0	0	1	142	IT23981	0	
+81368	Ornate Amethyst Granite Column	0	0	1	142	IT23957	0	
+81442	Pot of Dragon Gold	0	0	1	142	IT23990	0	
+81446	Grandfather Clock	0	0	1	142	IT23994	0	
+81448	Simple Brick Kitchen Spit	0	0	1	142	IT23985	0	
+81449	Simple Brick Kitchen Grill	0	0	1	142	IT23989	0	
+81450	Simple Brick Kitchen Stove	0	0	1	142	IT23986	0	
+81451	Simple Brick Kitchen Sink	0	0	1	142	IT23984	0	
+81452	Simple Brick Kitchen Fireplace	0	0	1	142	IT23987	0	
+81549	Royal Ship Replica	0	0	1	142	IT23997	0	
+81575	Copper-Lined Stone Bathtub	0	0	1	142	IT23998	0	
+81576	Breakfast Skillet	0	0	1	142	IT23999	0	
+84961	Rustic Kitchen Pantry	0	0	1	142	IT40000	0	
+84962	Small Rustic Kitchen Cabinet	0	0	1	142	IT40001	0	
+84963	Rustic Kitchen Counter	0	0	1	142	IT40002	0	
+84964	Rustic Kitchen Baking Rack	0	0	1	142	IT40003	0	
+84965	Large Rustic Kitchen Cabinet	0	0	1	142	IT40004	0	
+84982	Demented Aviak Door Knocker	0	0	1	142	IT40007	0	
+87557	Frostfell Wreath	0	0	1	0	IT63	0	
+88731	Stool of Love Ornament	0	0	1	142	IT40194	0	
+88732	Chair of Love Ornament	0	0	1	142	IT40195	0	
+88818	Round Stone Tower	0	0	1	142	IT40008	0	
+88822	Simple Cask of Mead	0	0	1	142	IT40012	0	
+88826	Ornate Glass Window	0	0	1	142	IT40017	0	
+88827	Light Castle Stone Fence Post	0	0	1	142	IT40018	0	
+88828	Light Castle Stone Fence Piece	0	0	1	142	IT40019	0	
+88829	Light Castle Stone Fence	0	0	1	142	IT40020	0	
+88830	Cherry Rose Diamond Lattice Wine Cabinet	0	0	1	142	IT40021	0	
+88831	Cherry Rose Wine Cart	0	0	1	142	IT40022	0	
+88832	Cherry Rose Mini Bar Wine Cabinet	0	0	1	142	IT40023	0	
+88835	Rope Bridge	0	0	1	142	IT40026	0	
+88837	Portrait of a Ratongan Lady	0	0	1	142	IT40028	0	
+88840	Frostfell Chocolate Mint Fence	0	0	1	142	IT40037	0	
+88841	Frostfell Chocolate Mint Fence Section	0	0	1	142	IT40038	0	
+88842	Frostfell Chocolate Mint Fence Post	0	0	1	142	IT40039	0	
+88843	Frostfell Peppermint Candy Fence Section	0	0	1	142	IT40040	0	
+88844	Frostfell Peppermint Candy Fence	0	0	1	142	IT40041	0	
+88845	Frostfell Peppermint Candy Fence Post	0	0	1	142	IT40042	0	
+88846	Frostfell Candy Cane Gumdrop Fence Post	0	0	1	142	IT40043	0	
+88847	Frostfell Candy Cane Gumdrop Fence	0	0	1	142	IT40044	0	
+88848	Frostfell Candy Cane Gumdrop Fence Section	0	0	1	142	IT40045	0	
+88849	Frostfell Red & Green Formal Place Setting	0	0	1	142	IT40046	0	
+88850	Miniature Frostfell Gingerbread House Replica	0	0	1	142	IT40047	0	
+88851	Gold Formal Place Setting	0	0	1	142	IT40048	0	
+88852	Giant Frostfell Mint Candy Cane	0	0	1	142	IT40049	0	
+88853	Giant Frostfell Chocolate Mint Candy Cane	0	0	1	142	IT40050	0	
+88855	Grinnuch's Grimp Roast Dinner	0	0	1	142	IT40052	0	
+88856	Frostfell Gingerbread Cookie Set	0	0	1	142	IT40053	0	
+88857	Santug Claugg's Old Boot Mug	0	0	1	142	IT40054	0	
+88858	Frostfell Snow Sled	0	0	1	142	IT40055	0	
+88859	Frostfell Candy Cane Gift	0	0	1	142	IT40056	0	
+88860	Frostfell Snowman Gift	0	0	1	142	IT40057	0	
+88861	Frostfell Snowflake Gift	0	0	1	142	IT40058	0	
+88862	Festive Gingerbread House	0	0	1	142	IT40059	0	
+88863	Decorated Gingerbread Wall	0	0	1	142	IT40060	0	
+88864	Decorated Gingerbread Column	0	0	1	142	IT40061	0	
+88865	Velium Ice Wine	0	0	1	142	IT40062	0	
+88866	Coldain Iced Rum	0	0	1	142	IT40063	0	
+88877	Stone Wall Section	0	0	1	142	IT40035	0	
+88878	Old Fashioned Music Stand	0	0	1	142	IT40036	0	
+99214	Gatehouse	0	0	1	142	IT40034	0	
+99224	Fippy's Demise	0	0	1	142	IT40067	0	
+99225	The Elusive Gnome	0	0	1	142	IT40068	0	
+99232	Wood Inlaid Living Room Sofa Table	0	0	1	142	IT40064	0	
+99233	Wood Inlaid Living Room End Table	0	0	1	142	IT40065	0	
+99234	Wood Inlaid Living Room Coffee Table	0	0	1	142	IT40066	0	
+99237	Worg House	0	0	1	142	IT40072	0	
+99239	Blacksmith's Ingot Stack	0	0	1	142	IT40074	0	
+99241	Ancient Barrow	0	0	1	142	IT40076	0	
+99242	Relic of Crushbone	0	0	1	142	IT40078	0	
+99243	Round Stone Keep	0	0	1	142	IT40077	0	
+99244	Gnomish Air Transport Mark III	0	0	1	142	IT40079	0	
+99245	Cherry Rose Baby Grand Piano	0	0	1	142	IT40084	0	
+99246	Cherry Rose Piano Bench	0	0	1	142	IT40085	0	
+99249	Painting of a Blood Rose	0	0	1	142	IT40101	0	
+99250	Forgotten Knight's Tomb	0	0	1	142	IT40081	0	
+99251	Rustic Dining Table	0	0	1	142	IT40107	0	
+99252	Rustic Bench	0	0	1	142	IT40108	0	
+99253	Rustic Dining Chair	0	0	1	142	IT40109	0	
+99254	Rustic Dining Hutch	0	0	1	142	IT40110	0	
+99255	Rustic Wall Pot Rack	0	0	1	142	IT40087	0	
+99257	Stone Sun Throne	0	0	1	142	IT40080	0	
+99258	Antique Spinning Wheel	0	0	1	142	IT40083	0	
+99259	Jungle Vine Cluster	0	0	1	142	IT40086	0	
+99262	Cherry Rose Grand Harp Stool	0	0	1	142	IT40095	0	
+99263	Cherry Rose Grand Harp	0	0	1	142	IT40096	0	
+99264	Country Estates Open Stable	0	0	1	142	IT40082	0	
+99267	Cherry Rose Sleigh Style Bed	0	0	1	142	IT40100	0	
+99271	Gigantic Teir`Dal Tome of Malevolent Justification	0	0	1	142	IT40088	0	
+99272	Midnight Koi	0	0	1	142	IT40092	0	
+99273	Orange Koi	0	0	1	142	IT40093	0	
+99274	Rising Koi	0	0	1	142	IT40094	0	
+99275	Ride a White Swan	0	0	1	142	IT40091	0	
+99276	Common Rowboat	0	0	1	142	IT40089	0	
+99277	Moonlit Rowboat	0	0	1	142	IT40090	0	
+99279	Crimson Teir`Dal Estate Gate Arch	0	0	1	142	IT40099	0	
+99280	Ratonga Sharp Cheddar Cheese	0	0	1	142	IT40098	0	
+99281	Teir`Dal Crimson Canopy Bed	0	0	1	142	IT40102	0	
+99282	Elaborate Ruby Granite Spiral Staircase	0	0	1	142	IT40097	0	
+99285	Rose Stained Glass Chandelier	0	0	1	142	IT40103	0	
+99286	Rose Stained Glass Wall Sconce	0	0	1	142	IT40104	0	
+99287	Rustic Wall Sconce	0	0	1	142	IT40105	0	
+99291	Deep Sea Starfish	0	0	1	142	IT40112	0	
+99292	Broken Jar	0	0	1	142	IT40111	0	
+99293	Stone Archway	0	0	1	142	IT40117	0	
+99294	Crimson Teir`Dal Stained Glass Door	0	0	1	142	IT40113	0	
+99295	Crimson Teir`Dal Stained Glass Thin Window	0	0	1	142	IT40114	0	
+99296	Crimson Teir`Dal Stained Glass Wide Window	0	0	1	142	IT40115	0	
+99297	Crimson Teir`Dal Entry Door	0	0	1	142	IT40116	0	
+99299	Jade Egg with Gold Filigree	0	0	1	142	IT40118	0	
+99301	Crimson Teir`Dal Dressing Mirror	0	0	1	142	IT40123	0	
+99302	Crimson Teir`Dal Mirrored Dresser	0	0	1	142	IT40120	0	
+99303	Crimson Teir`Dal Nightstand	0	0	1	142	IT40121	0	
+99304	Crimson Teir`Dal Settee	0	0	1	142	IT40122	0	
+99305	Crimson Teir`Dal Wardrobe	0	0	1	142	IT40119	0	
+99307	Simple Stacked Logs	0	0	1	142	IT40126	0	
+99308	Storybook Portal	0	0	1	142	IT40124	0	
+99310	Two Wood China Cabinet	0	0	1	142	IT40127	0	
+99311	Plush Leather Bar Stool	0	0	1	142	IT40128	0	
+99312	Plush Leather Chair	0	0	1	142	IT40129	0	
+99313	Plush Leather Loveseat	0	0	1	142	IT40130	0	
+99314	Plush Leather Ottoman	0	0	1	142	IT40131	0	
+99316	Norrathian Mailbox	0	0	1	142	IT40125	0	
+99425	Crimson Teir`Dal Bench	0	0	1	142	IT40132	0	
+99426	Crimson Teir`Dal Chair	0	0	1	142	IT40133	0	
+99427	Crimson Teir`Dal Dining Hutch	0	0	1	142	IT40134	0	
+99428	Crimson Teir`Dal Dining Table	0	0	1	142	IT40135	0	
+99430	Simple Rustic Rocking Chair	0	0	1	142	IT40136	0	
+99432	Cherry Rose Curio Cabinet	0	0	1	142	IT40137	0	
+99434	Cherry Rose Large Book Shelf	0	0	1	142	IT40138	0	
+99435	Cherry Rose Formal Dining Table	0	0	1	142	IT40139	0	
+99436	Small Hookah	0	0	1	142	IT40141	0	
+99437	Ancient Hookah	0	0	1	142	IT40140	0	
+99439	Cherry Rose Formal Armless Dining Chair	0	0	1	142	IT40142	0	
+99443	Closed Castle Drawbridge	0	0	1	142	IT40143	0	
+99444	Open Castle Drawbridge	0	0	1	142	IT40144	0	
+99913	Long Stone Wall Section	0	0	1	142	IT40146	0	
+99914	Stone Wall Section with Archway	0	0	1	142	IT40145	0	
+99915	Stone Wall Section with Ramp	0	0	1	142	IT40147	0	
+100960	Country Estates Kitchen Cooking Pots	0	0	1	142	IT40158	0	
+100961	Country Estates Kitchen Fireplace	0	0	1	142	IT40156	0	
+100962	Country Estates Kitchen Oven	0	0	1	142	IT40161	0	
+100963	Country Estates Kitchen Rotisserie Spit	0	0	1	142	IT40160	0	
+100964	Country Estates Kitchen Stove	0	0	1	142	IT40162	0	
+100965	Country Estates Fireplace	0	0	1	142	IT40159	0	
+100966	Straight Moat Section	0	0	1	142	IT40153	0	
+100967	Corner Moat Section	0	0	1	142	IT40154	0	
+100972	Barbarian's Portrait	0	0	1	142	IT40168	0	
+100973	Druidic Bookshelf	0	0	1	142	IT40151	0	
+100974	High Elf's Portrait	0	0	1	142	IT40167	0	
+100976	Dark Elf Portrait	0	0	1	142	IT40169	0	
+100978	Country Estates Column	0	0	1	142	IT40148	0	
+100979	Country Estates Full Wall	0	0	1	142	IT40149	0	
+100980	Country Estates Half Wall	0	0	1	142	IT40150	0	
+100986	Animal Spirit Totem	0	0	1	142	IT40164	0	
+100987	Harvest Wagon	0	0	1	142	IT40152	0	
+100990	Country Estates Kitchen Sink	0	0	1	142	IT40155	0	
+107152	Black Bear Cub	260000	1	0	142	IT63	0	#Gebsle_Nogflop
+107153	Surefall Brown Bear Cub	260000	1	0	142	IT63	0	#Gebsle_Nogflop
+107157	Guardian Worg Pup	150000	1	0	142	IT63	0	#Gebsle_Nogflop
+107159	Haze Panther Cub	0	1	0	142	IT63	0	
+107161	Icefall Leopard Cub	150000	1	0	142	IT63	0	
+107163	Dolorous Jester of Guk	0	0	0	6	IT63	0	
+107166	Friendly Puppy	0	1	0	142	IT63	0	
+107219	Armored Action Centaur	2500000	0	0	6	IT63	0	
+107389	Employee: Male Barbarian Guard	0	0	0	142	IT63	0	
+107390	Employee: Female Barbarian Guard	0	0	0	142	IT63	0	
+107930	Innoruuk's Pleasure	0	0	1	142	IT40173	0	
+107931	Freeport Justice	0	0	1	142	IT40170	0	
+107932	The Headmaster's Ritual	0	0	1	142	IT40171	0	
+107933	Finger Food	0	0	1	142	IT40172	0	
+107934	Bringer of the Dead	0	0	1	142	IT40181	0	
+107940	Dark Elf Snowman	0	0	1	142	IT40163	0	
+107943	Brasse's Golden Brandy	0	0	1	142	IT40165	0	
+107944	Winterberry Wine	0	0	1	142	IT40166	0	
+107945	Colorful Gingerbread House	0	0	1	142	IT40177	0	
+108866	Human Frostfell Stocking	0	0	1	142	IT60918	0	
+108867	Barbarian Frostfell Stocking	0	0	1	142	IT60919	0	
+108868	Dwarf Frostfell Stocking	0	0	1	142	IT60920	0	
+108869	Dark Elf Frostfell Stocking	0	0	1	142	IT60921	0	
+108870	Drakkin Frostfell Stocking	0	0	1	142	IT60922	0	
+108871	Erudite Frostfell Stocking	0	0	1	142	IT60923	0	
+108872	Froglok Frostfell Stocking	0	0	1	142	IT60924	0	
+108873	Gnome Frostfell Stocking	0	0	1	142	IT60925	0	
+108874	Half Elf Frostfell Stocking	0	0	1	142	IT60926	0	
+108875	Halfling Frostfell Stocking	0	0	1	142	IT60927	0	
+108876	High Elf Frostfell Stocking	0	0	1	142	IT60928	0	
+108877	Iksar Frostfell Stocking	0	0	1	142	IT60929	0	
+108878	Ogre Frostfell Stocking	0	0	1	142	IT60930	0	
+108879	Troll Frostfell Stocking	0	0	1	142	IT60931	0	
+108880	Vah Shir Frostfell Stocking	0	0	1	142	IT60932	0	
+108881	Wood Elf Frostfell Stocking	0	0	1	142	IT60933	0	
+108882	Frostfell Train	0	0	1	142	IT60934	0	
+108883	Movable Frostfell Bells	0	0	1	142	IT60935	0	
+108884	Frostfell Dancing Candy Cane	0	0	1	142	IT60936	0	
+108885	Frostfell Candy Cane	0	0	1	142	IT60937	0	
+108886	Frostfell Pole	0	0	1	142	IT60938	0	
+108887	EverQuest Pole	0	0	1	142	IT60939	0	
+108888	Frosted Pine Tree	0	0	1	142	IT60940	0	
+108889	Frosted Maple Tree	0	0	1	142	IT60941	0	
+108890	Frosted Tree Root	0	0	1	142	IT60942	0	
+108891	Peppermint Step	0	0	1	142	IT60943	0	
+108892	Medium Decorative Rock	0	0	1	142	IT60944	0	
+108893	Large Decorative Rock	0	0	1	142	IT60945	0	
+108894	Small Decorative Rock	0	0	1	142	IT60946	0	
+108895	Large Column Structure	0	0	1	142	IT60947	0	
+108896	Small Column Structure	0	0	1	142	IT60948	0	
+108897	Arch Structure	0	0	1	142	IT60949	0	
+108898	Frosted Bush	0	0	1	142	IT60950	0	
+108899	Small Poinsettia	0	0	1	142	IT60951	0	
+108900	Frostfell Wreath	0	0	1	142	IT60952	0	
+108901	Frostfell Plaid Gift	0	0	1	142	IT60953	0	
+108902	Frostfell Gift	0	0	1	142	IT60954	0	
+108903	Single Icicle	0	0	1	142	IT60955	0	
+108904	Medium Icicle	0	0	1	142	IT60956	0	
+108905	Large Icicle	0	0	1	142	IT60957	0	
+108906	Poinsettia	0	0	1	142	IT60958	0	
+108907	Large Poinsettia	0	0	1	142	IT60959	0	
+108908	Frostfell Green Ornament	0	0	1	142	IT60960	0	
+108909	Frostfell Red Ornament	0	0	1	142	IT60961	0	
+108910	Frostfell Gold Ornament	0	0	1	142	IT60962	0	
+108911	Frostfell Green Multiple Ornament	0	0	1	142	IT60963	0	
+108912	Frostfell Red Multiple Ornament	0	0	1	142	IT60964	0	
+108913	Frostfell Gold Multiple Ornament	0	0	1	142	IT60965	0	
+108932	Pavilion Tent	0	0	1	142	IT40174	0	
+108934	Felwithe Gate	0	0	1	142	IT40176	0	
+108937	Pinewood Water Wheel	0	0	1	142	IT40175	0	
+108942	Ornate Display Case	0	0	1	142	IT40178	0	
+108947	Felwithe Wall Section	0	0	1	142	IT40179	0	
+108951	Cherry Rose Regal Lyre	0	0	1	142	IT40180	0	
+108958	Short Cherry Rose Glass Dome Display Case	0	0	1	142	IT40183	0	
+108959	Tall Cherry Rose Glass Dome Display Case	0	0	1	142	IT40182	0	
+108962	Dragon Fighter's Shadow Lamp	0	0	1	142	IT40188	0	
+108963	Forest Light Shadow Pedestal Lamp	0	0	1	142	IT40185	0	
+108968	Wickerweave Chair	0	0	1	142	IT40189	0	
+108975	Felwithe Tower	0	0	1	142	IT40192	0	
+108976	Felwithe Bridge	0	0	1	142	IT40193	0	
+108977	Felwithe Base Section	0	0	1	142	IT40191	0	
+108978	Felwithe Bridge Endcap	0	0	1	142	IT40190	0	
+110823	Curved Stone Wall Section	0	0	1	142	IT40200	0	
+110824	Felwithe Door	0	0	1	142	IT40197	0	
+110847	Frostfell Green Gift	0	0	1	142	IT40209	0	
+110859	Lady of a Certain Age	0	0	1	142	IT40204	0	
