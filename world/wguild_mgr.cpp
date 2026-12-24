@@ -315,7 +315,7 @@ uint32 WorldGuildManager::GetGuildTributeCost(uint32 guild_id)
 		TributeData &d2  = tribute_list[guild->tribute.id_2];
 		uint32 cost_id1  = d1.tiers[guild->tribute.id_1_tier].cost;
 		uint32 cost_id2  = d2.tiers[guild->tribute.id_2_tier].cost;
-		uint32 level_id1 = d2.tiers[guild->tribute.id_1_tier].level;
+		uint32 level_id1 = d1.tiers[guild->tribute.id_1_tier].level;
 		uint32 level_id2 = d2.tiers[guild->tribute.id_2_tier].level;
 
 		for (auto const &m: guild_members) {
