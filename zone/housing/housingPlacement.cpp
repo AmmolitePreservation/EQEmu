@@ -6,6 +6,7 @@
 #include "housingContainers.h"
 #include "housingEvents.h"
 #include "housingGeometry.h"
+#include "housingHandlers.h"
 #include "housingItemTail.h"
 #include "housingNpcItems.h"
 #include "housingWorldObjects.h"
