@@ -396,7 +396,7 @@ bool ImportEqStrings(SharedDatabase *db) {
 	}
 	std::getline(file, line);
 	const auto   count_start = line.find(' ');
-	const size_t declared    = count_start == std::string::npos ? 0 : Strings::ToUnsignedInt(Strings::Trim(line.substr(count_start + 1)));
+	const size_t declared    = count_start == std::string::npos ? 0 : std::strtoul(line.c_str() + count_start + 1, nullptr, 10);
 
 	std::vector<EqStrRepository::EqStr> strings;
 	while (std::getline(file, line)) {
