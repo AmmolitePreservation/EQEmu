@@ -379,7 +379,8 @@ void Object::ResetState()
 
 bool Object::Save()
 {
-	if (m_transient) {
+	// Contents held for the user are the user's rows; saving the station would move them into it, shared by every copy of the zone.
+	if (HoldsForUser()) {
 		return true;
 	}
 
@@ -394,7 +395,7 @@ bool Object::Save()
 
 uint16 Object::VarSave()
 {
-	if (m_transient) {
+	if (HoldsForUser()) {
 		return m_id;
 	}
 
