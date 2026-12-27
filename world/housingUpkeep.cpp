@@ -291,6 +291,7 @@ namespace housing {
       ListChanges itemListsChanged;
       // The houses and crates that stood under a reclaimed plot: their interiors learn they are no longer in a yard (INT-38).
       std::set<uint32> propertiesUnder;
+      std::set<uint32> homes;
       // The placed houses a charge stamped or whose plot it stamped: their records go out again and their interiors hear of it (AUD-38).
       std::set<uint32> housesChanged;
     };
@@ -324,6 +325,7 @@ namespace housing {
           }
           else {
             outcome.propertiesUnder = descendants(database, plot.id);
+            outcome.homes = fixedHouses(database, plot.id);
             outcome.crateId = reclaim(plot, deleted, outcome.itemListsChanged);
             outcome.reclaimed = true;
             outcome.itemsLost = deleted;
@@ -408,7 +410,7 @@ namespace housing {
           }
           const uint32 ownerAfter = outcome.itemsLost ? 0 : before.owner_character_id;
           for (uint32 under : outcome.propertiesUnder) {
-            sendPropertyChanged(under, PropertyChangedPayload{before.owner_character_id, ownerAfter, 0, 0});
+            sendPropertyChanged(under, PropertyChangedPayload{before.owner_character_id, outcome.homes.count(under) ? 0 : ownerAfter, 0, 0});
           }
         }
         else {

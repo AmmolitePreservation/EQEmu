@@ -394,11 +394,13 @@ namespace housing {
     }
     if (yard) {
       rootPlot = yard;
-      // A house is closed by its own stamp or by its plot's: a hall without upkeep carries none of its own (UPK-31).
-      if (!root->upkeep_expired_time && !yard->upkeep_expired_time) {
+      // A house is closed by its own stamp or by its plot's: a hall without upkeep carries none of its own (UPK-31). An apartment's
+      // home stays on its plot when that is sold or reclaimed, and closes as the plot falls vacant.
+      const bool vacant = !yard->owner_character_id && !activeGuildId(*yard);
+      if (!vacant && !root->upkeep_expired_time && !yard->upkeep_expired_time) {
         return;
       }
-      LogHousing("Property [{}]'s upkeep has expired; its occupants leave", root->id);
+      LogHousing("Property [{}]'s {}; its occupants leave", root->id, vacant ? "plot is vacant" : "upkeep has expired");
     }
     else {
       LogHousing("Property [{}] is no longer in a yard; its occupants leave", root->id);
