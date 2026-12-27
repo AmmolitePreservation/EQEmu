@@ -1162,6 +1162,7 @@ public:
 	void SendSlotEmptied(int16 slot_id, bool client_update);
 	void SendSlotChange(int16 slot_id, const EQ::ItemInstance *remaining, bool is_deleted, int16 quantity, bool client_update);
 	void MoveItemToPet(const EQ::ItemInstance &inst, NPC *pet);
+	void ReloadAfterFailedSave(const char *act);
 	bool SaveInventory(int16 slot_id) { return database.SaveInventory(this, slot_id); }
 	bool SaveCursor() { return database.SaveCursor(this); }
 	uint32 CountItem(uint32 item_id);
@@ -2042,6 +2043,7 @@ private:
 
 	eqFilterMode ClientFilters[_FilterCount];
 	int32 HandlePacket(const EQApplicationPacket *app);
+	bool RunHandler(void (Client::*handler)(const EQApplicationPacket *), const EQApplicationPacket *app);
 	void OPTGB(const EQApplicationPacket *app);
 	void OPRezzAnswer(uint32 Action, uint32 SpellID, uint16 ZoneID, uint16 InstanceID, float x, float y, float z);
 	void OPMemorizeSpell(const EQApplicationPacket *app);

@@ -345,6 +345,7 @@ Corpse::Corpse(Client *c, int32 rez_exp, KilledByTypes in_killed_by) : Mob(
 		// to go into the regular slots on the player, out of bags
 		std::list<uint32> removed_list;
 
+		DBcore::Transaction transaction(database);
 		// ideally, we would start at invslot::slotGeneral1 and progress to invslot::slotCursor..
 		// ..then regress and process invslot::EQUIPMENT_BEGIN through invslot::EQUIPMENT_END...
 		// without additional work to database loading of player corpses, this order is not
@@ -360,14 +361,17 @@ Corpse::Corpse(Client *c, int32 rez_exp, KilledByTypes in_killed_by) : Mob(
 			}
 		}
 
-		DBcore::Transaction transaction(database);
 		database.SaveCursor(c);
 		c->CalcBonuses();
 		c->Save();
 		IsRezzed(false);
 		Save();
 		MoveItemRowsToCorpse();
-		transaction.Commit();
+		if (!transaction.Commit()) {
+			// The items are still the character's: this corpse must not offer them as well.
+			m_item_list.clear();
+			c->ReloadAfterFailedSave("corpse");
+		}
 		UpdateEquipmentLight();
 		UpdateActiveLight();
 
@@ -449,6 +453,8 @@ void Corpse::MoveItemToCorpse(Client *client, EQ::ItemInstance *inst, int16 equi
 		}
 		break;
 	}
+	// Its row reaches the corpse only once the corpse has one; until then the next item on the cursor may need its place.
+	ItemLayer::Park(database, *inst, client->CharacterID(), static_cast<uint16>(removedList.size()));
 	client->RemoveItemFromInventory(equipSlot, true);
 }
 
@@ -1000,7 +1006,7 @@ void Corpse::RemoveItemByID(uint32 item_id, int quantity)
 				removed_count += stack_size;
 				m_is_corpse_changed = true;
 				if (!sitem->guid.IsZero()) {
-					ItemLayer::RetireRow(database, sitem->guid, ItemRetirement::Consumed);
+					ItemLayer::RetireWhere(database, ItemLayer::GUIDFilter(sitem->guid), ItemRetirement::Consumed);
 				}
 				m_item_list.erase(current_item);
 			}
@@ -1010,12 +1016,15 @@ void Corpse::RemoveItemByID(uint32 item_id, int quantity)
 					if (stack_size > amount_left) {
 						removed_count += amount_left;
 						sitem->charges -= amount_left;
+						if (!sitem->guid.IsZero()) {
+							ItemLayer::SetCharges(database, sitem->guid, static_cast<int16>(sitem->charges));
+						}
 						m_is_corpse_changed = true;
 					}
 					else if (stack_size == amount_left) {
 						removed_count += amount_left;
 						if (!sitem->guid.IsZero()) {
-							ItemLayer::RetireRow(database, sitem->guid, ItemRetirement::Consumed);
+							ItemLayer::RetireWhere(database, ItemLayer::GUIDFilter(sitem->guid), ItemRetirement::Consumed);
 						}
 						m_item_list.erase(current_item);
 					}

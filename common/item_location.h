@@ -161,6 +161,14 @@ struct ItemLocation {
 		return InHolder(ItemHolderType::Cursor, character_id, in_transit_slot);
 	}
 
+	// Where the rows of items wait that left their slots in memory and land elsewhere later in the same transaction, one
+	// place each: a row that kept its slot would refuse whatever lands there first. One left behind is back on the cursor
+	// at the next load.
+	static ItemLocation Parked(uint32 character_id, uint16 place)
+	{
+		return InHolder(ItemHolderType::Cursor, character_id, in_transit_slot - 1 - place);
+	}
+
 	static ItemLocation InParent(const ItemGUID &parent_guid, uint16 parent_index)
 	{
 		ItemLocation l;

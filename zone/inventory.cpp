@@ -3242,6 +3242,17 @@ void Client::SetBandolier(const EQApplicationPacket *app)
 	int16 WeaponSlot = 0;
 	EQ::ItemInstance *BandolierItems[4]; // Temporary holding area for the weapons we pull out of their inventory
 
+	// The whole swap is one act. An item pulled out of a slot gives up its row's place there, for what lands in it next.
+	DBcore::Transaction swap(database);
+	uint16 parked = 0;
+	auto pull = [&](int16 from) {
+		auto *pulled = m_inv.PopItem(from);
+		if (pulled) {
+			ItemLayer::Park(database, *pulled, CharacterID(), parked++);
+		}
+		return pulled;
+	};
+
 	// First we pull the items for this bandolier set out of their inventory, this makes space to put the
 	// currently equipped items back.
 	for(int BandolierSlot = bandolierPrimary; BandolierSlot <= bandolierAmmo; BandolierSlot++) {
@@ -3279,7 +3290,7 @@ void Client::SetBandolier(const EQApplicationPacket *app)
 			// if the player has this item in their inventory,
 			if (slot != INVALID_INDEX) {
 				// Pull the item out of the inventory; its row moves when it is put in the weapon slot below.
-				BandolierItems[BandolierSlot] = m_inv.PopItem(slot);
+				BandolierItems[BandolierSlot] = pull(slot);
 				// If ammo with charges, only take one charge out to put in the range slot, that is what
 				// the client does.
 				if(((BandolierSlot == bandolierAmmo) || (BandolierSlot == bandolierRange)) &&
@@ -3300,7 +3311,7 @@ void Client::SetBandolier(const EQApplicationPacket *app)
 				BandolierItems[BandolierSlot] = 0;
 				if (slot == INVALID_INDEX) {
 					LogInventory("Character does not have required bandolier item for slot [{}]", WeaponSlot);
-					EQ::ItemInstance *InvItem = m_inv.PopItem(WeaponSlot);
+					EQ::ItemInstance *InvItem = pull(WeaponSlot);
 					if(InvItem) {
 						// If there was an item in that weapon slot, put it in the inventory
 						LogInventory("returning item [{}] in weapon slot [{}] to inventory", InvItem->GetItem()->Name, WeaponSlot);
@@ -3325,7 +3336,7 @@ void Client::SetBandolier(const EQApplicationPacket *app)
 			// if the player has this item in their inventory, and it is not already where it needs to be
 			if(BandolierItems[BandolierSlot]) {
 				// Pull the item that we are going to replace
-				EQ::ItemInstance *InvItem = m_inv.PopItem(WeaponSlot);
+				EQ::ItemInstance *InvItem = pull(WeaponSlot);
 				// Put the item specified in the bandolier where it needs to be
 				m_inv.PutItem(WeaponSlot, *BandolierItems[BandolierSlot]);
 				safe_delete(BandolierItems[BandolierSlot]);
@@ -3343,7 +3354,7 @@ void Client::SetBandolier(const EQApplicationPacket *app)
 		else {
 			// This bandolier set has no item for this slot, so take whatever is in the weapon slot and
 			// put it in the player's inventory.
-			EQ::ItemInstance *InvItem = m_inv.PopItem(WeaponSlot);
+			EQ::ItemInstance *InvItem = pull(WeaponSlot);
 			if(InvItem) {
 				LogInventory("Bandolier has no item for slot [{}], returning item [{}] to inventory", WeaponSlot, InvItem->GetItem()->Name);
 				// If there was an item in that weapon slot, put it in the inventory
@@ -3354,6 +3365,8 @@ void Client::SetBandolier(const EQApplicationPacket *app)
 			}
 		}
 	}
+
+	swap.Commit();
 
 	if (RuleI(Character, BandolierSwapDelay) > 0) {
 		bandolier_throttle_timer.Start(RuleI(Character, BandolierSwapDelay));

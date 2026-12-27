@@ -185,6 +185,10 @@ public:
 	void ClearUser() { user = nullptr; }
 	void SetUser(Client* in_user) { user = in_user; }
 
+	// The contents are held by the character using the container: a housing container, and any in an instance, where the
+	// same object row stands in several zones at once.
+	bool HoldsForUser() const;
+
 	// a player housing container exists only while it's open; what is in it stays its user's (holder open_container)
 	void SetTransient(bool in_transient) { m_transient = in_transient; }
 

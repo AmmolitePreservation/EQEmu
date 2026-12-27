@@ -3320,6 +3320,13 @@ void Client::Kick(const std::string &reason) {
 	LogClientLogin("Client [{}] kicked, reason [{}]", GetCleanName(), reason.c_str());
 }
 
+// What an act changed in memory was not saved: the player logs in again, to what the database holds.
+void Client::ReloadAfterFailedSave(const char *act)
+{
+	LogError("Character [{}]'s {} was not saved; the character is disconnected and loads from the database again", CharacterID(), act);
+	Kick(fmt::format("{} was not saved", act));
+}
+
 void Client::WorldKick() {
 	auto outapp = new EQApplicationPacket(OP_GMKick, sizeof(GMKick_Struct));
 	GMKick_Struct* gmk = (GMKick_Struct *)outapp->pBuffer;

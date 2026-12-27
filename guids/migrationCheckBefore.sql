@@ -38,8 +38,8 @@ FROM peq.inventory i;
 INSERT INTO tst6.expected
 SELECT IF(n.socket = 0, p.loc_key, CONCAT(p.loc_key, '/', n.socket - 1)), 'inventory', p.character_id,
   ELT(n.socket + 1, p.item_id, p.augment_one, p.augment_two, p.augment_three, p.augment_four, p.augment_five, p.augment_six),
-  IF(n.socket = 0, p.charges, 0), IF(n.socket = 0, p.color, 0), IF(n.socket = 0, p.instnodrop, 0),
-  IF(n.socket = 0, COALESCE(p.custom_data, ''), ''), IF(n.socket = 0, p.ornament_icon, 0), IF(n.socket = 0, p.ornament_idfile, 0),
+  IF(n.socket = 0, IF(p.charges IN (32767, 65535), -1, p.charges), 0), IF(n.socket = 0, p.color, 0), IF(n.socket = 0, p.instnodrop, 0),
+  IF(n.socket = 0, TRIM(TRAILING '^' FROM COALESCE(p.custom_data, '')), ''), IF(n.socket = 0, p.ornament_icon, 0), IF(n.socket = 0, p.ornament_idfile, 0),
   IF(n.socket = 0, p.ornament_hero_model, 0)
 FROM tst6.inventory_place p JOIN tst6.sockets n
 WHERE p.loc_key IS NOT NULL
@@ -51,8 +51,8 @@ SELECT 'inventory display slots' AS what, COUNT(*) AS n FROM tst6.inventory_plac
 INSERT INTO tst6.expected
 SELECT IF(n.socket = 0, p.loc_key, CONCAT(p.loc_key, '/', n.socket - 1)), 'sharedbank', NULL,
   ELT(n.socket + 1, p.item_id, p.augment_one, p.augment_two, p.augment_three, p.augment_four, p.augment_five, p.augment_six),
-  IF(n.socket = 0, p.charges, 0), IF(n.socket = 0, p.color, 0), 0,
-  IF(n.socket = 0, COALESCE(p.custom_data, ''), ''), IF(n.socket = 0, p.ornament_icon, 0), IF(n.socket = 0, p.ornament_idfile, 0),
+  IF(n.socket = 0, IF(p.charges IN (32767, 65535), -1, p.charges), 0), IF(n.socket = 0, p.color, 0), 0,
+  IF(n.socket = 0, TRIM(TRAILING '^' FROM COALESCE(p.custom_data, '')), ''), IF(n.socket = 0, p.ornament_icon, 0), IF(n.socket = 0, p.ornament_idfile, 0),
   IF(n.socket = 0, p.ornament_hero_model, 0)
 FROM (
   SELECT s.*,
@@ -67,8 +67,8 @@ WHERE ELT(n.socket + 1, p.item_id, p.augment_one, p.augment_two, p.augment_three
 INSERT INTO tst6.expected
 SELECT IF(n.socket = 0, p.loc_key, CONCAT(p.loc_key, '/', n.socket - 1)), 'corpse', p.charid,
   ELT(n.socket + 1, p.item_id, p.aug_1, p.aug_2, p.aug_3, p.aug_4, p.aug_5, p.aug_6),
-  IF(n.socket = 0, p.charges, 0), 0, IF(n.socket = 0, p.attuned, 0),
-  IF(n.socket = 0, COALESCE(p.custom_data, ''), ''), IF(n.socket = 0, p.ornamenticon, 0), IF(n.socket = 0, p.ornamentidfile, 0),
+  IF(n.socket = 0, IF(p.charges IN (32767, 65535), -1, p.charges), 0), 0, IF(n.socket = 0, p.attuned, 0),
+  IF(n.socket = 0, TRIM(TRAILING '^' FROM COALESCE(p.custom_data, '')), ''), IF(n.socket = 0, p.ornamenticon, 0), IF(n.socket = 0, p.ornamentidfile, 0),
   IF(n.socket = 0, p.ornament_hero_model, 0)
 FROM (
   SELECT ci.*, cc.charid,
@@ -118,7 +118,7 @@ WHERE ELT(n.socket + 1, p.item_id, p.augment_one_id, p.augment_two_id, p.augment
 INSERT INTO tst6.expected
 SELECT IF(n.socket = 0, CONCAT('world_container:', o.parentid, ':', o.bagidx), CONCAT('world_container:', o.parentid, ':', o.bagidx, '/', n.socket - 1)), 'world_container', NULL,
   ELT(n.socket + 1, o.itemid, o.augslot1, o.augslot2, o.augslot3, o.augslot4, o.augslot5, o.augslot6),
-  IF(n.socket = 0, o.charges, 0), 0, 0, '', 0, 0, 0
+  IF(n.socket = 0, IF(o.charges IN (32767, 65535), -1, o.charges), 0), 0, 0, '', 0, 0, 0
 FROM peq.object_contents o JOIN tst6.sockets n
 WHERE ELT(n.socket + 1, o.itemid, o.augslot1, o.augslot2, o.augslot3, o.augslot4, o.augslot5, o.augslot6) > 0;
 

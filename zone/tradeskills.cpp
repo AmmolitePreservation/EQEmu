@@ -249,11 +249,14 @@ void Object::HandleAugmentation(Client* user, const AugmentItem_Struct* in_augme
 	}
 
 	// Must push items after the items in inventory are deleted - necessary due to lore items...
+	// The container's items are consumed, so what comes out are new ones.
 	if (item_one_to_push) {
+		ItemLayer::ClearGUID(*item_one_to_push);
 		user->PushItemOnCursor(*item_one_to_push, true);
 	}
 
 	if (item_two_to_push) {
+		ItemLayer::ClearGUID(*item_two_to_push);
 		user->PushItemOnCursor(*item_two_to_push, true);
 	}
 }

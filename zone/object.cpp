@@ -453,7 +453,7 @@ void Object::PutItem(uint8 index, const EQ::ItemInstance* inst)
 			m_inst->DeleteItem(index);
 		}
 
-		if (!m_transient) {
+		if (!HoldsForUser()) {
 			database.SaveWorldContainer(zone->GetZoneID(),m_id,m_inst);
 		} else if (inst) {
 			ItemLayer::Update(database, *m_inst->GetItem(index), ItemLocation::InHolder(ItemHolderType::OpenContainer, user->CharacterID(), index));
@@ -522,9 +522,14 @@ EQ::ItemInstance* Object::PopItem(uint8 index)
 	return inst;
 }
 
+bool Object::HoldsForUser() const
+{
+	return m_transient || (user && zone->GetInstanceID() != 0);
+}
+
 void Object::ConsumeContents()
 {
-	if (!m_transient) {
+	if (!HoldsForUser()) {
 		database.DeleteWorldContainer(m_id, zone->GetZoneID());
 		return;
 	}

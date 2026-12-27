@@ -5,6 +5,7 @@
 #include "item_instance.h"
 #include "item_location.h"
 #include "loot.h"
+#include <ctime>
 #include <memory>
 #include <optional>
 #include <string>
@@ -57,6 +58,9 @@ public:
 	// Moves a row in play whose instance is not in memory.
 	static bool MoveRow(Database &db, const ItemGUID &guid, const ItemLocation &location);
 
+	// Takes an item's row off the slot the item just left in memory (ItemLocation::Parked); an item without a GUID has none.
+	static bool Park(Database &db, const EQ::ItemInstance &inst, uint32 character_id, uint16 place);
+
 	struct RowMove {
 		ItemGUID     guid;
 		ItemLocation from;
@@ -74,7 +78,7 @@ public:
 
 	// Retires an item and everything inside it; the row keeps its last location.
 	static bool Retire(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason);
-	static bool RetireRow(Database &db, const ItemGUID &guid, ItemRetirement reason);
+	static bool RetireRow(Database &db, const ItemGUID &guid, ItemRetirement reason, time_t at = std::time(nullptr));
 
 	// Retires every row in play that a holder filter matches, and everything inside those rows. Returns the count.
 	static int RetireWhere(Database &db, const std::string &holder_filter, ItemRetirement reason);
@@ -140,7 +144,8 @@ public:
 private:
 	static bool Issue(SharedDatabase &db, EQ::ItemInstance &inst, const ItemLocation &location, const Owner &owner);
 	static bool SaveChildren(SharedDatabase &db, EQ::ItemInstance &inst, const std::optional<Owner> &owner);
-	static bool RetireTree(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason);
+	// Everything retired in one act carries one time, by which Recovery finds what was inside.
+	static bool RetireTree(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason, time_t at);
 	static bool HasChildren(const EQ::ItemInstance &inst);
 };
 

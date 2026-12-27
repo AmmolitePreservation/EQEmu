@@ -13,6 +13,7 @@
 #include <mysql.h>
 #include <string.h>
 #include <mutex>
+#include <utility>
 
 #define CR_SERVER_GONE_ERROR    2006
 #define CR_SERVER_LOST          2013
@@ -39,6 +40,8 @@ public:
 	void TransactionBegin();
 	MySQLRequestResult TransactionCommit();
 	void TransactionRollback();
+	// Whether an outermost commit has failed since this was last asked: what was changed in memory along with it is not saved.
+	bool TakeCommitFailure() { return std::exchange(m_commit_failed, false); }
 
 	// A transaction scope: begun on construction, ended by Commit, and rolled back by the destructor when the scope
 	// is left any other way, so an early return never leaves a transaction open. Scopes nest as the calls do.
@@ -112,6 +115,7 @@ private:
 	int     m_transaction_depth{0};
 	bool    m_transaction_failed{false};
 	bool    m_transaction_lost{false};
+	bool    m_commit_failed{false};
 	bool    mysqlOwner;
 	Mutex   *m_mutex;
 	eStatus pStatus;

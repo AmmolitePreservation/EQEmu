@@ -511,6 +511,11 @@ bool ItemLayer::MoveRow(Database &db, const ItemGUID &guid, const ItemLocation &
 	return true;
 }
 
+bool ItemLayer::Park(Database &db, const EQ::ItemInstance &inst, uint32 character_id, uint16 place)
+{
+	return !inst.HasGUID() || MoveRow(db, inst.GetGUID(), ItemLocation::Parked(character_id, place));
+}
+
 bool ItemLayer::MoveRows(Database &db, uint32 character_id, std::vector<RowMove> moves)
 {
 	std::set<std::string> occupied;
@@ -603,20 +608,20 @@ bool ItemLayer::Retire(Database &db, const EQ::ItemInstance &inst, ItemRetiremen
 		tree.emplace(db);
 	}
 
-	if (!RetireTree(db, inst, reason)) {
+	if (!RetireTree(db, inst, reason, std::time(nullptr))) {
 		return false;
 	}
 
 	return !tree || tree->Commit();
 }
-bool ItemLayer::RetireTree(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason)
+bool ItemLayer::RetireTree(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason, time_t at)
 {
-	if (!RetireRow(db, inst.GetGUID(), reason)) {
+	if (!RetireRow(db, inst.GetGUID(), reason, at)) {
 		return false;
 	}
 
 	for (const auto &[index, child] : inst.m_contents) {
-		if (child && !RetireTree(db, *child, reason)) {
+		if (child && !RetireTree(db, *child, reason, at)) {
 			return false;
 		}
 	}
@@ -624,9 +629,9 @@ bool ItemLayer::RetireTree(Database &db, const EQ::ItemInstance &inst, ItemRetir
 	return true;
 }
 
-bool ItemLayer::RetireRow(Database &db, const ItemGUID &guid, ItemRetirement reason)
+bool ItemLayer::RetireRow(Database &db, const ItemGUID &guid, ItemRetirement reason, time_t at)
 {
-	const int retired = ItemInstancesRepository::Retire(db, guid, reason);
+	const int retired = ItemInstancesRepository::Retire(db, guid, reason, at);
 	if (retired != 1) {
 		LogError(
 			"Retiring guid [{} {} {}] as [{}] changed [{}] rows",
@@ -645,8 +650,15 @@ bool ItemLayer::RetireRow(Database &db, const ItemGUID &guid, ItemRetirement rea
 int ItemLayer::RetireWhere(Database &db, const std::string &holder_filter, ItemRetirement reason)
 {
 	std::vector<ItemGUID> guids;
-	for (const auto &row : ItemInstancesRepository::GetHeld(db, holder_filter)) {
-		guids.push_back(row.guid);
+	try {
+		for (const auto &row : ItemInstancesRepository::GetHeld(db, holder_filter)) {
+			guids.push_back(row.guid);
+		}
+	}
+	catch (const std::exception &error) {
+		// Every save of a character without a pet comes through here; a database out of reach must not take the zone with it.
+		LogError("Retiring rows as [{}] for [{}] failed: {}", ItemRetirementName(reason), holder_filter, error.what());
+		return -1;
 	}
 
 	if (guids.empty()) {

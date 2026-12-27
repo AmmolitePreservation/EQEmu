@@ -497,7 +497,9 @@ void Client::FinishTrade(Mob* tradingWith, bool finalizer, void* event_entry, st
 					RemoveItemFromInventory(trade_slot);
 				}
 			}
-			transaction.Commit();
+			if (!transaction.Commit()) {
+				other->ReloadAfterFailedSave("trade");
+			}
 			//Do not reset the trade here, done by the caller.
 		}
 	}
@@ -538,6 +540,9 @@ void Client::FinishTrade(Mob* tradingWith, bool finalizer, void* event_entry, st
 				if (RuleB(TaskSystem, EnableTaskSystem) && inst->GetTaskDeliveredCount() > 0) {
 					int remaining = inst->RemoveTaskDeliveredItems();
 					if (remaining <= 0) {
+						if (inst->HasGUID()) {
+							ItemLayer::Retire(database, *inst, ItemRetirement::Consumed);
+						}
 						inst = nullptr;
 						continue; // all items in trade slot consumed by task update
 					}
@@ -687,12 +692,13 @@ void Client::FinishTrade(Mob* tradingWith, bool finalizer, void* event_entry, st
 	}
 }
 
-// A pet keeps the item in the equipment slot its loot entry took; the row follows it there.
+// A summoned pet keeps the item in the equipment slot its loot entry took; the row follows it there. An item it could not
+// equip, and any item given to a charmed creature, is given away: whoever loots it from the creature later gets a new one.
 void Client::MoveItemToPet(const EQ::ItemInstance &inst, NPC *pet)
 {
-	const int16 slot = pet->AdoptPetItem(inst);
+	const int16 slot = pet->IsCharmedPet() ? EQ::invslot::SLOT_INVALID : pet->AdoptPetItem(inst);
 	if (slot == EQ::invslot::SLOT_INVALID) {
-		LogError("Pet [{}] took item [{}] from [{}] without an equipment slot; its row stays where it was", pet->GetCleanName(), inst.GetID(), GetCleanName());
+		ItemLayer::Retire(database, inst, ItemRetirement::PetDonated);
 		return;
 	}
 
@@ -1371,6 +1377,14 @@ void Client::BuyTraderItem(TraderBuy_Struct *tbs, Client *Trader, const EQApplic
 
 	// The buyer's coin, the seller's coin, the sold item or piece and its landing with the buyer are one exchange.
 	DBcore::Transaction transaction(database);
+	// A buyer in another zone may have taken the item, or part of it, a moment ago; this zone's memory hears of it later.
+	const auto listed = ItemInstancesRepository::GetWhere(database, fmt::format("{} FOR UPDATE", ItemInstancesRepository::KeyFilter(tbs->item_guid)));
+	if (listed.size() != 1 || listed.front().retirement_state || !listed.front().location.IsInParent() || listed.front().charges != buy_item->GetCharges()) {
+		LogTrading("Item [{}] on trader [{}] was sold in another zone meanwhile", ItemGUIDText(tbs->item_guid), Trader->GetName());
+		TradeRequestFailed(app);
+		return;
+	}
+
 	if (!TakeMoneyFromPP(total_cost)) {
         RecordPlayerEventLog(
             PlayerEvent::POSSIBLE_HACK,
@@ -1455,7 +1469,9 @@ void Client::BuyTraderItem(TraderBuy_Struct *tbs, Client *Trader, const EQApplic
 
 	Trader->FindAndNukeTraderItem(tbs->item_guid, outtbs->quantity, this, 0);
 
-	transaction.Commit();
+	if (!transaction.Commit()) {
+		Trader->ReloadAfterFailedSave("sale");
+	}
 
 	Trader->QueuePacket(outapp.get());
 }

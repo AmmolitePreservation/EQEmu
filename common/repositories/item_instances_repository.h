@@ -265,13 +265,14 @@ public:
 	}
 
 	// Retires one row in play; the rows changed, so a retired or unknown row answers 0.
-	static int Retire(Database &db, const ItemGUID &guid, ItemRetirement reason)
+	static int Retire(Database &db, const ItemGUID &guid, ItemRetirement reason, time_t at)
 	{
 		auto results = db.QueryDatabase(
 			fmt::format(
-				"UPDATE {} SET retirement_state = '{}', retired_at = NOW() WHERE {} AND retirement_state IS NULL",
+				"UPDATE {} SET retirement_state = '{}', retired_at = FROM_UNIXTIME({}) WHERE {} AND retirement_state IS NULL",
 				TableName(),
 				ItemRetirementName(reason),
+				at,
 				KeyFilter(guid)
 			)
 		);

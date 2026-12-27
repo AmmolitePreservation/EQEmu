@@ -296,7 +296,7 @@ bool Zone::LoadZoneObjects()
 		}
 
 		// Load child objects if container
-		if (inst && inst->IsType(EQ::item::ItemClassBag)) {
+		if (inst && inst->IsType(EQ::item::ItemClassBag) && GetInstanceID() == 0) {
 			database.LoadWorldContainer(id, inst);
 		}
 

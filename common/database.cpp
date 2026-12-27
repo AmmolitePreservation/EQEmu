@@ -2320,7 +2320,7 @@ void Database::PurgeCharacterParcels(SharedDatabase &content_db)
 				pd.quantity     = inst->GetCharges();
 			}
 
-			ItemLayer::RetireRow(*this, guid, ItemRetirement::Expired);
+			ItemLayer::RetireWhere(*this, ItemLayer::GUIDFilter(guid), ItemRetirement::Expired);
 		}
 
 		pd.from_name = r.from_name;

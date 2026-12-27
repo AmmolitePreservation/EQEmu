@@ -496,6 +496,26 @@ void ClearMappedOpcode(EmuOpcode op)
 }
 
 // client methods
+// An error that ends one player's request, such as a database out of reach, ends that player's session, not the zone. So
+// does a request whose changes were not saved: the player goes on from what the database holds.
+bool Client::RunHandler(void (Client::*handler)(const EQApplicationPacket *), const EQApplicationPacket *app)
+{
+	try {
+		database.TakeCommitFailure();
+		(this->*handler)(app);
+		if (database.TakeCommitFailure()) {
+			ReloadAfterFailedSave(OpcodeManager::EmuToName(app->GetOpcode()));
+			return false;
+		}
+		return true;
+	}
+	catch (const std::exception &error) {
+		LogError("Character [{}]'s [{}] failed: {}", CharacterID(), OpcodeManager::EmuToName(app->GetOpcode()), error.what());
+		Kick("a request failed");
+		return false;
+	}
+}
+
 int Client::HandlePacket(const EQApplicationPacket *app)
 {
 	auto o = eqs->GetOpcodeManager();
@@ -531,7 +551,9 @@ int Client::HandlePacket(const EQApplicationPacket *app)
 		p = ConnectingOpcodes[opcode];
 
 		//call the processing routine
-		(this->*p)(app);
+		if (!RunHandler(p, app)) {
+			return false;
+		}
 
 		//special case where connecting code needs to boot client...
 		if (client_state == CLIENT_KICKED) {
@@ -553,7 +575,7 @@ int Client::HandlePacket(const EQApplicationPacket *app)
 		}
 
 		//call the processing routine
-		(this->*p)(app);
+		RunHandler(p, app);
 		break;
 	}
 	case CLIENT_KICKED:
@@ -3388,6 +3410,13 @@ void Client::Handle_OP_AugmentItem(const EQApplicationPacket *app)
 						item_two_to_push = old_aug->Clone();
 					}
 					if (item_one_to_push) { // Must push items after the items in inventory are deleted - necessary due to lore items...
+						// The two augments trade places: neither row may still stand where the other lands.
+						if (!split_augment) {
+							ItemLayer::Park(database, *aug, CharacterID(), 0);
+						}
+						if (old_aug) {
+							ItemLayer::Park(database, *old_aug, CharacterID(), 1);
+						}
 						RemoveItemFromInventory(item_slot, true);
 						if (split_augment) {
 							new_aug->SetCharges(new_aug->GetCharges() - 1);
@@ -7894,10 +7923,11 @@ void Client::Handle_OP_GuildBank(const EQApplicationPacket *app)
 
 			if (!deposited) {
 				transaction.Rollback();
+				bank_action.Rollback();
 				GuildBankDepositAck(true, sentAction);
 				GetInv().PopItem(EQ::invslot::slotCursor);
 				PushItemOnCursor(*cursor_item_inst, true);
-				break;
+				return;
 			}
 
 			transaction.Commit();
@@ -7981,9 +8011,10 @@ void Client::Handle_OP_GuildBank(const EQApplicationPacket *app)
 			if (!PushItemOnCursor(*inst, true) || !GuildBanks->DeleteItem(GuildID(), gbwis->Area, gbwis->SlotID, gbwis->Quantity, this)) {
 				LogError("Character [{}] could not withdraw item [{}] from guild bank area [{}] slot [{}]", CharacterID(), inst->GetID(), gbwis->Area, gbwis->SlotID);
 				transaction.Rollback();
+				bank_action.Rollback();
 				RemoveItemFromInventory(EQ::invslot::slotCursor, true);
 				GuildBankAck();
-				break;
+				return;
 			}
 			transaction.Commit();
 

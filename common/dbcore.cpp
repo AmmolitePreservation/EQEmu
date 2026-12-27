@@ -217,11 +217,15 @@ MySQLRequestResult DBcore::TransactionCommit()
 	}
 
 	if (m_transaction_failed || m_transaction_lost) {
+		m_commit_failed = true;
 		QueryDatabase("ROLLBACK");
 		return MySQLRequestResult(nullptr, 0, 0, 0, 0, 0, strcpy(new char[64], m_transaction_lost ? "the transaction's connection was lost" : "an inner transaction rolled back"));
 	}
 
-	return QueryDatabase("COMMIT");
+	// Not tried again: on a new connection there is nothing left to commit, and it would answer that all is well.
+	auto committed = QueryDatabase("COMMIT", false);
+	m_commit_failed = m_commit_failed || !committed.Success();
+	return committed;
 }
 
 void DBcore::TransactionRollback()
