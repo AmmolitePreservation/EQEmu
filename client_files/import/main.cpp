@@ -42,7 +42,7 @@ void ImportSpells(SharedDatabase *db);
 void ImportSkillCaps(SharedDatabase *db);
 void ImportBaseData(SharedDatabase *db);
 void ImportDBStrings(SharedDatabase *db);
-void ImportEqStrings(SharedDatabase *db);
+bool ImportEqStrings(SharedDatabase *db);
 
 int main(int argc, char **argv) {
 	RegisterExecutablePlatform(ExePlatformClientImport);
@@ -99,12 +99,13 @@ int main(int argc, char **argv) {
 
 	// Each import empties its table before it reads the file, so a type names the one table to replace, as export_client_files takes it.
 	const std::string import_type = argc > 1 ? argv[1] : "";
+	bool imported = true;
 	if (import_type.empty()) {
 		ImportSpells(&content_db);
 		ImportSkillCaps(&content_db);
 		ImportBaseData(&content_db);
 		ImportDBStrings(&database);
-		ImportEqStrings(&database);
+		imported = ImportEqStrings(&database);
 	} else if (Strings::EqualFold(import_type, "spells")) {
 		ImportSpells(&content_db);
 	} else if (Strings::EqualFold(import_type, "skills")) {
@@ -114,7 +115,7 @@ int main(int argc, char **argv) {
 	} else if (Strings::EqualFold(import_type, "dbstr") || Strings::EqualFold(import_type, "dbstring")) {
 		ImportDBStrings(&database);
 	} else if (Strings::EqualFold(import_type, "eqstr") || Strings::EqualFold(import_type, "eqstring")) {
-		ImportEqStrings(&database);
+		imported = ImportEqStrings(&database);
 	} else {
 		LogError("Unknown import type [{}]; it is spells, skills, basedata, dbstr or eqstr, or none for all of them", import_type);
 		EQEmuLogSys::Instance()->CloseFileLogs();
@@ -123,7 +124,7 @@ int main(int argc, char **argv) {
 
 	EQEmuLogSys::Instance()->CloseFileLogs();
 
-	return 0;
+	return imported ? 0 : 1;
 }
 
 int GetSpellColumns(SharedDatabase *db) {
@@ -376,24 +377,26 @@ void ImportDBStrings(SharedDatabase *db) {
 	fclose(f);
 }
 
-void ImportEqStrings(SharedDatabase *db) {
+bool ImportEqStrings(SharedDatabase *db) {
 	LogInfo("Importing Client Strings");
 
 	std::string path = fmt::format("{}/import/eqstr_us.txt", PathManager::Instance()->GetServerPath());
 	std::ifstream file(path, std::ios::binary);
 	if (!file.is_open()) {
-		LogError("Unable to open {} to read, skipping.", path);
-		return;
+		LogError("Unable to open {} to read.", path);
+		return false;
 	}
 
 	// The client's file: a format tag (EQST0002 for RoF2), a line counting the strings, then one string a line as the id, a space and
 	// the text, which may be empty; lines end in CR LF.
 	std::string line;
 	if (!std::getline(file, line) || line.rfind("EQST", 0) != 0) {
-		LogError("{} does not start with the client's EQST tag, skipping.", path);
-		return;
+		LogError("{} does not start with the client's EQST tag.", path);
+		return false;
 	}
 	std::getline(file, line);
+	const auto   count_start = line.find(' ');
+	const size_t declared    = count_start == std::string::npos ? 0 : Strings::ToUnsignedInt(Strings::Trim(line.substr(count_start + 1)));
 
 	std::vector<EqStrRepository::EqStr> strings;
 	while (std::getline(file, line)) {
@@ -410,13 +413,29 @@ void ImportEqStrings(SharedDatabase *db) {
 		strings.push_back(e);
 	}
 
-	db->QueryDatabase("DELETE FROM eq_str");
+	if (strings.empty() || strings.size() != declared) {
+		LogError("{} names [{}] strings and holds [{}]; the table keeps what it had", path, declared, strings.size());
+		return false;
+	}
+
+	DBcore::Transaction transaction(*db);
+	if (!db->QueryDatabase("DELETE FROM eq_str").Success()) {
+		return false;
+	}
 
 	const size_t chunk = 500;
 	for (size_t start = 0; start < strings.size(); start += chunk) {
 		std::vector<EqStrRepository::EqStr> part(strings.begin() + start, strings.begin() + std::min(strings.size(), start + chunk));
-		EqStrRepository::InsertMany(*db, part);
+		if (EqStrRepository::InsertMany(*db, part) != static_cast<int>(part.size())) {
+			LogError("The client strings from [{}] on were not written; the table keeps what it had", part.front().id);
+			return false;
+		}
+	}
+	if (!transaction.Commit()) {
+		return false;
 	}
 
 	LogInfo("Imported [{}] Client String{}", strings.size(), strings.size() != 1 ? "s" : "");
+
+	return true;
 }

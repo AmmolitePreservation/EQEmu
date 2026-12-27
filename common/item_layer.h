@@ -73,8 +73,9 @@ public:
 
 	// Puts an item retired for a reason, and everything retired inside it, back in play, for the callers that return a
 	// retired item on purpose: a merchant's Recovery, and a reclaimed container's contents going back to the character
-	// using it. A row already in play stays as it is; a row retired for another reason, or unknown, is refused.
-	static bool Unretire(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason);
+	// using it. The item waits in the character's in-transit slot, since its old place may be taken, and the caller lands
+	// it. A row already in play stays as it is; a row retired for another reason, or unknown, is refused.
+	static bool Unretire(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason, uint32 character_id);
 
 	// Retires an item and everything inside it; the row keeps its last location.
 	static bool Retire(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason);
@@ -144,6 +145,7 @@ public:
 private:
 	static bool Issue(SharedDatabase &db, EQ::ItemInstance &inst, const ItemLocation &location, const Owner &owner);
 	static bool SaveChildren(SharedDatabase &db, EQ::ItemInstance &inst, const std::optional<Owner> &owner);
+	static bool UnretireTree(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason, const std::optional<ItemLocation> &location);
 	// Everything retired in one act carries one time, by which Recovery finds what was inside.
 	static bool RetireTree(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason, time_t at);
 	static bool HasChildren(const EQ::ItemInstance &inst);

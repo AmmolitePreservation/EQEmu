@@ -28,7 +28,7 @@ public:
 
 	DBcore();
 	~DBcore();
-	eStatus GetStatus() { return pStatus; }
+	eStatus GetStatus() { return m_shared ? m_shared->GetStatus() : pStatus; }
 	MySQLRequestResult QueryDatabase(const char *query, uint32 querylen, bool retryOnFailureOnce = true);
 	MySQLRequestResult QueryDatabase(const std::string& query, bool retryOnFailureOnce = true);
 	MySQLRequestResult QueryDatabaseMulti(const std::string &query);
@@ -41,8 +41,8 @@ public:
 	MySQLRequestResult TransactionCommit();
 	void TransactionRollback();
 	// Whether an outermost commit has failed since this was last asked: what was changed in memory along with it is not saved.
-	bool TakeCommitFailure() { return std::exchange(m_commit_failed, false); }
-	bool HasCommitFailure() const { return m_commit_failed; }
+	bool TakeCommitFailure() { return std::exchange(m_shared ? m_shared->m_commit_failed : m_commit_failed, false); }
+	bool HasCommitFailure() const { return m_shared ? m_shared->m_commit_failed : m_commit_failed; }
 
 	// A transaction scope: begun on construction, ended by Commit, and rolled back by the destructor when the scope
 	// is left any other way, so an early return never leaves a transaction open. Scopes nest as the calls do.
@@ -84,11 +84,8 @@ public:
 
 	bool DoesTableExist(const std::string& table_name);
 
-	void SetMySQL(const DBcore &o)
-	{
-		mysql      = o.mysql;
-		mysqlOwner = false;
-	}
+	// This object works on the other's connection from here on: the same transaction, and the same recovery when it is lost.
+	void SetMySQL(DBcore &o);
 	void SetMutex(Mutex *mutex);
 
 	// only safe on connections shared with other threads if results buffered
@@ -112,12 +109,12 @@ protected:
 private:
 	bool Open(uint32 *errnum = nullptr, char *errbuf = nullptr);
 
-	MYSQL*  mysql;
+	MYSQL*  mysql; // one address for this object's life: others hold it
+	DBcore* m_shared{nullptr};
 	int     m_transaction_depth{0};
 	bool    m_transaction_failed{false};
 	bool    m_transaction_lost{false};
 	bool    m_commit_failed{false};
-	bool    mysqlOwner;
 	Mutex   *m_mutex;
 	eStatus pStatus;
 

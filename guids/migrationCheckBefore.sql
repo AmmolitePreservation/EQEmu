@@ -1,6 +1,12 @@
 -- TST-6, before the migration: every item and augment of the pre-GUID tables with the place old EQEmu showed it in,
 -- written to the tst6 database, which the migration does not touch. A top's key is holder:holder_id:slot; a bag's
 -- content or an augment is its parent's key, '/', and its index (a socket's index is the augment slot minus 1).
+-- What the upgrade cannot carry over: any row listed here is put right before it starts.
+SELECT 'blocker' AS what, 'parcel without an item' AS reason, id FROM peq.character_parcels WHERE item_id = 0
+UNION ALL SELECT 'blocker', 'parcel quantity too large', id FROM peq.character_parcels WHERE item_id <> 99990 AND quantity > 32767 AND quantity <> 65535
+UNION ALL SELECT 'blocker', 'parcel content quantity too large', id FROM peq.character_parcels_containers WHERE quantity > 32767 AND quantity <> 65535
+UNION ALL SELECT 'blocker', 'guild bank quantity too large', id FROM peq.guild_bank WHERE quantity > 32767 AND quantity <> 65535;
+
 DROP DATABASE IF EXISTS tst6;
 CREATE DATABASE tst6;
 CREATE TABLE tst6.expected (

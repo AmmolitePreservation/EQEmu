@@ -280,19 +280,37 @@ public:
 		return results.Success() ? static_cast<int>(results.RowsAffected()) : -1;
 	}
 
-	static int RetireKeys(Database &db, const std::vector<ItemGUID> &guids, ItemRetirement reason)
+	// An IN list's rows for these GUIDs.
+	static std::string KeyList(const std::vector<ItemGUID> &guids)
 	{
 		std::vector<std::string> keys;
 		for (const auto &guid : guids) {
 			keys.push_back(fmt::format("({}, {}, {})", guid.first, guid.second, guid.third));
 		}
 
+		return Strings::Implode(", ", keys);
+	}
+
+	// Holds these rows until the transaction ends, so nothing moves or retires them in between.
+	static bool LockKeys(Database &db, const std::vector<ItemGUID> &guids)
+	{
+		return db.QueryDatabase(
+			fmt::format(
+				"SELECT guid_first FROM {} WHERE (guid_first, guid_second, guid_third) IN ({}) FOR UPDATE",
+				TableName(),
+				KeyList(guids)
+			)
+		).Success();
+	}
+
+	static int RetireKeys(Database &db, const std::vector<ItemGUID> &guids, ItemRetirement reason)
+	{
 		auto results = db.QueryDatabase(
 			fmt::format(
 				"UPDATE {} SET retirement_state = '{}', retired_at = NOW() WHERE (guid_first, guid_second, guid_third) IN ({}) AND retirement_state IS NULL",
 				TableName(),
 				ItemRetirementName(reason),
-				Strings::Implode(", ", keys)
+				KeyList(guids)
 			)
 		);
 
@@ -342,14 +360,24 @@ public:
 		return results.Success() ? static_cast<int>(results.RowsAffected()) : -1;
 	}
 
-	// Puts one row retired for a reason back in play; the rows matched, so a row in play, retired for another reason or
-	// unknown answers 0.
-	static int Unretire(Database &db, const ItemGUID &guid, ItemRetirement reason)
+	// Puts one row retired for a reason back in play, at a location or where it was; the rows matched, so a row in play,
+	// retired for another reason or unknown answers 0.
+	static int Unretire(Database &db, const ItemGUID &guid, ItemRetirement reason, const std::optional<ItemLocation> &location)
 	{
+		std::string placed;
+		if (location) {
+			const auto columns = Columns();
+			const auto values  = LocationValues(*location);
+			for (size_t i = 0; i < values.size(); ++i) {
+				placed += ", " + columns[location_column_offset + i] + " = " + values[i];
+			}
+		}
+
 		auto results = db.QueryDatabase(
 			fmt::format(
-				"UPDATE {} SET retirement_state = NULL, retired_at = NULL WHERE {} AND retirement_state = '{}'",
+				"UPDATE {} SET retirement_state = NULL, retired_at = NULL{} WHERE {} AND retirement_state = '{}'",
 				TableName(),
+				placed,
 				KeyFilter(guid),
 				ItemRetirementName(reason)
 			)

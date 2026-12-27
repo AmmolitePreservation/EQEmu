@@ -7538,7 +7538,7 @@ SELECT
 	IF(n.`socket` > 0, CONCAT('parcel:', p.`id`, ':0'), NULL),
 	p.`char_id`,
 	ELT(n.`socket` + 1, p.`item_id`, p.`aug_slot_1`, p.`aug_slot_2`, p.`aug_slot_3`, p.`aug_slot_4`, p.`aug_slot_5`, p.`aug_slot_6`),
-	IF(n.`socket` = 0, p.`quantity`, 0),
+	IF(n.`socket` = 0, IF(p.`quantity` IN (32767, 65535), -1, p.`quantity`), 0),
 	0, 0, '', 0, 0, 0,
 	IF(n.`socket` = 0, 'parcel', NULL),
 	IF(n.`socket` = 0, p.`char_id`, NULL),
@@ -7559,7 +7559,7 @@ SELECT
 	IF(n.`socket` > 0, CONCAT('parcel_content:', pc.`id`, ':0'), CONCAT('parcel:', pc.`parcels_id`, ':0')),
 	p.`char_id`,
 	ELT(n.`socket` + 1, pc.`item_id`, pc.`aug_slot_1`, pc.`aug_slot_2`, pc.`aug_slot_3`, pc.`aug_slot_4`, pc.`aug_slot_5`, pc.`aug_slot_6`),
-	IF(n.`socket` = 0, pc.`quantity`, 0),
+	IF(n.`socket` = 0, IF(pc.`quantity` IN (32767, 65535), -1, pc.`quantity`), 0),
 	0, 0, '', 0, 0, 0,
 	NULL, NULL, NULL,
 	IF(n.`socket` > 0, n.`socket` - 1, pc.`slot_id`),
@@ -7638,7 +7638,7 @@ SELECT
 	IF(n.`socket` > 0, CONCAT('guildbank:', h.`id`, ':0'), NULL),
 	NULL,
 	ELT(n.`socket` + 1, h.`item_id`, h.`augment_one_id`, h.`augment_two_id`, h.`augment_three_id`, h.`augment_four_id`, h.`augment_five_id`, h.`augment_six_id`),
-	IF(n.`socket` = 0, h.`quantity`, 0),
+	IF(n.`socket` = 0, IF(h.`quantity` IN (32767, 65535), -1, h.`quantity`), 0),
 	0, 0, '', 0, 0, 0,
 	IF(n.`socket` = 0, IF(h.`area` = 1, 'guild_bank_main', 'guild_bank_deposit'), NULL),
 	IF(n.`socket` = 0, h.`guild_id`, NULL),
@@ -7799,6 +7799,7 @@ SET @stamp_counter = UNIX_TIMESTAMP() + CONNECTION_ID();
 SET @stamp_sequence = CONNECTION_ID() ^ @stamp_counter;
 SET @stamp_time = UNIX_TIMESTAMP();
 SET @stamps = (SELECT COUNT(*) FROM `item_migration` WHERE `issuer` IS NULL);
+SET SESSION max_recursive_iterations = GREATEST(@@max_recursive_iterations, @stamps + 1);
 UPDATE `item_migration` m
 JOIN (
 	SELECT `id`, ROW_NUMBER() OVER (ORDER BY `id`) AS `n`

@@ -2148,6 +2148,8 @@ bool Client::StoreCharacter(
 		p_player_profile_struct->zone_id = Zones::QEYNOS;
 	}
 
+	// The character and what it starts with are one creation.
+	DBcore::Transaction transaction(database);
 	if (!database.SaveCharacterCreate(character_id, account_id, p_player_profile_struct)) {
 		return false;
 	}
@@ -2172,7 +2174,7 @@ bool Client::StoreCharacter(
 		slot_id++;
 	}
 
-	return true;
+	return transaction.Commit();
 }
 
 void Client::RecordPossibleHack(const std::string& message)

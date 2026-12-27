@@ -35,8 +35,7 @@
 
 DBcore::DBcore()
 {
-	mysql      = mysql_init(nullptr);
-	mysqlOwner = true;
+	mysql      = mysql_init(new MYSQL);
 	pHost      = nullptr;
 	pUser      = nullptr;
 	pPassword  = nullptr;
@@ -49,13 +48,9 @@ DBcore::DBcore()
 
 DBcore::~DBcore()
 {
-	/**
-	 * This prevents us from doing a double free in multi-tenancy setups where we
-	 * are re-using the default database connection pointer when we dont have an
-	 * external configuration setup ex: (content_database)
-	 */
-	if (mysqlOwner) {
+	if (!m_shared) {
 		mysql_close(mysql);
+		delete mysql;
 	}
 
 	safe_delete_array(pHost);
@@ -64,9 +59,25 @@ DBcore::~DBcore()
 	safe_delete_array(pDatabase);
 }
 
+void DBcore::SetMySQL(DBcore &o)
+{
+	if (!m_shared) {
+		mysql_close(mysql);
+		delete mysql;
+	}
+
+	m_shared = o.m_shared ? o.m_shared : &o;
+	mysql    = m_shared->mysql;
+}
+
 // Sends the MySQL server a keepalive
 void DBcore::ping()
 {
+	if (m_shared) {
+		m_shared->ping();
+		return;
+	}
+
 	if (!m_mutex->trylock()) {
 		// well, if's it's locked, someone's using it. If someone's using it, it doesnt need a keepalive
 		return;
@@ -90,6 +101,10 @@ bool DBcore::DoesTableExist(const std::string& table_name)
 
 MySQLRequestResult DBcore::QueryDatabase(const char *query, uint32 querylen, bool retryOnFailureOnce)
 {
+	if (m_shared) {
+		return m_shared->QueryDatabase(query, querylen, retryOnFailureOnce);
+	}
+
 	BenchTimer timer;
 	timer.reset();
 
@@ -194,6 +209,11 @@ MySQLRequestResult DBcore::QueryDatabase(const char *query, uint32 querylen, boo
 
 void DBcore::TransactionBegin()
 {
+	if (m_shared) {
+		m_shared->TransactionBegin();
+		return;
+	}
+
 	if (m_transaction_depth == 0) {
 		m_transaction_failed = false;
 		QueryDatabase("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
@@ -205,6 +225,10 @@ void DBcore::TransactionBegin()
 
 MySQLRequestResult DBcore::TransactionCommit()
 {
+	if (m_shared) {
+		return m_shared->TransactionCommit();
+	}
+
 	if (m_transaction_depth == 0) {
 		LogError("TransactionCommit without a transaction");
 		return MySQLRequestResult(nullptr);
@@ -230,6 +254,11 @@ MySQLRequestResult DBcore::TransactionCommit()
 
 void DBcore::TransactionRollback()
 {
+	if (m_shared) {
+		m_shared->TransactionRollback();
+		return;
+	}
+
 	if (m_transaction_depth == 0) {
 		LogError("TransactionRollback without a transaction");
 		return;
@@ -358,6 +387,10 @@ void DBcore::SetMutex(Mutex *mutex)
 // this was built and maintained for database migrations only
 MySQLRequestResult DBcore::QueryDatabaseMulti(const std::string &query)
 {
+	if (m_shared) {
+		return m_shared->QueryDatabaseMulti(query);
+	}
+
 	SetMultiStatementsOn();
 
 	BenchTimer timer;

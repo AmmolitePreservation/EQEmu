@@ -83,7 +83,7 @@ void Client::Handle_OP_ShopRecoverItem(const EQApplicationPacket *app)
 	// The currency and the item's return are one exchange. The rows come back into play before the charge, so a
 	// refusal costs nothing.
 	DBcore::Transaction recovery(database);
-	if (!ItemLayer::Unretire(database, *inst, listed.front().state)) {
+	if (!ItemLayer::Unretire(database, *inst, listed.front().state, CharacterID())) {
 		LogError("Character [{}] could not have [{}] put back in play; nothing changed", CharacterID(), ItemGUIDText(guid));
 		return;
 	}

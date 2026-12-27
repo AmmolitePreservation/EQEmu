@@ -100,4 +100,5 @@ SELECT 'trader' AS what, COUNT(*) AS rows_after FROM peq.trader;
 SELECT 'old tables left' AS what, COUNT(*) AS n FROM information_schema.tables WHERE table_schema = 'peq'
   AND table_name IN ('inventory', 'sharedbank', 'character_corpse_items', 'character_pet_inventory', 'character_parcels_containers', 'object_contents');
 SELECT 'origin worlds' AS what, origin_world_id, COUNT(*) AS characters FROM peq.character_data GROUP BY origin_world_id;
+SELECT 'no-delete trigger' AS what, COUNT(*) AS n FROM information_schema.triggers WHERE trigger_schema = 'peq' AND trigger_name = 'item_instances_no_delete';
 SELECT 'version' AS what, version, bots_version FROM peq.db_version;

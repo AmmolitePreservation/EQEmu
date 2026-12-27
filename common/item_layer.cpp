@@ -108,20 +108,52 @@ struct SnapshotPlacement {
 
 bool PlaceSnapshot(Database &db, uint32 character_id, const ItemLayer::Owner &owner, const std::vector<Row> &snapshot)
 {
-	std::set<GUIDKey> in_snapshot;
+	const auto             held_filter = InventorySnapshotsRepository::HolderFilter(character_id);
+	std::set<GUIDKey>      in_snapshot;
+	std::vector<ItemGUID> concerned;
 	for (const auto &s : snapshot) {
 		in_snapshot.insert(KeyOf(s.guid));
+		concerned.push_back(s.guid);
+	}
+	for (const auto &h : ItemInstancesRepository::GetHeld(db, held_filter)) {
+		concerned.push_back(h.guid);
+	}
+
+	// Another zone may be selling one of them: its rows are held first and read again after.
+	if (!ItemInstancesRepository::LockKeys(db, concerned)) {
+		LogError("Restoring a snapshot of character [{}] could not lock the [{}] items it concerns", character_id, concerned.size());
+		return false;
 	}
 
 	// Items gained since the snapshot leave, as EQEmu's restore deleted every inventory row first.
 	std::map<GUIDKey, ItemLocation> held_at;
 	std::vector<ItemGUID>           gained;
-	for (const auto &h : ItemInstancesRepository::GetHeld(db, InventorySnapshotsRepository::HolderFilter(character_id))) {
+	for (const auto &h : ItemInstancesRepository::GetHeld(db, held_filter)) {
 		if (in_snapshot.contains(KeyOf(h.guid))) {
 			held_at[KeyOf(h.guid)] = h.location;
 		}
 		else {
 			gained.push_back(h.guid);
+		}
+	}
+
+	// A house or crate gained since holds a property's contents, which would be out of reach with it.
+	if (!gained.empty()) {
+		const auto carriers = db.QueryDatabase(
+			fmt::format(
+				"SELECT i.item_id FROM real_estate_properties p JOIN item_instances i ON i.guid_first = p.container_guid_first "
+				"AND i.guid_second = p.container_guid_second AND i.guid_third = p.container_guid_third "
+				"WHERE (p.container_guid_first, p.container_guid_second, p.container_guid_third) IN ({})",
+				ItemInstancesRepository::KeyList(gained)
+			)
+		);
+		if (!carriers.Success() || carriers.RowCount() > 0) {
+			LogError(
+				"The snapshot of character [{}] is not restored: [{}] houses or crates gained since hold a property's contents; have them placed or mailed first",
+				character_id,
+				carriers.RowCount()
+			);
+			return false;
 		}
 	}
 
@@ -561,11 +593,16 @@ bool ItemLayer::MoveRows(Database &db, uint32 character_id, std::vector<RowMove>
 	return true;
 }
 
-bool ItemLayer::Unretire(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason)
+bool ItemLayer::Unretire(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason, uint32 character_id)
+{
+	return UnretireTree(db, inst, reason, ItemLocation::InTransit(character_id));
+}
+
+bool ItemLayer::UnretireTree(Database &db, const EQ::ItemInstance &inst, ItemRetirement reason, const std::optional<ItemLocation> &location)
 {
 	if (inst.HasGUID()) {
 		const auto &guid     = inst.GetGUID();
-		const int  returned = ItemInstancesRepository::Unretire(db, guid, reason);
+		const int  returned = ItemInstancesRepository::Unretire(db, guid, reason, location);
 		if (returned < 0) {
 			LogError("Failed to put guid [{} {} {}] back in play", guid.first, guid.second, guid.third);
 			return false;
@@ -588,7 +625,7 @@ bool ItemLayer::Unretire(Database &db, const EQ::ItemInstance &inst, ItemRetirem
 	}
 
 	for (const auto &[index, child] : inst.m_contents) {
-		if (child && !Unretire(db, *child, reason)) {
+		if (child && !UnretireTree(db, *child, reason, std::nullopt)) {
 			return false;
 		}
 	}

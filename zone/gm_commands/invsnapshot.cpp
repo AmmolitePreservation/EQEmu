@@ -389,7 +389,7 @@ void command_invsnapshot(Client *c, const Seperator *sep)
 				timestamp, tc->GetName(), tc->CharacterID());
 		} else {
 			c->Message(
-				Chat::Red, "Failed to apply snapshot %u to %s's (id: %u) inventory.",
+				Chat::Red, "Failed to apply snapshot %u to %s's (id: %u) inventory; the zone's log says why.",
 				timestamp, tc->GetName(), tc->CharacterID());
 		}
 

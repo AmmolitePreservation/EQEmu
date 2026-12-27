@@ -41,7 +41,10 @@ def check(label, actual, expected):
   print(f'{label}: {actual!r}')
 
 
-def run(*extra, version=str(deploy.requiredCustomVersion)):
+buildVersion, buildCustomVersion = deploy.buildVersions()
+
+
+def run(*extra, version=f'{buildVersion}\t{buildCustomVersion}'):
   if os.path.exists(logPath):
     os.remove(logPath)
   result = subprocess.run([sys.executable, os.path.join(here, 'deployHousingContent.py'), '--config', configPath, '--mariadb', stubCommand, '--sql', sqlFolder, *extra],
@@ -63,7 +66,7 @@ check('every content file exists in the repository', deploy.contentPaths(os.path
 result, calls = run()
 check('a full run succeeds', result.returncode, 0)
 check('the version query comes first, then every file in order', [c['stdinStart'].split('\n')[0] or c['args'][-2] for c in calls],
-      ['SELECT custom_version FROM db_version'] + [f'-- {name}' for name in deploy.contentFiles])
+      ['SELECT version, custom_version FROM db_version'] + [f'-- {name}' for name in deploy.contentFiles])
 check('each call names the database and reads the defaults file, never a password argument',
       (all(c['args'][-1] == 'peq' for c in calls), any('secret-word' in a for c in calls for a in c['args'])), (True, False))
 check('the defaults file carried the connection', calls[0]['defaults'], '[client]\nhost=db.example\nport=3307\nuser=eqemu\npassword=secret-word\n')
@@ -73,8 +76,12 @@ check('the run reports each file', result.stdout.count('loaded '), len(deploy.co
 result, calls = run('--check')
 check('check mode queries the version and loads nothing', (result.returncode, len(calls), 'content files in order' in result.stdout), (0, 1, True))
 
-result, calls = run(version='4')
-check('migrations behind the build are refused before any load', (result.returncode, len(calls), f'custom version 4, not {deploy.requiredCustomVersion}' in result.stderr), (1, 1, True))
+for label, behind in (('custom migrations', f'{buildVersion}\t{buildCustomVersion - 1}'), ('main migrations', f'{buildVersion - 1}\t{buildCustomVersion}')):
+  result, calls = run(version=behind)
+  check(f'{label} one version behind the build are refused before any load', (result.returncode, len(calls), 'version {} and custom version {}, the build at'.format(*behind.split()) in result.stderr), (1, 1, True))
+
+result, calls = run('--only', 'eqStrings.sql')
+check('one file alone is loaded again', (result.returncode, [c['stdinStart'].split('\n')[0] for c in calls[1:]]), (0, ['-- eqStrings.sql']))
 
 result, calls = run('--from', 'guildLobby.sql')
 check('a resumed deploy loads from the named file on, after the version query', (result.returncode, [c['stdinStart'].split('\n')[0] for c in calls[1:]], 'resuming at guildLobby.sql; housingCatalog.sql, housingZones.sql, unsoldHouses.sql, housingZoneSettings.sql taken as loaded' in result.stdout),

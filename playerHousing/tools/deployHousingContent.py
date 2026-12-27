@@ -5,19 +5,25 @@ files and the later files, one version each, of db_version.custom_version) must 
 order, each refusing a second run itself: the catalog, the housing zone rows, the houses Live never sold, the zones' settings, the Guild Lobby's version 1, the guild
 border doors, the housing doors, the neighborhood spawns PEQ captured from Live players' NPC items (removed), the NPC items, the guild services, the training dummies' dbstr labels, the eqstr changes (eq_str must already hold the
 client's eqstr_us.txt, from import_client_files). A missing file stops the deploy before anything loads; a failing file stops it
-there, the files before it loaded, and once it is put right the deploy resumes at it with --from. Afterwards export_client_files
+there, the files before it loaded, and once it is put right the deploy resumes at it with --from; --only loads one file again, as the
+string files need after a stock file is imported over their lines. Afterwards export_client_files
 writes dbstr_us.txt and eqstr_us.txt for players. The connection is the server's own, from eqemu_config.json; the password reaches
 the client through a defaults file, never an argument. Housing expects one database: a content_database that differs from the
 database is refused.
 
-Usage: python deployHousingContent.py --config <eqemu_config.json> [--mariadb <client command>] [--sql <folder>] [--check] [--from <content file>]
+Usage: python deployHousingContent.py --config <eqemu_config.json> [--mariadb <client command>] [--sql <folder>] [--check] [--from <content file> | --only <content file>]
 """
-import argparse, json, os, shlex, subprocess, sys, tempfile
+import argparse, json, os, re, shlex, subprocess, sys, tempfile
 
 here = os.path.dirname(os.path.abspath(__file__))
 contentFiles = ('housingCatalog.sql', 'housingZones.sql', 'unsoldHouses.sql', 'housingZoneSettings.sql', 'guildLobby.sql', 'guildBorderDoors.sql', 'housingDoors.sql',
                 'neighborhoodSpawns.sql', 'neighborhoodObjects.sql', 'npcItems.sql', 'guildServices.sql', 'dbStrings.sql', 'eqStrings.sql', 'recipeComponentFixes.sql', 'loyaltyMerchant.sql', 'neighborhoodCast.sql', 'marketplaceVendor.sql', 'trophies.sql', 'itemActions.sql')
-requiredCustomVersion = 22
+
+
+def buildVersions():
+  with open(os.path.join(here, '..', '..', 'common', 'version.h'), encoding='utf-8') as file:
+    header = file.read()
+  return tuple(int(re.search(rf'#define {name} (\d+)', header).group(1)) for name in ('CURRENT_BINARY_DATABASE_VERSION', 'CUSTOM_BINARY_DATABASE_VERSION'))
 
 
 class DeployError(Exception):
@@ -58,14 +64,15 @@ class Client:
   def run(self, arguments, stdin):
     return subprocess.run(self.command + [f'--defaults-extra-file={self.defaultsPath}', '--batch'] + arguments, input=stdin, capture_output=True, text=True)
 
-  def customVersion(self):
-    result = self.run(['-N', '-e', 'SELECT custom_version FROM db_version', self.settings['db']], '')
+  def versions(self):
+    result = self.run(['-N', '-e', 'SELECT version, custom_version FROM db_version', self.settings['db']], '')
     if result.returncode != 0:
       raise DeployError(f'the database did not answer the version query: {result.stderr.strip()}')
     try:
-      return int(result.stdout.strip())
+      version, customVersion = (int(value) for value in result.stdout.split())
+      return version, customVersion
     except ValueError:
-      raise DeployError(f'db_version.custom_version is not a number: {result.stdout.strip()!r}')
+      raise DeployError(f'db_version does not hold two version numbers: {result.stdout.strip()!r}')
 
   def load(self, path):
     with open(path, encoding='utf-8') as file:
@@ -74,26 +81,30 @@ class Client:
       raise DeployError(f'{os.path.basename(path)} failed: {result.stderr.strip()}')
 
 
-def deploy(configPath, clientCommand, sqlFolder, checkOnly, resumeAt=None):
+def deploy(configPath, clientCommand, sqlFolder, checkOnly, resumeAt=None, only=None):
   paths = contentPaths(sqlFolder)
-  if resumeAt is not None and resumeAt not in contentFiles:
-    raise DeployError(f'{resumeAt} is not a content file; --from takes one of {", ".join(contentFiles)}')
+  for name in (resumeAt, only):
+    if name is not None and name not in contentFiles:
+      raise DeployError(f'{name} is not a content file; the files are {", ".join(contentFiles)}')
   first = contentFiles.index(resumeAt) if resumeAt is not None else 0
+  chosen = [paths[contentFiles.index(only)]] if only is not None else paths[first:]
   client = Client(clientCommand, databaseSettings(configPath))
   try:
-    version = client.customVersion()
-    if version < requiredCustomVersion:
-      raise DeployError(f'the housing migrations are at custom version {version}, not {requiredCustomVersion}: start the build\'s world once first')
-    print(f'housing migrations at custom version {version}; {len(paths)} content files in order: {", ".join(contentFiles)}')
+    found, needed = client.versions(), buildVersions()
+    if found != needed:
+      raise DeployError(f'the database is at version {found[0]} and custom version {found[1]}, the build at {needed[0]} and {needed[1]}: start the build\'s world once first')
+    print(f'database at version {found[0]} and custom version {found[1]}; {len(paths)} content files in order: {", ".join(contentFiles)}')
     if first:
       print(f'resuming at {resumeAt}; {", ".join(contentFiles[:first])} taken as loaded')
     if checkOnly:
       return
-    for path in paths[first:]:
+    for path in chosen:
       client.load(path)
       print(f'loaded {os.path.basename(path)}')
   finally:
     client.close()
+  if only is not None:
+    return
   print('housing content loaded; world creates the random neighborhoods at its next boot; export_client_files now writes dbstr_us.txt and eqstr_us.txt for players')
 
 
@@ -104,9 +115,12 @@ def main():
   parser.add_argument('--sql', default=os.path.join(here, '..', 'sql'), help='the folder of content files')
   parser.add_argument('--check', action='store_true', help='verify the files and the migrations, load nothing')
   parser.add_argument('--from', dest='resumeAt', help='resume a stopped deploy at this content file; the files before it are taken as loaded')
+  parser.add_argument('--only', help='load this one content file again and nothing else')
   arguments = parser.parse_args()
+  if arguments.resumeAt and arguments.only:
+    parser.error('--from and --only exclude each other')
   try:
-    deploy(arguments.config, arguments.mariadb, arguments.sql, arguments.check, arguments.resumeAt)
+    deploy(arguments.config, arguments.mariadb, arguments.sql, arguments.check, arguments.resumeAt, arguments.only)
   except DeployError as error:
     print(f'deploy stopped: {error}', file=sys.stderr)
     sys.exit(1)
