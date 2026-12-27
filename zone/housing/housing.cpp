@@ -1034,14 +1034,21 @@ namespace housing {
   }
 
   void process() {
-    if (housingActive()) {
-      expireTransferOffers();
-      processNpcItems();
-      processContainers();
-      processGuildServices();
-      processPolls();
-      processTrophies();
-      processYards();
+    if (!housingActive()) {
+      return;
+    }
+    // Outside any player's request nobody else catches what these throw, and a database out of reach must not take the zone with it.
+    constexpr std::pair<const char *, void (*)()> passes[] = {
+      {"transfer offers", expireTransferOffers}, {"NPC items", processNpcItems}, {"containers", processContainers},
+      {"guild services", processGuildServices}, {"polls", processPolls}, {"trophies", processTrophies}, {"yards", processYards},
+    };
+    for (const auto &[name, pass] : passes) {
+      try {
+        pass();
+      }
+      catch (const std::exception &error) {
+        LogError("Housing: the pass over the {} failed: {}", name, error.what());
+      }
     }
   }
 }

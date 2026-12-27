@@ -446,11 +446,15 @@ namespace housing {
   void processUpkeep() {
     if (!passTimer.Enabled()) {
       passTimer.Start(passMilliseconds);
-      chargeDueUpkeep();
+    }
+    else if (!passTimer.Check()) {
       return;
     }
-    if (passTimer.Check()) {
+    try {
       chargeDueUpkeep();
+    }
+    catch (const std::exception &error) {
+      LogError("Housing: the upkeep pass failed and is tried again at the next: {}", error.what());
     }
   }
 }
