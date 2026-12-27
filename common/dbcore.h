@@ -42,6 +42,7 @@ public:
 	void TransactionRollback();
 	// Whether an outermost commit has failed since this was last asked: what was changed in memory along with it is not saved.
 	bool TakeCommitFailure() { return std::exchange(m_commit_failed, false); }
+	bool HasCommitFailure() const { return m_commit_failed; }
 
 	// A transaction scope: begun on construction, ended by Commit, and rolled back by the destructor when the scope
 	// is left any other way, so an early return never leaves a transaction open. Scopes nest as the calls do.

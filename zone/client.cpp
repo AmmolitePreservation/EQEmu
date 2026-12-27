@@ -993,7 +993,7 @@ void Client::RemoveExpendedAA(int aa_id)
 }
 
 bool Client::Save(uint8 iCommitNow) {
-	if(!ClientDataLoaded() || m_discarded)
+	if(!ClientDataLoaded() || !MemoryStands())
 		return false;
 
 	BenchTimer timer;

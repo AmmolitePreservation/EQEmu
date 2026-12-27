@@ -493,7 +493,9 @@ public:
 	};
 
 	/* New PP Save Functions */
-	bool SaveCurrency(){ return !m_discarded && database.SaveCharacterCurrency(this->CharacterID(), &m_pp); }
+	bool SaveCurrency(){ return MemoryStands() && database.SaveCharacterCurrency(this->CharacterID(), &m_pp); }
+	// Whether what this session holds may be written: not after an act of it was not saved, nor while one is unanswered.
+	bool MemoryStands() const { return !m_discarded && !database.HasCommitFailure(); }
 	bool SaveAA();
 	void RemoveExpendedAA(int aa_id);
 
@@ -2013,7 +2015,7 @@ protected:
 	void CalcEdibleBonuses(StatBonuses* newbon);
 	void MakeBuffFadePacket(uint16 spell_id, int slot_id, bool send_message = true);
 	bool client_data_loaded;
-	bool m_discarded = false; // an act was not saved: the database holds the character, this session writes nothing more
+	bool m_discarded = false;
 
 
 	void FinishAlternateAdvancementPurchase(AA::Rank *rank, bool ignore_cost, bool send_message_and_save);
