@@ -1108,8 +1108,10 @@ bool GuildBankManager::DeleteItem(uint32 guild_id, uint16 area, uint16 slot_id, 
 		return true;
 	}
 
+	if (!ItemLayer::SetCharges(database, item.guid, static_cast<int16>(item.quantity - quantity))) {
+		return false;
+	}
 	item.quantity -= quantity;
-	ItemLayer::SetCharges(database, item.guid, static_cast<int16>(item.quantity));
 	SendGuildBankItemUpdate(guild_id, slot_id, area, true, c);
 
 	return true;
@@ -1149,8 +1151,16 @@ bool GuildBankManager::MergeStacks(uint32 guild_id, uint16 slot_id, Client* c)
 
 	std::ranges::sort(queue.begin(), queue.end(), [](auto &a, auto &b) { return a->quantity < b->quantity; });
 
-	// The absorbed stacks' retirements, their side rows and the charges are one merge.
+	// The absorbed stacks' retirements, their side rows and the charges are one merge; one that fails leaves the bank as its rows hold it.
 	DBcore::Transaction transaction(database);
+	auto failed = [&](const ItemGUID &guid) {
+		LogError("Guild [{}]'s bank could not merge item [{}] into slot [{}]", guild_id, ItemGUIDText(guid), slot_id);
+		transaction.Rollback();
+		Reload(guild_id);
+		SendGuildBank(c);
+		return false;
+	};
+	std::vector<std::pair<int32, bool>> changed_slots;
 	for (auto *source : queue) {
 		const int32 room = stack_size - target->quantity;
 		if (room <= 0) {
@@ -1159,24 +1169,32 @@ bool GuildBankManager::MergeStacks(uint32 guild_id, uint16 slot_id, Client* c)
 
 		if (source->quantity <= room) {
 			// An absorbed stack's row retires and its side row goes.
+			if (!ItemLayer::RetireRow(database, source->guid, ItemRetirement::Stacked) || !GuildBankRepository::DeleteOne(database, source->id)) {
+				return failed(source->guid);
+			}
 			target->quantity += source->quantity;
-			ItemLayer::RetireRow(database, source->guid, ItemRetirement::Stacked);
-			GuildBankRepository::DeleteOne(database, source->id);
-			const int32 slot = source->slot;
-			*source = GuildBankRepository::GuildBankItem{};
-			SendGuildBankItemUpdate(guild_id, slot, GuildBankMainArea, false, c);
+			changed_slots.emplace_back(source->slot, false);
 			continue;
 		}
 
 		source->quantity -= room;
 		target->quantity += room;
-		ItemLayer::SetCharges(database, source->guid, static_cast<int16>(source->quantity));
-		SendGuildBankItemUpdate(guild_id, source->slot, GuildBankMainArea, true, c);
+		if (!ItemLayer::SetCharges(database, source->guid, static_cast<int16>(source->quantity))) {
+			return failed(source->guid);
+		}
+		changed_slots.emplace_back(source->slot, true);
 	}
 
-	ItemLayer::SetCharges(database, target->guid, static_cast<int16>(target->quantity));
-	transaction.Commit();
-	SendGuildBankItemUpdate(guild_id, slot_id, GuildBankMainArea, true, c);
+	if (!ItemLayer::SetCharges(database, target->guid, static_cast<int16>(target->quantity)) || !transaction.Commit()) {
+		return failed(target->guid);
+	}
+	changed_slots.emplace_back(slot_id, true);
+	for (const auto &[slot, holds] : changed_slots) {
+		SendGuildBankItemUpdate(guild_id, slot, GuildBankMainArea, holds, c);
+		if (!holds) {
+			main_area[slot] = GuildBankRepository::GuildBankItem{};
+		}
+	}
 
 	return true;
 }
@@ -1230,9 +1248,11 @@ bool GuildBankManager::SplitStack(uint32 guild_id, uint16 slot_id, uint32 quanti
 		return false;
 	}
 
+	if (!ItemLayer::SetCharges(database, source.guid, static_cast<int16>(source.quantity - quantity)) || !transaction.Commit()) {
+		LogError("Guild [{}]'s bank could not split [{}] off item [{}]", guild_id, quantity, ItemGUIDText(source.guid));
+		return false;
+	}
 	source.quantity -= quantity;
-	ItemLayer::SetCharges(database, source.guid, static_cast<int16>(source.quantity));
-	transaction.Commit();
 	main_area[new_slot] = new_item;
 	SendGuildBankItemUpdate(guild_id, slot_id, GuildBankMainArea, true, c);
 	SendGuildBankItemUpdate(guild_id, new_slot, GuildBankMainArea, true, c);

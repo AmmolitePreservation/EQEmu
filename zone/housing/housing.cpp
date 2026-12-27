@@ -210,12 +210,14 @@ namespace housing {
       for (const auto &[id, property] : properties) {
         std::optional<CharacterIdentity> owner;
         if (property.owner_character_id) {
+          // A deleted owner's plot stays theirs until its upkeep reclaims it (decisions.md Q19); everyone else's go on.
           auto found = identities.find(property.owner_character_id);
           if (found == identities.end()) {
-            problems.push_back(fmt::format("property [{}] is owned by character [{}], which does not exist", id, property.owner_character_id));
-            continue;
+            LogError("Housing: property [{}] is owned by character [{}], which does not exist; it is sent without an owner's name", id, property.owner_character_id);
           }
-          owner = found->second;
+          else {
+            owner = found->second;
+          }
         }
         fields[id] = RecordFields{
           recordGuildOf(property, owner),
@@ -371,8 +373,9 @@ namespace housing {
       for (const auto &holder : propertiesById(holders)) {
         holderOwners[holder.id] = holder.owner_character_id;
       }
-      for (uint32 id : holders) {
-        sendMessage(client, OP_RealEstateItemList, itemList(id, holderOwners.at(id), items, instances, itemOwnerIdentities));
+      // A holder deleted since the session was built has no list; its removal is on the way.
+      for (const auto &[id, ownerId] : holderOwners) {
+        sendMessage(client, OP_RealEstateItemList, itemList(id, ownerId, items, instances, itemOwnerIdentities));
       }
     }
 

@@ -200,6 +200,8 @@ namespace housing {
       return;
     }
     std::string name;
+    std::string ownerName;
+    std::set<uint32> below;
     try {
       Session *state = session(client);
       if (!state) {
@@ -215,8 +217,21 @@ namespace housing {
       checkRecipient(client, plot, lookupWith(*state, fresh, plot));
       checkEscrowCurrencies(plotId);
       query(database, fmt::format("UPDATE real_estate_properties SET owner_character_id = {}, revision = revision + 1 WHERE id = {}", client->CharacterID(), plotId));
-      transaction.commit();
+      // Its houses and crates go with it, and what the owner placed there: Live's records name no placer where the owner placed the
+      // item, so they are the new owner's.
+      below = descendants(database, plotId);
+      std::set<uint32> holders(below);
+      holders.insert(plotId);
+      query(database, fmt::format("UPDATE real_estate_properties SET owner_character_id = {}, revision = revision + 1 WHERE id IN ({}) AND owner_character_id = {}",
+        client->CharacterID(), idList(holders), offer->ownerCharacterId));
+      query(database, fmt::format(
+        "UPDATE real_estate_items r JOIN item_instances i ON i.guid_first = r.guid_first AND i.guid_second = r.guid_second AND i.guid_third = r.guid_third "
+        "SET r.owner_character_id = {} WHERE i.holder_type = 'real_estate' AND i.holder_id IN ({}) AND r.owner_character_id = {}",
+        client->CharacterID(), idList(holders), offer->ownerCharacterId));
       name = propertyName(plotId);
+      const auto identities = characterIdentities({offer->ownerCharacterId});
+      ownerName = identities.count(offer->ownerCharacterId) ? identities.at(offer->ownerCharacterId).name : std::string();
+      transaction.commit();
     }
     catch (const TransferRefusal &refusal) {
       LogHousing("Refused [{}]'s acceptance of property [{}]: {}", client->GetCleanName(), plotId, refusal.what());
@@ -235,14 +250,16 @@ namespace housing {
       }
       return;
     }
-    const auto identities = characterIdentities({offer->ownerCharacterId});
-    const std::string ownerName = identities.count(offer->ownerCharacterId) ? identities.at(offer->ownerCharacterId).name : std::string();
     client->MessageString(Chat::White, recipientReceived, ownerName.c_str(), name.c_str());
     if (owner) {
       owner->MessageString(Chat::White, ownerTransferred, name.c_str(), client->GetName());
     }
     LogHousing("Property [{}] passed from character [{}] to [{}]", plotId, offer->ownerCharacterId, client->GetCleanName());
-    sendPropertyChanged(plotId, PropertyChangedPayload{offer->ownerCharacterId, client->CharacterID(), 0, 0});
+    below.insert(plotId);
+    for (uint32 id : below) {
+      sendPropertyChanged(id, PropertyChangedPayload{offer->ownerCharacterId, client->CharacterID(), 0, 0});
+      sendItemListChanged(id, {});
+    }
   }
 
   // Only the owner is told: the recipient's offer dialog closes by itself at 300 s and prints the line itself (STT-21).

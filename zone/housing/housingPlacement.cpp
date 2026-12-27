@@ -64,7 +64,7 @@ namespace housing {
     struct View {
       std::map<uint32, Property> properties;
       std::map<uint32, std::vector<PlacedItem>> rows;
-      const Session *state = nullptr;
+      std::map<uint32, AccessList> lists;
 
       PropertyLookup lookup() const {
         return [this](uint32 id) -> const Property * {
@@ -74,7 +74,10 @@ namespace housing {
       }
 
       AccessListLookup listOf() const {
-        return state->accessLookup();
+        return [this](uint32 id) -> const AccessList * {
+          auto found = lists.find(id);
+          return found == lists.end() ? nullptr : &found->second;
+        };
       }
 
       std::vector<const Property *> childrenOf(uint32 id) const {
@@ -108,7 +111,6 @@ namespace housing {
 
     View viewOf(const Session &state, const std::set<uint32> &focus) {
       View view;
-      view.state = &state;
       view.properties = state.properties;
       std::set<uint32> loaded(focus);
       for (auto &property : propertiesById(focus)) {
@@ -132,6 +134,16 @@ namespace housing {
       for (auto &row : itemsOf(loaded)) {
         view.rows[row.property_id].push_back(row);
       }
+      // The access lists too: another zone may have changed them since this one's session was built.
+      std::set<uint32> judged(loaded);
+      for (uint32 id : loaded) {
+        for (uint32 parent = view.at(id).parent_id; parent && view.properties.count(parent); parent = view.at(parent).parent_id) {
+          if (!judged.insert(parent).second) {
+            break;
+          }
+        }
+      }
+      view.lists = accessLists(judged);
       return view;
     }
 
@@ -257,7 +269,11 @@ namespace housing {
       request.propertyId = candidate.row->property_id;
       request.recordId = candidate.row->id;
       request.quantity = 0;
+      const uint32 lockedCarried = candidate.carried ? candidate.carried->id : 0;
       candidate = rowCandidate(state, request);
+      if ((candidate.carried ? candidate.carried->id : 0) != lockedCarried) {
+        throw ItemRefusal(ItemResult::failed, fmt::format("record [{}] carries another property than the one locked", candidate.row->id));
+      }
       const int16 charges = candidate.instance->GetCharges();
       if (candidate.instance->IsStackable() && quantity > static_cast<uint32>(std::max<int16>(charges, 1))) {
         throw ItemRefusal(ItemResult::failed, fmt::format("record [{}]'s stack of [{}] can no longer give [{}]", candidate.row->id, charges, quantity));
@@ -681,6 +697,9 @@ namespace housing {
       if (std::isnan(transform.x) || std::isnan(transform.y) || std::isnan(transform.z)) {
         throw ItemRefusal(ItemResult::failed, "the commit's position is not a number");
       }
+      if (!candidate.tail || !candidate.tail->placeable) {
+        throw ItemRefusal(ItemResult::notPlaceable, fmt::format("item [{}] is not placeable", candidate.item->ID));
+      }
       if (!scaleAllowed(transform.scale, candidate.tail->placeableScaleMin, candidate.tail->placeableScaleMax)) {
         throw ItemRefusal(ItemResult::failed, fmt::format("scale [{}] is outside [{}, {}]", transform.scale, candidate.tail->placeableScaleMin, candidate.tail->placeableScaleMax));
       }
@@ -704,6 +723,9 @@ namespace housing {
         std::set<uint32> lockIds{destinationId};
         if (candidate.row) {
           lockIds.insert(candidate.row->property_id);
+        }
+        if (candidate.carried) {
+          lockIds.insert(candidate.carried->id);
         }
         const Property destination = lockProperties(lockIds).at(destinationId);
         rereadRow(state, candidate, quantity);
@@ -795,6 +817,10 @@ namespace housing {
         std::set<uint32> lockIds{destinationId};
         if (candidate.row) {
           lockIds.insert(candidate.row->property_id);
+        }
+        // The house or crate it is, too: someone inside may be putting an item into what is about to count as empty.
+        if (candidate.carried) {
+          lockIds.insert(candidate.carried->id);
         }
         const Property destination = lockProperties(lockIds).at(destinationId);
         rereadRow(state, candidate, quantity);
@@ -998,6 +1024,9 @@ namespace housing {
       for (const PlacedItem &row : rows) {
         if ((placedOnly && !row.placed) || row.carried_property_id == destinationId) {
           continue;
+        }
+        if (row.carried_property_id) {
+          lockedProperty(database, row.carried_property_id);
         }
         Candidate candidate = bulkCandidate(row);
         // A house that holds items stays where it is; an empty one moves like any item (Live, AUD-42).
@@ -1454,6 +1483,9 @@ namespace housing {
       Transaction transaction(database);
       const Property holder = lockedProperty(database, candidate.row->property_id);
       candidate = rowCandidate(*state, request);
+      if (candidate.carried) {
+        candidate.carried = lockedProperty(database, candidate.carried->id);
+      }
       taken = *candidate.row;
       const uint32 quantity = movingQuantity(candidate, request, false);
       // Live adds a stackable item to a carried stack with room, free slot or none; the stack keeps its GUID (PLC-27).
@@ -1674,6 +1706,7 @@ namespace housing {
       const uint32 outgoingHouseId = outgoing.carried->id;
       std::set<uint32> focus{yard.id, outgoingHouseId, storedPropertyId};
       if (candidate.carried) {
+        candidate.carried = lockedProperty(database, candidate.carried->id);
         focus.insert(candidate.carried->id);
       }
       View view = viewOf(*state, focus);
@@ -1723,6 +1756,7 @@ namespace housing {
       }
 
       incoming = *incomingRow;
+      incoming.owner_character_id = candidate.kind == CarriedKind::guildHall ? 0 : incomingRow->owner_character_id;
       incoming.property_id = yard.id;
       incoming.placed = 1;
       incoming.heading = outgoingRow->heading;

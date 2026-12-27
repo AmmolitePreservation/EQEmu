@@ -33,7 +33,9 @@ public:
 	MySQLRequestResult QueryDatabaseMulti(const std::string &query);
 	// Transactions nest: only the outermost Begin starts one and only the outermost Commit ends it, since MySQL commits
 	// an open transaction when it sees a second START TRANSACTION; a Rollback at any depth makes the outermost Commit
-	// roll back instead.
+	// roll back instead. A transaction reads what others have committed at each statement, so what is read after waiting for
+	// a row lock is what the lock's last holder left. A connection lost inside one fails every statement up to its end: the
+	// server rolled the transaction back, and a new connection would commit the rest of it piece by piece.
 	void TransactionBegin();
 	MySQLRequestResult TransactionCommit();
 	void TransactionRollback();
@@ -109,6 +111,7 @@ private:
 	MYSQL*  mysql;
 	int     m_transaction_depth{0};
 	bool    m_transaction_failed{false};
+	bool    m_transaction_lost{false};
 	bool    mysqlOwner;
 	Mutex   *m_mutex;
 	eStatus pStatus;

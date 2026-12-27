@@ -397,7 +397,7 @@ namespace housing {
     const auto daily = netDailyCost(upkeepCostItems(database, content, plot, contents));
     const UpkeepCharge charge = applyCharge(readBalances(database, plot.id), daily, upkeepPercent(database, content, hostZoneOf(database, content, plot)), elapsed);
     writeBalances(database, plot.id, charge.balances);
-    query(database, fmt::format("UPDATE real_estate_properties SET upkeep_settled_at = FROM_UNIXTIME({}) WHERE id = {}", now, plot.id));
+    query(database, fmt::format("UPDATE real_estate_properties SET upkeep_settled_at = FROM_UNIXTIME({}) WHERE id = {}", std::max(now, static_cast<int64>(plot.upkeep_settled_at)), plot.id));
     return charge;
   }
 

@@ -463,7 +463,9 @@ namespace housing {
       releasePlot(database, plotId);
       leaving = rows;
       PurseGuard purse(client);
-      const bool sellerOwns = guildPlot ? guild == activeGuildId(plot) : plot.owner_character_id == client->CharacterID();
+      // A GM who may not sell it as a member acts for the guild, and the leader is paid (AUD-27).
+      const bool sellerOwns = guildPlot ? guild == activeGuildId(plot) && guild_mgr.CheckPermission(guild, client->GuildRank(), GUILD_ACTION_REAL_ESTATE_GUILD_PLOT_SELL)
+        : plot.owner_character_id == client->CharacterID();
       if (sellerOwns) {
         if (payout.copper) {
           client->AddMoneyToPP(payout.copper, false);
@@ -609,10 +611,12 @@ namespace housing {
     bool leaderActs = false;
     try {
       // The deletion that follows refuses a guild whose bank holds items; its plots stay with it then.
+      Transaction transaction(database);
+      // The guild's row, as a plot's purchase and the guild bank hold it.
+      query(database, fmt::format("SELECT id FROM guilds WHERE id = {} FOR UPDATE", guildId));
       if (GuildBankRepository::CountGuildItems(database, guildId) != 0) {
         return false;
       }
-      Transaction transaction(database);
       const auto owned = RealEstatePropertiesRepository::GetWhere(database, fmt::format("guild_id = {} ORDER BY id", guildId));
       if (owned.empty()) {
         return true;

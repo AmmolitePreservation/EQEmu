@@ -54,6 +54,7 @@ namespace housing {
       Timer timer;
       bool guildOptedIn = false;
       bool editsGuildTrophies = false;
+      uint32 editedGuildId = 0;
       bool holdsAny() const {
         return std::any_of(slots.begin(), slots.end(), [](const TrophySlot &slot) { return !slot.empty(); });
       }
@@ -473,6 +474,13 @@ namespace housing {
     if (!state) {
       return;
     }
+    // The old guild's edit lock would hold its other officers off until this character logs out.
+    if (state->editsGuildTrophies) {
+      GuildTrophyRequestPayload release = guildRequest(client, GuildTrophyAction::unlock);
+      release.guildId = state->editedGuildId;
+      askWorld(release);
+      state->editsGuildTrophies = false;
+    }
     state->guildOptedIn = false;
     sendGuildTrophies(client);
     client->CalcBonuses();
@@ -586,6 +594,7 @@ namespace housing {
       return;
     }
     state->editsGuildTrophies = static_cast<GuildTrophyLockAnswer>(lock.answer) == GuildTrophyLockAnswer::granted;
+    state->editedGuildId = lock.guildId;
     switch (static_cast<GuildTrophyLockAnswer>(lock.answer)) {
       case GuildTrophyLockAnswer::granted:
         sendEditLock(client, true);

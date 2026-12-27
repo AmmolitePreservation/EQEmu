@@ -99,7 +99,10 @@ BEGIN NOT ATOMIC
     ('qeytoqrg', 208, 'IT20017', 161, 468, 176, -7.8, 384, 100, 7303),
     ('qey2hh1', 201, 'OBP_LOTSQUARE', 160, -6862, -2900, 2, 0, 100, 7401),
     ('qey2hh1', 202, 'OBP_LOTSQUARE', 160, -8972, -1961, -2, 0, 100, 7402),
-    ('qey2hh1', 203, 'DOOR1', 161, -6866.3, -2872, 11.5, 256, 100, 7401);
+    ('qey2hh1', 203, 'DOOR1', 161, -6866.3, -2872, 11.5, 256, 100, 7401),
+    -- The slope buries both borders' stones there, so the places sell at a sign by the door.
+    ('qey2hh1', 204, 'IT23418', 160, -6853.5, -2870, 15.5, 0, 100, 7401),
+    ('qey2hh1', 205, 'IT23418', 160, -8963.5, -1931.8, 5, 0, 100, 7402);
   CREATE TEMPORARY TABLE starter_row AS SELECT * FROM doors WHERE zone = 'neighborhood' AND version = 0 AND name = 'OBP_LOTSQUARE' ORDER BY doorid LIMIT 1;
   SET @doorId = (SELECT MAX(id) FROM doors);
   FOR new_door IN (SELECT * FROM starter_door) DO

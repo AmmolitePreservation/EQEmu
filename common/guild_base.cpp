@@ -549,6 +549,9 @@ uint32 BaseGuildManager::UpdateDbCreateGuild(std::string name, uint32 leader)
 bool BaseGuildManager::UpdateDbDeleteGuild(uint32 guild_id, bool local_delete, bool db_delete)
 {
 	auto const where_filter = fmt::format("guild_id = {}", guild_id);
+	// The checks and the deletion hold the guild's row, as a plot's purchase and the guild bank do.
+	DBcore::Transaction transaction(*m_db);
+	m_db->QueryDatabase(fmt::format("SELECT id FROM guilds WHERE id = {} FOR UPDATE", guild_id));
 	const int  bank_items   = GuildBankRepository::CountGuildItems(*m_db, guild_id);
 	if (db_delete) {
 		// A zone ends a guild's housing before it deletes the guild (housing::endGuildHousing); a later guild given this id would own what is left.
@@ -607,6 +610,10 @@ bool BaseGuildManager::UpdateDbDeleteGuild(uint32 guild_id, bool local_delete, b
 		GuildRanksRepository::DeleteWhere(*m_db, where_filter);
 		GuildPermissionsRepository::DeleteWhere(*m_db, where_filter);
 		GuildMembersRepository::DeleteWhere(*m_db, where_filter);
+		if (!transaction.Commit()) {
+			LogError("Guild id [{}] could not be deleted from the database", guild_id);
+			return false;
+		}
 		LogGuilds("Deleted guild [{}] from the database", guild_id);
 	}
 

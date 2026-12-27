@@ -95,6 +95,11 @@ MySQLRequestResult DBcore::QueryDatabase(const char *query, uint32 querylen, boo
 
 	LockMutex lock(m_mutex);
 
+	if (m_transaction_depth > 0 && m_transaction_lost) {
+		LogError("The connection was lost inside a transaction; not run [{}]", query);
+		return MySQLRequestResult(nullptr, 0, 0, 0, 0, CR_SERVER_LOST, strcpy(new char[64], "the transaction's connection was lost"));
+	}
+
 	// Reconnect if we are not connected before hand.
 	if (pStatus != Connected) {
 		Open();
@@ -111,7 +116,10 @@ MySQLRequestResult DBcore::QueryDatabase(const char *query, uint32 querylen, boo
 		// error appears to be a disconnect error, may need to try again.
 		if (errorNumber == CR_SERVER_LOST || errorNumber == CR_SERVER_GONE_ERROR) {
 
-			if (retryOnFailureOnce) {
+			if (m_transaction_depth > 0) {
+				m_transaction_lost = true;
+			}
+			else if (retryOnFailureOnce) {
 				LogInfo("Database Error: Lost connection, attempting to recover");
 				MySQLRequestResult requestResult = QueryDatabase(query, querylen, false);
 
@@ -188,7 +196,8 @@ void DBcore::TransactionBegin()
 {
 	if (m_transaction_depth == 0) {
 		m_transaction_failed = false;
-		QueryDatabase("START TRANSACTION");
+		QueryDatabase("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
+		m_transaction_lost = !QueryDatabase("START TRANSACTION").Success();
 	}
 
 	m_transaction_depth++;
@@ -207,9 +216,9 @@ MySQLRequestResult DBcore::TransactionCommit()
 		return MySQLRequestResult(nullptr);
 	}
 
-	if (m_transaction_failed) {
+	if (m_transaction_failed || m_transaction_lost) {
 		QueryDatabase("ROLLBACK");
-		return MySQLRequestResult(nullptr, 0, 0, 0, 0, 0, strcpy(new char[64], "an inner transaction rolled back"));
+		return MySQLRequestResult(nullptr, 0, 0, 0, 0, 0, strcpy(new char[64], m_transaction_lost ? "the transaction's connection was lost" : "an inner transaction rolled back"));
 	}
 
 	return QueryDatabase("COMMIT");

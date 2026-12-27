@@ -7746,6 +7746,9 @@ void Client::Handle_OP_GuildBank(const EQApplicationPacket *app)
 		return;
 	}
 
+	// One action holds the guild's row: the bank can be open in several zones at once, and each reads it under that lock.
+	DBcore::Transaction bank_action(database);
+	database.QueryDatabase(fmt::format("SELECT id FROM guilds WHERE id = {} FOR UPDATE", GuildID()));
 	GuildBanks->Reload(GuildID());
 
 	// RoF2 holds a housing hall's bank to the hall's guild itself, by the zone id's instance bit (ACC-7); this check is the server's own (ACC-6).
@@ -8029,6 +8032,10 @@ void Client::Handle_OP_GuildBank(const EQApplicationPacket *app)
 			Message(Chat::Red, "Unexpected GuildBank action.");
 			LogError("Received unexpected guild bank action code [{}] from [{}]", Action, GetName());
 		}
+	}
+
+	if (!bank_action.Commit()) {
+		LogError("Character [{}]'s guild bank action [{}] was not saved", CharacterID(), Action);
 	}
 }
 

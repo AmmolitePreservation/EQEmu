@@ -577,8 +577,9 @@ namespace housing {
       Transaction transaction(database);
       lockedProperty(database, propertyId);
       // The record was judged before the lock; another zone may have taken it since (AUD-32).
-      const auto current = placedItem(propertyId, recordId);
-      if (!current || current->guid != mailed.guid) {
+      const auto current = locate(client, *state, propertyId, recordId);
+      if (!current || current->item.guid != mailed.guid
+        || mailToOwnerResult(mailFacts(client, current->item, *current->holder, current->carried.has_value(), state->lookup(), state->accessLookup())) != ItemResult::success) {
         LogHousing("Record [{}] of property [{}] changed before [{}]'s Mail to Owner locked it", recordId, propertyId, client->GetCleanName());
         sendItemResult(client, ItemResult::failed);
         return;
