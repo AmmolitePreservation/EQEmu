@@ -1000,14 +1000,23 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 	},
 	ManifestEntry{
 		.version = 23,
-		.description = "2026_12_27_zone_points_swapped_numbers",
-		.check = "SELECT id FROM zone_points WHERE (zone = 'cabwest' AND number = 7 AND ROUND(y) = 869) OR (zone = 'highkeep' AND number = 1 AND y = 63) OR (zone = 'skyfire' AND number = 2 AND y = -1089)",
+		.description = "2026_12_27_zone_points_as_live",
+		.check = "SELECT id FROM zone_points WHERE (zone = 'cabwest' AND number = 7 AND ROUND(y) = 869) OR (zone = 'highkeep' AND number = 1 AND y = 63) OR (zone = 'skyfire' AND number = 2 AND y = -1089) OR target_heading = 462",
 		.condition = "not_empty",
 		.match = "",
 		.sql =
 			R"(UPDATE zone_points SET number = IF(number = 7, 8, 7) WHERE zone = 'cabwest' AND ((number = 7 AND ROUND(y) = 869) OR (number = 8 AND ROUND(y) = 687));
 UPDATE zone_points SET number = IF(number = 1, 2, 1) WHERE zone = 'highkeep' AND ((number = 1 AND y = 63) OR (number = 2 AND y = -90));
 UPDATE zone_points SET number = IF(number = 2, 3, 2) WHERE zone = 'skyfire' AND ((number = 2 AND y = -1089) OR (number = 3 AND y = -1199));
+UPDATE zone_points SET target_heading = 999 WHERE target_heading = 462;
+UPDATE zone_points SET target_y = -2210, target_x = 874, target_heading = 384 WHERE zone = 'shadowhaven' AND number = 4 AND target_zone_id = 156;
+UPDATE zone_points SET target_y = -649, target_x = -73, target_z = 5, target_heading = 999 WHERE zone = 'everfrost' AND number = 1 AND target_zone_id = 29;
+INSERT INTO zone_points (zone, number, y, x, z, target_y, target_x, target_z, target_heading, target_zone_id)
+SELECT * FROM (
+  SELECT 'arena' AS zone, 1 AS number, -663 AS y, 17 AS x, -8 AS z, 2353 AS target_y, 2676 AS target_x, 96 AS target_z, 510 AS target_heading, 51 AS target_zone_id
+  UNION ALL SELECT 'everfrost', 4, 4756, -4157, -92, 4733, -4158, -97, 999, 30
+  UNION ALL SELECT 'shadowhaven', 12, 250, -75, -263, -675, 431, -340, 999, 156
+) added WHERE NOT EXISTS (SELECT 1 FROM zone_points p WHERE p.zone = added.zone AND p.number = added.number);
 )",
 		.content_schema_update = true,
 	},
