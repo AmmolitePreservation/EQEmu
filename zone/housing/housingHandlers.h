@@ -1,6 +1,7 @@
 #ifndef EQEMU_ZONE_HOUSING_HOUSING_HANDLERS_H
 #define EQEMU_ZONE_HOUSING_HOUSING_HANDLERS_H
 
+#include "housingItems.h"
 #include "housingStore.h"
 #include "housingWire.h"
 
