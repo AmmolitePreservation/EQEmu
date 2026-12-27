@@ -2110,6 +2110,43 @@ ZonePoint* Zone::GetClosestZonePoint(const glm::vec3& location, uint32 to, Clien
 	return closest_zp;
 }
 
+// The client crosses a line by its number and asks for that line's own target, with its own place for a 999999 in it.
+ZonePoint* Zone::GetZonePointByTarget(uint32 to, const glm::vec3& target) {
+	ZonePoint* found = nullptr;
+	int most_named = 0;
+
+	LinkedListIterator<ZonePoint*> iterator(zone_point_list);
+	iterator.Reset();
+	while (iterator.MoreElements()) {
+		ZonePoint* zp = iterator.GetData();
+		iterator.Advance();
+		if (zp->target_zone_id != to) {
+			continue;
+		}
+
+		int named = 0;
+		bool same = true;
+		const std::pair<float, float> places[] = {
+			{zp->target_x, target.x},
+			{zp->target_y, target.y},
+			{zp->target_z, target.z}
+		};
+		for (const auto& [own, asked] : places) {
+			if (std::abs(own) == 999999) {
+				continue;
+			}
+			named++;
+			same = same && std::abs(own - asked) < 1.0f;
+		}
+		if (same && named > most_named) {
+			found = zp;
+			most_named = named;
+		}
+	}
+
+	return found;
+}
+
 ZonePoint* Zone::GetClosestZonePoint(const glm::vec3& location, const char* to_name, Client* client, float max_distance) {
 	if(to_name == nullptr)
 		return GetClosestZonePointWithoutZone(location.x, location.y, location.z, max_distance);

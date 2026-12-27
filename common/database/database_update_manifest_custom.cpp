@@ -998,6 +998,19 @@ WHERE (s.`row_class` = 'exact' OR (s.`row_class` = 'unsettled' AND g.`recipe_id`
 )",
 		.content_schema_update = true,
 	},
+	ManifestEntry{
+		.version = 23,
+		.description = "2026_12_27_zone_points_swapped_numbers",
+		.check = "SELECT id FROM zone_points WHERE (zone = 'cabwest' AND number = 7 AND ROUND(y) = 869) OR (zone = 'highkeep' AND number = 1 AND y = 63) OR (zone = 'skyfire' AND number = 2 AND y = -1089)",
+		.condition = "not_empty",
+		.match = "",
+		.sql =
+			R"(UPDATE zone_points SET number = IF(number = 7, 8, 7) WHERE zone = 'cabwest' AND ((number = 7 AND ROUND(y) = 869) OR (number = 8 AND ROUND(y) = 687));
+UPDATE zone_points SET number = IF(number = 1, 2, 1) WHERE zone = 'highkeep' AND ((number = 1 AND y = 63) OR (number = 2 AND y = -90));
+UPDATE zone_points SET number = IF(number = 2, 3, 2) WHERE zone = 'skyfire' AND ((number = 2 AND y = -1089) OR (number = 3 AND y = -1199));
+)",
+		.content_schema_update = true,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,

@@ -335,7 +335,8 @@ void CheatManager::ProcessMovementHistory(const EQApplicationPacket *app)
 				SetExemptStatus(Port, true);
 				break;
 			case UpdateMovementType::TeleportA:
-				if (index != 0) {
+				// a line inside the zone is recorded as the line, the place before and the place after
+				if (index != 0 && !GetExemptStatus(Port)) {
 					glm::vec3 from = glm::vec3(
 						m_MovementHistory[index - 1].X,
 						m_MovementHistory[index - 1].Y,

@@ -149,6 +149,15 @@ void Client::Handle_OP_ZoneChange(const EQApplicationPacket *app) {
 				SendZoneCancel(zc);
 				return;
 			}
+
+			ZonePoint* crossed = zone->GetZonePointByTarget(target_zone_id, glm::vec3(zc->x, zc->y, zc->z));
+			if (crossed) {
+				zone_point = crossed;
+			}
+			else {
+				// an old zone file keeps the target in the line's own name, so no row has it
+				LogZoning("Client [{}] asked for [{}] [{}] [{}], which no zone point to zone id [{}] has; taking the closest, number [{}]", GetCleanName(), zc->x, zc->y, zc->z, target_zone_id, zone_point->number);
+			}
 		}
 	}
 

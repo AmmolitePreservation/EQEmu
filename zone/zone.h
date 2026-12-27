@@ -348,6 +348,7 @@ public:
 
 	WaterMap *watermap;
 	ZonePoint *GetClosestZonePoint(const glm::vec3 &location, uint32 to, Client *client, float max_distance = 40000.0f);
+	ZonePoint *GetZonePointByTarget(uint32 to, const glm::vec3 &target);
 	ZonePoint *GetClosestZonePointWithoutZone(float x, float y, float z, float max_distance = 40000.0f);
 
 	Timer GetInitgridsTimer();
