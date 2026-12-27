@@ -993,7 +993,7 @@ void Client::RemoveExpendedAA(int aa_id)
 }
 
 bool Client::Save(uint8 iCommitNow) {
-	if(!ClientDataLoaded())
+	if(!ClientDataLoaded() || m_discarded)
 		return false;
 
 	BenchTimer timer;
@@ -3323,7 +3323,30 @@ void Client::Kick(const std::string &reason) {
 // What an act changed in memory was not saved: the player logs in again, to what the database holds.
 void Client::ReloadAfterFailedSave(const char *act)
 {
+	if (m_discarded) {
+		return;
+	}
+
 	LogError("Character [{}]'s {} was not saved; the character is disconnected and loads from the database again", CharacterID(), act);
+	m_discarded = true;
+
+	// Coin in the trade window is in no row while it lies there.
+	if (trade->pp || trade->gp || trade->sp || trade->cp) {
+		const auto returned = database.QueryDatabase(
+			fmt::format(
+				"UPDATE character_currency SET platinum = platinum + {}, gold = gold + {}, silver = silver + {}, copper = copper + {} WHERE id = {}",
+				trade->pp, trade->gp, trade->sp, trade->cp, CharacterID()
+			)
+		);
+		if (!returned.Success()) {
+			LogError(
+				"Character [{}]'s coin from the trade window was not returned: [{}] platinum [{}] gold [{}] silver [{}] copper",
+				CharacterID(), trade->pp, trade->gp, trade->sp, trade->cp
+			);
+		}
+		trade->pp = trade->gp = trade->sp = trade->cp = 0;
+	}
+
 	Kick(fmt::format("{} was not saved", act));
 }
 

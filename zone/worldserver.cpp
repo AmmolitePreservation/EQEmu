@@ -4129,7 +4129,7 @@ void WorldServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p)
 								in->buyer_name
 							);
 							if (!parcel_slots.empty()) {
-								seller->Kick("A barter sale was not saved");
+								seller->ReloadAfterFailedSave("barter sale");
 							}
 
 							in->action     = Barter_FailedTransaction;

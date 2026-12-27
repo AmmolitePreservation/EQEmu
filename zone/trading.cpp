@@ -500,6 +500,7 @@ void Client::FinishTrade(Mob* tradingWith, bool finalizer, void* event_entry, st
 			}
 			if (!transaction.Commit()) {
 				other->ReloadAfterFailedSave("trade");
+				ReloadAfterFailedSave("trade");
 			}
 			//Do not reset the trade here, done by the caller.
 		}
@@ -683,7 +684,9 @@ void Client::FinishTrade(Mob* tradingWith, bool finalizer, void* event_entry, st
 		}
 
 		handin_npc->ResetHandin();
-		transaction.Commit();
+		if (!transaction.Commit()) {
+			ReloadAfterFailedSave("hand-in");
+		}
 
 		for (auto &inst: insts) {
 			if (inst) {

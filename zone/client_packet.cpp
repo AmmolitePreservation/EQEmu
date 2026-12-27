@@ -497,7 +497,7 @@ void ClearMappedOpcode(EmuOpcode op)
 
 // client methods
 // An error that ends one player's request, such as a database out of reach, ends that player's session, not the zone. So
-// does a request whose changes were not saved: the player goes on from what the database holds.
+// does a request whose changes were not saved. Either way the player goes on from what the database holds.
 bool Client::RunHandler(void (Client::*handler)(const EQApplicationPacket *), const EQApplicationPacket *app)
 {
 	try {
@@ -511,7 +511,7 @@ bool Client::RunHandler(void (Client::*handler)(const EQApplicationPacket *), co
 	}
 	catch (const std::exception &error) {
 		LogError("Character [{}]'s [{}] failed: {}", CharacterID(), OpcodeManager::EmuToName(app->GetOpcode()), error.what());
-		Kick("a request failed");
+		ReloadAfterFailedSave(OpcodeManager::EmuToName(app->GetOpcode()));
 		return false;
 	}
 }
@@ -15390,8 +15390,14 @@ void Client::Handle_OP_TradeAcceptClick(const EQApplicationPacket *app)
 			else {
 				other->PlayerTradeEventLog(other->trade, trade);
 
+				// Both halves or neither.
+				DBcore::Transaction transaction(database);
 				FinishTrade(other);
 				other->FinishTrade(this);
+				if (!transaction.Commit()) {
+					other->ReloadAfterFailedSave("trade");
+					ReloadAfterFailedSave("trade");
+				}
 
 				other->trade->Reset();
 				trade->Reset();

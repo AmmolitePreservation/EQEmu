@@ -730,7 +730,10 @@ void Client::OnDisconnect(bool hard_disconnect) {
 	auto* o = trade->With();
 	if (o) {
 		LogTrading("Client disconnected during a trade. Returning their items");
-		FinishTrade(this);
+		// A discarded session's items are still in the database's trade slots, from where the next login returns them.
+		if (!m_discarded) {
+			FinishTrade(this);
+		}
 
 		if (o->IsClient()) {
 			o->CastToClient()->FinishTrade(o);
