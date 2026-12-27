@@ -223,7 +223,7 @@ MySQLRequestResult DBcore::TransactionCommit()
 	}
 
 	// Not tried again: on a new connection there is nothing left to commit, and it would answer that all is well.
-	auto committed = QueryDatabase("COMMIT", false);
+	auto committed = QueryDatabase(std::string("COMMIT"), false);
 	m_commit_failed = m_commit_failed || !committed.Success();
 	return committed;
 }

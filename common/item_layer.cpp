@@ -850,6 +850,7 @@ std::vector<ItemLayer::Held> ItemLayer::Load(Database &db, SharedDatabase &conte
 	std::set<std::array<uint32, 3>>                     skipped;
 	std::set<std::array<uint32, 3>>                     retired;
 
+	const time_t now = std::time(nullptr);
 	auto set_aside = [&](const ItemInstancesRepository::ItemInstances &row, bool confirmed, ItemRetirement reason, const std::string &why) {
 		skipped.insert({row.guid.first, row.guid.second, row.guid.third});
 		if (!confirmed) {
@@ -857,7 +858,7 @@ std::vector<ItemLayer::Held> ItemLayer::Load(Database &db, SharedDatabase &conte
 			return;
 		}
 
-		if (ItemInstancesRepository::Retire(db, row.guid, reason) != 1) {
+		if (ItemInstancesRepository::Retire(db, row.guid, reason, now) != 1) {
 			LogError("guid [{} {} {}] item [{}] {}; retiring it failed, skipped", row.guid.first, row.guid.second, row.guid.third, row.item_id, why);
 			return;
 		}
