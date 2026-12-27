@@ -1279,6 +1279,11 @@ void Client::TradeRequestFailed(const EQApplicationPacket *app)
 	outtbs->already_sold = 0xFFFFFFFF;
 	outtbs->trader_id    = 0xFFFFFFFF;
 
+	// RoF2 reads the sub action alone: left at Success it reports the purchase as made and takes the coin off its display.
+	if (outtbs->sub_action == Success) {
+		outtbs->sub_action = Failed;
+	}
+
 	QueuePacket(outapp);
 	safe_delete(outapp);
 }
@@ -1330,6 +1335,7 @@ void Client::BuyTraderItem(TraderBuy_Struct *tbs, Client *Trader, const EQApplic
 
 	const EQ::ItemInstance *buy_item = Trader->FindTraderItemByGUID(tbs->item_guid);
 	if (!buy_item) {
+		tbs->sub_action = DataOutDated;
 		TradeRequestFailed(app);
 		return;
 	}
@@ -1403,6 +1409,7 @@ void Client::BuyTraderItem(TraderBuy_Struct *tbs, Client *Trader, const EQApplic
 	DBcore::Transaction transaction(database);
 	if (!LockListedItem(database, Trader->CharacterID(), *buy_item)) {
 		LogTrading("Item [{}] on trader [{}] was sold in another zone meanwhile", ItemGUIDText(tbs->item_guid), Trader->GetName());
+		tbs->sub_action = DataOutDated;
 		TradeRequestFailed(app);
 		return;
 	}
@@ -1414,6 +1421,7 @@ void Client::BuyTraderItem(TraderBuy_Struct *tbs, Client *Trader, const EQApplic
                 .message = "Attempted to buy something in bazaar but did not have enough money."
             }
         );
+        tbs->sub_action = InsufficientFunds;
         TradeRequestFailed(app);
         return;
     }
