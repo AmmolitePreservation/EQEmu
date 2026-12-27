@@ -1,12 +1,14 @@
 # The Qeynos starter set
 
-A first few places of our own around Qeynos for go-live (EQPOP-123, EQPOP-125): empty plots, apartments, and apartments with yards. The owner asked for the plan with maps and pictures on 2026-12-27 and took all of it the same day, Y4 and Y5 included. It is being built on the lab server; the borders and houses in the pictures are stand-ins on the lab server.
+A first few places of our own around Qeynos for go-live (EQPOP-123, EQPOP-125): empty plots, apartments, and apartments with yards. The owner took the plan whole on 2026-12-27. It is built: `../sql/peridot/qeynosStarterSet.sql` holds every row, the lab server runs it, and it goes onto Peridot with the rest of housing (`../serverPlan.md`, *Deploying the one build*).
 
 - **Plot:** bare ground. The buyer brings a house, as in Sunrise Hills.
 - **Apartment:** a door in the city. The home behind it comes with it and stays. No yard.
 - **Apartment with a yard:** an apartment entered through a small house, with ground around it to place things on.
 
 ## The places
+
+Their addresses in the game: A1 to A3 are 1, 2 and 3 Ivy Row, P1 and P2 1 and 2 Outwall Road, all in North Qeynos; A4 is 1 Dockside Lane in South Qeynos; Y1 to Y3, P3 and P4 are 1 to 5 Hillside Road in the Qeynos Hills; Y4 and Y5 are 1 and 2 Farmstead Road in West Karana.
 
 | | Where | What | Size | Why there | In the way |
 |---|---|---|---|---|---|
@@ -44,9 +46,11 @@ Live's own numbers, as the lab's tables hold them. An apartment's price is a plo
 | P1, P3 | 84 platinum | 8.4 platinum | a yard of 105 items and 5 pets |
 | P4 | 126 platinum | 12.6 platinum | a yard of 120 items and 6 pets |
 
-## What it needs
+## How it works
 
-- **Server:** rows only (a housing root for each of the four zones, regions, plots, doors, plaques), the kind the lab's worked example already runs (`../sql/lab/customHousing.sql`). One thing to try first: a whole small house as the entrance, where the example used a door.
-- **Client:** nothing beyond the client package housing ships anyway. Borders, houses and plaques loaded in all three zones they were tried in.
-- **Guild halls:** none in this set, so the change to the client program that the guild bank would need is not needed.
+- **Buying, managing and selling:** an apartment sells at the sign beside its door, a plot and a yard at the plaque of its border. While a place is vacant its door opens the same window; once it is owned the door leads inside, for those with Enter.
+- **The home belongs to the place.** A sale or a reclaim takes what stands in the home and the yard, never the home: a furnished apartment sells only with a moving crate placed in its home or yard, as a plot in Sunrise Hills does, and whoever is inside is put out in front of it.
+- **Each place counts toward the three plots a character may own** (`Housing:MaxPlotsPerCharacter`).
+- **Leaving** puts a player at the place's exit: before the door of an apartment, at the road beside a yard or a plot.
 - **Open ground:** anyone may walk across a yard in a public zone, monsters too, and creatures walk through what is placed. Nobody without permission can move or take anything.
+- **Client:** nothing beyond the client package housing ships anyway. **Guild halls:** none in this set.

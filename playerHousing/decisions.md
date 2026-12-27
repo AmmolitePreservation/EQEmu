@@ -140,17 +140,17 @@ In order: process and foundational first, then the extras (structure before cont
 - **Why Live can't dictate it:** Live never hosts plots outside its neighborhood zone.
 - <sub>Sources: serverPlan:489-assets · serverPlan:211-borders · XA:Z13 · XA:A9 · XA:DZ4 · XA:Av1 · XA:Av3 · XA:DZv1 · XA:DZv2</sub>
 
-### Q9. X1 content: which zones become interiors (deferred: testing phase)
+### Q9. X1 content: which zones become interiors (deferred past go-live)
 
-- **Deferred:** the owner decides at the testing phase; the question, its options and the recommendation are Jira EQPOP-123.
+- **Deferred:** the starter set (Q11) uses Live's own interiors; other zones as interiors are Jira EQPOP-123.
 
 ### Q10. X2 content: which maps become neighborhoods (deferred: testing phase)
 
 - **Deferred:** the owner decides at the testing phase; the question, its options and the recommendation are Jira EQPOP-124.
 
-### Q11. X3 content and public-zone policy (deferred: testing phase)
+### Q11. X3 content and public-zone policy (decided)
 
-- **Deferred:** the owner decides at the testing phase; the question, its options and the recommendation are Jira EQPOP-125.
+- **Decided (owner, 2026-12-27):** the first public places are the Qeynos starter set, all thirteen: four apartments, five apartments with yards and four plots in North and South Qeynos, the Qeynos Hills and West Karana (`qeynosStarterSet/README.md`), live from go-live on. Yards there are open ground.
 
 ### Q12. Special houses RoF2 can't load (decided)
 
