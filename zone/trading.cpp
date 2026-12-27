@@ -1299,6 +1299,20 @@ static void BazaarAuditTrail(const char *seller, const char *buyer, const char *
 	database.QueryDatabase(query);
 }
 
+// Two zones can sell one listed item at the same moment. The rows, locked until the exchange ends, say whether it is still for sale.
+static bool LockListedItem(Database &db, uint32 trader_character_id, const EQ::ItemInstance &item)
+{
+	const auto rows = ItemInstancesRepository::GetWhere(db, fmt::format("{} FOR UPDATE", ItemInstancesRepository::KeyFilter(item.GetGUID())));
+	if (rows.size() != 1 || rows.front().retirement_state || !rows.front().location.IsInParent() || rows.front().charges != item.GetCharges()) {
+		return false;
+	}
+
+	return !TraderRepository::GetWhere(
+		db,
+		fmt::format("`char_id` = {} AND {} FOR UPDATE", trader_character_id, TraderRepository::GUIDFilter(item.GetGUID()))
+	).empty();
+}
+
 void Client::BuyTraderItem(TraderBuy_Struct *tbs, Client *Trader, const EQApplicationPacket *app)
 {
 	if (!Trader) {
@@ -1387,9 +1401,7 @@ void Client::BuyTraderItem(TraderBuy_Struct *tbs, Client *Trader, const EQApplic
 
 	// The buyer's coin, the seller's coin, the sold item or piece and its landing with the buyer are one exchange.
 	DBcore::Transaction transaction(database);
-	// A buyer in another zone may have taken the item, or part of it, a moment ago; this zone's memory hears of it later.
-	const auto listed = ItemInstancesRepository::GetWhere(database, fmt::format("{} FOR UPDATE", ItemInstancesRepository::KeyFilter(tbs->item_guid)));
-	if (listed.size() != 1 || listed.front().retirement_state || !listed.front().location.IsInParent() || listed.front().charges != buy_item->GetCharges()) {
+	if (!LockListedItem(database, Trader->CharacterID(), *buy_item)) {
 		LogTrading("Item [{}] on trader [{}] was sold in another zone meanwhile", ItemGUIDText(tbs->item_guid), Trader->GetName());
 		TradeRequestFailed(app);
 		return;
@@ -2761,6 +2773,16 @@ void Client::BuyTraderItemOutsideBazaar(TraderBuy_Struct *tbs, const EQApplicati
 
 	// The buyer's coin, the row's move or the piece, the parcel and the listing are one exchange.
 	DBcore::Transaction transaction(database);
+	if (!LockListedItem(database, trader_item.char_id, *buy_item)) {
+		LogTrading("Item [{}] of trader [{}] was sold in another zone meanwhile", ItemGUIDText(tbs->item_guid), tbs->trader_id);
+		in->method     = BazaarByParcel;
+		in->sub_action = DataOutDated;
+		transaction.Rollback();
+		TraderRepository::UpdateActiveTransaction(database, trader_item.id, false);
+		TradeRequestFailed(app);
+		return;
+	}
+
 	if (!TakeMoneyFromPP(total_cost + fee, false)) {
 		RecordPlayerEventLog(
 			PlayerEvent::POSSIBLE_HACK,
@@ -2853,7 +2875,11 @@ void Client::BuyTraderItemOutsideBazaar(TraderBuy_Struct *tbs, const EQApplicati
 		return;
 	}
 
-	transaction.Commit();
+	// Nothing was sold: the buyer's session ends on the failed save, and the seller must not be paid.
+	if (!transaction.Commit()) {
+		TraderRepository::UpdateActiveTransaction(database, trader_item.id, false);
+		return;
+	}
 
 	ReturnTraderReq(app, tbs->quantity, buy_item->GetID());
 	if (PlayerEventLogs::Instance()->IsEventEnabled(PlayerEvent::PARCEL_SEND)) {
