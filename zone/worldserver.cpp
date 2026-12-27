@@ -3926,7 +3926,7 @@ void WorldServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p)
 											 sell_line.seller_quantity,
 											 sell_line.item_name,
 											 buyer->GetCleanName());
-									buyer->AddMoneyToPP(total_cost, true);
+									buyer->AddMoneyToPP(total_cost, false);
 								}
 
 								buyer->Message(
@@ -3939,6 +3939,8 @@ void WorldServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p)
 									Barter_Failure,
 									Barter_Failure
 								);
+								// RoF2 takes the price off its own purse at that notice, a failure's as well.
+								buyer->SendMoneyUpdate();
 
 								if (PlayerEventLogs::Instance()->IsEventEnabled(PlayerEvent::BARTER_TRANSACTION)) {
 									PlayerEvent::BarterTransaction e{};
@@ -4120,8 +4122,10 @@ void WorldServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p)
 							seller->AddMoneyToPP(total_cost, false);
 						}
 
-						if (!parceled || !transaction.Commit()) {
+						if (!parceled) {
 							transaction.Rollback();
+						}
+						if (!parceled || !transaction.Commit()) {
 							LogError(
 								"Barter sale of [{}] x [{}] from [{}] to [{}] was not saved; the buyer's coin goes back",
 								in->buy_item_id,
