@@ -1,6 +1,6 @@
-# The Qeynos starter set (plan, waiting for the owner)
+# The Qeynos starter set
 
-A first few places of our own around Qeynos for go-live (EQPOP-123, EQPOP-125): empty plots, apartments, and apartments with yards. The owner asked for the plan with maps and pictures on 2026-12-27. Nothing here is built yet; the borders and houses in the pictures are stand-ins on the lab server.
+A first few places of our own around Qeynos for go-live (EQPOP-123, EQPOP-125): empty plots, apartments, and apartments with yards. The owner asked for the plan with maps and pictures on 2026-12-27 and took all of it the same day, Y4 and Y5 included. It is being built on the lab server; the borders and houses in the pictures are stand-ins on the lab server.
 
 - **Plot:** bare ground. The buyer brings a house, as in Sunrise Hills.
 - **Apartment:** a door in the city. The home behind it comes with it and stays. No yard.
@@ -20,8 +20,6 @@ A first few places of our own around Qeynos for go-live (EQPOP-123, EQPOP-125): 
 | **Y4** | West Karana (-6862, -2900) | Apartment with a yard | 172 x 172 | Entered through a timbered house that already stands there and nobody uses, the nearest creature 540 units off. | Far: some 7,500 units from the Qeynos side. Ground rises 12 units, so parts of the border are buried. |
 | **Y5** | West Karana (-8972, -1961) | Apartment with a yard | 172 x 172 | The same, with a front door and furniture inside. | Farther still. One willow stands in the yard and one walking route crosses it. |
 
-Y4 and Y5 are far from Qeynos; leaving them out of the first set is the suggestion.
-
 The three huts standing in the lake of West Karana, by the McMannus village, are empty as well and would make unusual apartments later.
 
 ![City](qeynosCity.jpg)
@@ -33,7 +31,7 @@ The three huts standing in the lake of West Karana, by the McMannus village, are
 
 On the maps red dots are creatures and people, orange ones merchants, pink specks their walking routes, blue squares doors. The squares of Y4 and Y5 are drawn three times their size.
 
-## Suggested terms
+## Terms
 
 Live's own numbers, as the lab's tables hold them. An apartment's price is a plot's price plus the house that comes with it, and its daily cost the two together; the homes are Live's Residences.
 
