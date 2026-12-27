@@ -204,7 +204,7 @@ namespace housing {
         return;
       }
       const Session *state = session(client);
-      const Property *plot = state ? ancestorOfType(state->properties.at(placed.property_id), typeBit(DefinitionType::plot) | typeBit(DefinitionType::guildPlot), true, state->lookup()) : nullptr;
+      const Property *plot = state ? ancestorOfType(state->properties.at(placed.property_id), typeBit(DefinitionType::plot) | typeBit(DefinitionType::guildPlot), false, state->lookup()) : nullptr;
       if (!plot) {
         return;
       }
