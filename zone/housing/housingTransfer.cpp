@@ -148,7 +148,7 @@ namespace housing {
       checkPlotContents(plotId);
       checkRecipient(recipient, plot, lookup);
       checkEscrowCurrencies(plotId);
-      offers.expire(currentTime());
+      expireTransferOffers();
       if (offers.pending(plotId, currentTime())) {
         throw TransferRefusal("an offer for the plot is already waiting", failed, alreadyInTransfer);
       }

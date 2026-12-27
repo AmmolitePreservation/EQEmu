@@ -245,8 +245,8 @@ namespace housing {
     }
 
     // A row candidate read again under its property's lock: another zone may have moved or changed the row since the
-    // request was judged, and a row no longer where it was refuses the act (AUD-32).
-    void rereadRow(const Session &state, Candidate &candidate) {
+    // request was judged, and a row no longer where it was, or a stack that no longer holds the quantity, refuses the act (AUD-32).
+    void rereadRow(const Session &state, Candidate &candidate, uint32 quantity) {
       if (!candidate.row) {
         return;
       }
@@ -257,6 +257,10 @@ namespace housing {
       request.recordId = candidate.row->id;
       request.quantity = 0;
       candidate = rowCandidate(state, request);
+      const int16 charges = candidate.instance->GetCharges();
+      if (candidate.instance->IsStackable() && quantity > static_cast<uint32>(std::max<int16>(charges, 1))) {
+        throw ItemRefusal(ItemResult::failed, fmt::format("record [{}]'s stack of [{}] can no longer give [{}]", candidate.row->id, charges, quantity));
+      }
     }
 
     bool isAncestor(uint32 ancestorId, const Property &property, const PropertyLookup &lookup) {
@@ -561,8 +565,8 @@ namespace housing {
         throw std::runtime_error(fmt::format("record [{}] could not move to property [{}]", row.id, row.property_id));
       }
       queryOneRow(database, fmt::format(
-        "UPDATE real_estate_items SET placed = {}, heading = {}, pitch = {}, roll = {}, scale = {}, x = {}, y = {}, z = {} WHERE id = {}",
-        row.placed, row.heading, row.pitch, row.roll, row.scale, row.x, row.y, row.z, row.id
+        "UPDATE real_estate_items SET owner_character_id = {}, placed = {}, heading = {}, pitch = {}, roll = {}, scale = {}, x = {}, y = {}, z = {} WHERE id = {}",
+        row.owner_character_id, row.placed, row.heading, row.pitch, row.roll, row.scale, row.x, row.y, row.z, row.id
       ));
     }
 
@@ -692,10 +696,7 @@ namespace housing {
       if (candidate.carried) {
         focus.insert(candidate.carried->id);
       }
-      const bool wholeSource = movesWhole(candidate, quantity);
-      // One item placed off a stored stack is a new item and a new record; the stack keeps its own (REC-20).
-      const bool splitsStoredStack = candidate.row && !wholeSource;
-      const uint32 placerId = splitsStoredStack ? candidate.row->owner_character_id : client->CharacterID();
+      bool wholeSource = false;
       PlacedItem placed;
       {
         Transaction transaction(database);
@@ -704,7 +705,11 @@ namespace housing {
           lockIds.insert(candidate.row->property_id);
         }
         const Property destination = lockProperties(lockIds).at(destinationId);
-        rereadRow(state, candidate);
+        rereadRow(state, candidate, quantity);
+        wholeSource = movesWhole(candidate, quantity);
+        // One item placed off a stored stack is a new item and a new record; the stack keeps its own (REC-20).
+        const bool splitsStoredStack = candidate.row && !wholeSource;
+        const uint32 placerId = splitsStoredStack ? candidate.row->owner_character_id : client->CharacterID();
         View view = viewOf(state, focus);
         view.properties[destinationId] = destination;
         const ItemResult result = judge(client, view, candidate, destination, false, quantity);
@@ -719,6 +724,10 @@ namespace housing {
         }
         placed = candidate.row && !splitsStoredStack ? *candidate.row : rowFor(*candidate.instance, destinationId, placerId);
         placed.property_id = destinationId;
+        // Live's record of a hall on its plot names nobody, so a placer who no longer leads the guild cannot take it (RCL-4).
+        if (candidate.kind == CarriedKind::guildHall) {
+          placed.owner_character_id = 0;
+        }
         placed.placed = 1;
         placed.heading = transform.heading;
         placed.pitch = transform.pitch;
@@ -778,8 +787,7 @@ namespace housing {
 
     PlacedItem storeInto(Client *client, const Session &state, Candidate &candidate, std::set<uint32> focus, uint32 destinationId, uint32 quantity, Applied &applied) {
       const uint32 asked = quantity;
-      const bool wholeAsked = movesWhole(candidate, asked);
-      bool wholeSource = wholeAsked;
+      bool wholeAsked = false;
       PlacedItem stored;
       {
         Transaction transaction(database);
@@ -788,7 +796,9 @@ namespace housing {
           lockIds.insert(candidate.row->property_id);
         }
         const Property destination = lockProperties(lockIds).at(destinationId);
-        rereadRow(state, candidate);
+        rereadRow(state, candidate, quantity);
+        wholeAsked = movesWhole(candidate, asked);
+        bool wholeSource = wholeAsked;
         focus.insert(destinationId);
         View fresh = viewOf(state, focus);
         fresh.properties[destination.id] = destination;
@@ -1384,6 +1394,7 @@ namespace housing {
     }
     Applied applied;
     PlacedItem placed;
+    bool newlyPlacedItem = false;
     try {
       if (!state->placement || !state->placement->awaitingCommit || state->placement->guid != request.guid) {
         throw ItemRefusal(ItemResult::notFound, fmt::format("no placement of [{}] is in progress", request.guid));
@@ -1394,6 +1405,7 @@ namespace housing {
       source.propertyId = placement.sourcePropertyId ? placement.sourcePropertyId : none;
       source.recordId = placement.sourcePropertyId ? placement.sourceRecordId : none;
       Candidate candidate = candidateFor(client, *state, source);
+      newlyPlacedItem = !isHouseKind(candidate.kind) && (!candidate.row || !candidate.row->placed);
       // The server has no model data: it judges the property holding the item's position, not the client's 8-corner box.
       const uint32 destinationId = propertyAt(*state, transform.x, transform.y, transform.z);
       placed = commitPlacement(client, *state, candidate, destinationId, transform, placement.tilts, movingQuantity(candidate, source, true), applied);
@@ -1410,6 +1422,9 @@ namespace housing {
     state->placement.reset();
     sendItemResult(client, ItemResult::success);
     finishApplied(applied, "placement commit");
+    if (newlyPlacedItem) {
+      tellShortEscrow(client, placed);
+    }
     tellOtherEditors(client, placed);
     LogHousing("[{}] placed record [{}] (item [{}]) in property [{}] at ({}, {}, {})", client->GetCleanName(), placed.id, placed.item_id, placed.property_id, placed.x, placed.y, placed.z);
   }

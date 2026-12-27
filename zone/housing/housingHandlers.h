@@ -44,6 +44,9 @@ namespace housing {
   // Names the coin or the alternate currency the player is short of.
   std::function<void(Client *)> sayLacks(uint32 currency, uint64 amount);
 
+  // Live's warning when an item with upkeep is set down and the escrow does not cover the plot's next charge.
+  void tellShortEscrow(Client *client, const PlacedItem &placed);
+
   struct Session;
   // A purchase or an upkeep choice names its option by position in the catalog the client received at zone-in; after a
   // reload a position may name another option, so a client holding an older catalog zones first (AUD-28).

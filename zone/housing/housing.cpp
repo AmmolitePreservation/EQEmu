@@ -769,6 +769,7 @@ namespace housing {
       }
       fresh.placement = old->placement;
       fresh.augmentaterMode = old->augmentaterMode;
+      fresh.flingArmed = old->flingArmed;
       fresh.catalogGeneration = old->catalogGeneration;
       for (uint32 id : old->knownIds) {
         if (fresh.properties.count(id)) {

@@ -331,7 +331,8 @@ namespace housing {
       dummyLine(client, fmt::format("{} has had its armor class reset to {}.", npc->GetCleanName(), armorClassOf(npc)));
     }
 
-    // Live refuses a step up from level 200 and takes one from below it past 200; a step down to 0 lands on the base level.
+    // Live refuses a step up from level 200 and takes one from below it past 200; a step down to 0 lands on the base level, and one
+    // below 0 is told as that number, which no NPC can hold: the dummy goes to its base level.
     void changeLevel(Client *client, NPC *npc, const NPCType &type, const TrainingDummy &dummy, int step) {
       constexpr int highestLevel = 200;
       if (step > 0 && npc->GetLevel() >= highestLevel) {
@@ -344,7 +345,7 @@ namespace housing {
       setArmorClass(npc, dummy.armorClassAt(static_cast<uint8>(level)));
       npc->SetBodyType(noBodyType, false);
       dummyLine(client, fmt::format("{} has had its level {} to {}. Its armor class has reset to {} and it has been reset to have no bodytype.",
-        npc->GetCleanName(), step > 0 ? "increased" : step < 0 ? "decreased" : "reset", level, armorClassOf(npc)));
+        npc->GetCleanName(), step > 0 ? "increased" : step < 0 ? "decreased" : "reset", step && stepped < 0 ? stepped : level, armorClassOf(npc)));
     }
 
     void setHitPoints(Client *client, NPC *npc, int64 hitPoints, bool reset) {
@@ -511,7 +512,8 @@ namespace housing {
     }
   }
 
-  // A pet a player sets down, or moves, starts walking around by itself (Live, 2026-12-22); one a zone spawns as it boots stands where it was placed.
+  // A pet a player sets down, or moves, starts walking around by itself after a pause (Live, 2026-12-22); one a zone spawns as it boots
+  // stands where it was placed.
   void spawnPlacedNpcItem(const PlacedItem &row) {
     spawnNpcItem(row);
     Spawned &entry = spawned.at(row.id);
@@ -519,6 +521,7 @@ namespace housing {
     const NpcItem &npcItem = *catalog().npcItem(row.item_id);
     if (npc && walksAround(npcItem)) {
       behave(npc, entry, npcItem, PetBehavior::walkAround);
+      entry.roam->nextMoveAt += roamPauseMilliseconds;
     }
   }
 

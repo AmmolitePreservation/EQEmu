@@ -100,8 +100,9 @@ namespace housing {
     return expiredTime != 0 && evictionDays > 0 && now >= static_cast<int64>(expiredTime) + static_cast<int64>(evictionDays) * secondsPerDay;
   }
 
+  // Balances are stored to six decimals, so a whole unit can read a few millionths short after several settlements.
   inline int64 flooredUnits(double amount) {
-    return amount <= 0.0 ? 0 : static_cast<int64>(std::floor(amount + 1e-9));
+    return amount <= 0.0 ? 0 : static_cast<int64>(std::floor(amount + 1e-5));
   }
 
   // The escrow units a withdrawal of amount takes at unitsPerAmount each (1, or a coin's copper) when the held units cover

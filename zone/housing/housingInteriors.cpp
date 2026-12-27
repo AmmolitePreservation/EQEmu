@@ -355,24 +355,21 @@ namespace housing {
     leaveForExitPoint(client);
   }
 
-  // Anyone in a copy whose Enter was revoked, or whose house left its yard, while they were away from it goes out as they come in.
+  // Anyone in a copy whose Enter was revoked, whose house left its yard, or whose house or plot expired, while they were away from
+  // it goes out as they come in.
   void admitOccupant(Client *client) {
     if (!hostsInterior()) {
       return;
     }
     try {
-      auto rows = propertiesById({root->id});
-      if (rows.size() == 1) {
-        const auto chain = chainOf(rows.front());
-        if (yardOf(rows.front(), chain) && mayEnter(client, rows.front(), chain)) {
-          return;
-        }
+      if (checkEntry(client, root->id).state == EntryState::open) {
+        return;
       }
     }
     catch (const std::exception &error) {
       LogError("Housing: [{}]'s entry to property [{}] could not be checked: {}", client->GetCleanName(), root->id, error.what());
     }
-    LogHousing("[{}] came into property [{}] without Enter or with the house gone from its yard; they leave", client->GetCleanName(), root->id);
+    LogHousing("[{}] came into property [{}] without Enter, with the house gone from its yard, or with its upkeep expired; they leave", client->GetCleanName(), root->id);
     leaveForExitPoint(client);
   }
 

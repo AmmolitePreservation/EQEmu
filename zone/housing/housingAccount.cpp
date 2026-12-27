@@ -36,6 +36,7 @@ namespace housing {
     constexpr uint32 depositedCoin = 6424;
     constexpr uint32 withdrewAlternateCurrency = 6425;
     constexpr uint32 withdrewCoin = 6426;
+    constexpr uint32 escrowTooLow = 6431;
     constexpr uint64 copperPerDenomination[] = {1, 10, 100, 1000};
 
     struct AccountRequest {
@@ -195,6 +196,33 @@ namespace housing {
     }
   }
 
+  // Live printed it for a storage crate at 0 copper and at 965 with 9,120 due a day, and not for a house: an expiry stamps a house
+  // where it stands, and puts any other item with upkeep away.
+  void tellShortEscrow(Client *client, const PlacedItem &placed) {
+    try {
+      if (chargedUpkeepIds(content_db, {placed.item_id}).at(placed.item_id) <= 0) {
+        return;
+      }
+      const Session *state = session(client);
+      const Property *plot = state ? ancestorOfType(state->properties.at(placed.property_id), typeBit(DefinitionType::plot) | typeBit(DefinitionType::guildPlot), true, state->lookup()) : nullptr;
+      if (!plot) {
+        return;
+      }
+      const auto balances = readBalances(database, plot->id);
+      const int percent = upkeepPercent(database, content_db, hostZoneOf(database, content_db, *plot));
+      for (const auto &[currency, daily] : dailyTotal(*plot, -1)) {
+        const auto held = balances.find(currency);
+        if ((held == balances.end() ? 0.0 : held->second) < proratedCharge(daily, percent, RuleI(Housing, UpkeepIntervalSeconds))) {
+          client->MessageString(Chat::White, escrowTooLow, database.GetItem(placed.item_id)->Name);
+          return;
+        }
+      }
+    }
+    catch (const std::exception &error) {
+      LogError("Housing: the escrow for [{}]'s new record [{}] could not be checked: {}", client->GetCleanName(), placed.id, error.what());
+    }
+  }
+
   void handleAccount(Client *client, WireReader &reader) {
     AccountRequest request;
     if (!readAccountRequest(reader, request)) {
@@ -302,8 +330,9 @@ namespace housing {
               }
             }
           }
-          for (const auto &[currency, count] : units) {
-            balances[currency] -= static_cast<double>(count);
+          for (auto &[currency, amount] : balances) {
+            // Live's Withdraw All leaves nothing, the fraction of a copper included.
+            amount = request.type == withdrawAll ? 0.0 : std::max(0.0, amount - static_cast<double>(units.count(currency) ? units.at(currency) : 0));
           }
           writeBalances(database, plot.id, balances);
           bumpRevision(database, plot.id);
