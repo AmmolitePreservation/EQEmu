@@ -81,6 +81,8 @@ namespace housing {
     std::set<uint32> placedHouseIds;
   };
   PlotContents placedUnder(Database &database, Database &content, const PropertyRow &plot);
+  // An apartment's own home (X4): a house or hall under the plot that no item carries. It never leaves the plot.
+  std::set<uint32> fixedHouses(Database &database, uint32 plotId);
 
   struct UpkeepCost {
     uint32 currency;

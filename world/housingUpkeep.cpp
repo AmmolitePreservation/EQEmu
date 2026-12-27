@@ -148,9 +148,13 @@ namespace housing {
     // A deleted owner's items are lost (Live, RCL-3): everything the plot and the properties under it hold leaves retired,
     // and the houses and crates under it go with their items.
     void loseContents(const PropertyRow &plot, ListChanges &changes) {
-      const std::set<uint32> under = descendants(database, plot.id);
+      std::set<uint32> under = descendants(database, plot.id);
       std::set<uint32> holders = under;
       holders.insert(plot.id);
+      for (uint32 home : fixedHouses(database, plot.id)) {
+        under.erase(home);
+        query(database, fmt::format("UPDATE real_estate_properties SET upkeep_expired_time = 0 WHERE id = {}", home));
+      }
       const std::string held = idList(holders);
       for (const auto &row : RealEstateItemsRepository::GetWhere(database, fmt::format("property_id IN ({}) AND placed = 1", held))) {
         withdrawRow(changes, row);

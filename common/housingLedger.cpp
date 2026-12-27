@@ -112,7 +112,8 @@ namespace housing {
       "SELECT (SELECT COUNT(*) FROM real_estate_property_balances WHERE property_id = {0}), "
       "(SELECT COUNT(*) FROM real_estate_items r "
       "JOIN item_instances i ON i.guid_first = r.guid_first AND i.guid_second = r.guid_second AND i.guid_third = r.guid_third "
-      "WHERE i.holder_type = 'real_estate' AND i.holder_id = {0} AND i.retirement_state IS NULL), "
+      "WHERE i.holder_type = 'real_estate' AND i.retirement_state IS NULL AND (i.holder_id = {0} "
+      "OR i.holder_id IN (SELECT id FROM real_estate_properties WHERE parent_id = {0} AND container_guid_first IS NULL))), "
       "(SELECT COUNT(*) FROM real_estate_properties WHERE parent_id = {0} AND container_guid_first IS NOT NULL)",
       plotId
     ));
@@ -266,6 +267,14 @@ namespace housing {
     return ids;
   }
 
+  std::set<uint32> fixedHouses(Database &database, uint32 plotId) {
+    std::set<uint32> ids;
+    for (auto row : query(database, fmt::format("SELECT id FROM real_estate_properties WHERE parent_id = {} AND container_guid_first IS NULL", plotId))) {
+      ids.insert(Strings::ToUnsignedInt(row[0]));
+    }
+    return ids;
+  }
+
   PlotContents placedUnder(Database &database, Database &content, const PropertyRow &plot) {
     PlotContents contents;
     std::set<uint32> holders{plot.id};
@@ -296,10 +305,11 @@ namespace housing {
           contents.placedHouseIds.insert(id);
         }
       }
-      if (!contents.placedHouseIds.empty()) {
-        for (auto &row : RealEstateItemsRepository::GetWhere(database, fmt::format("property_id IN ({}) AND placed = 1 ORDER BY id", idList(contents.placedHouseIds)))) {
-          contents.placedItems.push_back(row);
-        }
+    }
+    contents.placedHouseIds.merge(fixedHouses(database, plot.id));
+    if (!contents.placedHouseIds.empty()) {
+      for (auto &row : RealEstateItemsRepository::GetWhere(database, fmt::format("property_id IN ({}) AND placed = 1 ORDER BY id", idList(contents.placedHouseIds)))) {
+        contents.placedItems.push_back(row);
       }
     }
     return contents;
@@ -493,7 +503,7 @@ namespace housing {
     query(database, fmt::format("DELETE FROM real_estate_properties WHERE id IN ({})", list));
   }
 
-  // Everything on the plot goes into the crate: its items stored there, its houses and other crates under it with their contents.
+  // Everything on the plot and in an apartment's own home goes into the crate: the items stored there, its houses and other crates under it with their contents.
   namespace {
     constexpr int packDepthLimit = 10;
   }
@@ -530,9 +540,14 @@ namespace housing {
 
   std::vector<ItemRow> packPlotInto(Database &database, uint32 plotId, uint32 crateId) {
     clearStampsUnder(database, plotId);
+    const std::set<uint32> homes = fixedHouses(database, plotId);
+    std::set<uint32> emptied(homes);
+    emptied.insert(plotId);
+    std::set<uint32> stays(homes);
+    stays.insert(crateId);
     std::set<uint32> moved;
     std::vector<ItemRow> placed;
-    for (const auto &row : RealEstateItemsRepository::GetWhere(database, fmt::format("property_id = {}", plotId))) {
+    for (const auto &row : RealEstateItemsRepository::GetWhere(database, fmt::format("property_id IN ({})", idList(emptied)))) {
       if (row.carried_property_id == crateId) {
         continue;
       }
@@ -547,7 +562,7 @@ namespace housing {
     if (!moved.empty()) {
       query(database, fmt::format("UPDATE real_estate_items SET placed = 0 WHERE id IN ({})", idList(moved)));
     }
-    query(database, fmt::format("UPDATE real_estate_properties SET parent_id = {} WHERE parent_id = {} AND id <> {}", crateId, plotId, crateId));
+    query(database, fmt::format("UPDATE real_estate_properties SET parent_id = {} WHERE parent_id IN ({}) AND id NOT IN ({})", crateId, idList(emptied), idList(stays)));
     return placed;
   }
 

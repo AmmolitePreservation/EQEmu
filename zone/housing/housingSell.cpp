@@ -238,6 +238,7 @@ namespace housing {
     std::vector<PlacedItem> leaving;
     std::set<uint32> under;
     std::set<uint32> emptiedHouses;
+    std::set<uint32> homes;
     try {
       if (!state || !state->properties.count(plotId)) {
         throw SellRefusal("the plot is not one this zone sent", failed);
@@ -291,7 +292,11 @@ namespace housing {
           throw SellRefusal("the seller lacks House of Thule", needsHouseOfThule);
         }
       }
-      const auto rows = RealEstateItemsRepository::GetWhere(database, fmt::format("property_id = {} ORDER BY id", plotId));
+      // What stands in an apartment's own home leaves with the seller as what stands in the yard does; the home stays.
+      homes = fixedHouses(database, plotId);
+      std::set<uint32> emptied(homes);
+      emptied.insert(plotId);
+      const auto rows = RealEstateItemsRepository::GetWhere(database, fmt::format("property_id IN ({}) ORDER BY id", idList(emptied)));
       std::map<uint32, PlacedItem> rowCarrying;
       for (const auto &row : rows) {
         if (row.carried_property_id) {
@@ -333,7 +338,7 @@ namespace housing {
           }
         }
       }
-      const size_t movedRows = rows.size() - (crateRow && !crateHouseId ? 1 : 0);
+      const size_t movedRows = rows.size() - (crateRow && (!crateHouseId || homes.count(crateHouseId)) ? 1 : 0);
       // The seller may carry one non-empty crate, so only a sale that hands over another is refused, as the client's gate (0x57ef90 with the plot) lets an empty plot go.
       if (movedRows > 0 || (crateRow && holdsContents(database, crate.id))) {
         for (uint32 carried : carriedCrateIds(client->CharacterID())) {
@@ -353,7 +358,7 @@ namespace housing {
         uint32 fullHouses = 0;
         for (const auto &child : propertiesChildOf({plotId, crate.id})) {
           const DefinitionType childType = typeOf(child);
-          if (childType != DefinitionType::playerHouse && childType != DefinitionType::guildHall) {
+          if ((childType != DefinitionType::playerHouse && childType != DefinitionType::guildHall) || homes.count(child.id)) {
             continue;
           }
           // The house the crate leaves holds items only for what else stands in it.
@@ -520,11 +525,11 @@ namespace housing {
     }
     sendResult(client, sold);
     LogHousing("[{}] sold property [{}]", client->GetCleanName(), plotId);
-    std::vector<ItemListChangedRecord> withdrawn;
+    std::map<uint32, std::vector<ItemListChangedRecord>> withdrawn{{plotId, {}}};
     for (const PlacedItem &row : leaving) {
       withdrawRow(row);
       if (row.placed) {
-        withdrawn.push_back(ItemListChangedRecord{row.id, row.property_id, row.item_id, 0, row.guid});
+        withdrawn[row.property_id].push_back(ItemListChangedRecord{row.id, row.property_id, row.item_id, 0, row.guid});
       }
     }
     sendPropertyChanged(plotId, PropertyChangedPayload{plot.owner_character_id, 0, plot.guild_id, 0});
@@ -533,10 +538,14 @@ namespace housing {
       sendItemListChanged(crateId, {});
     }
     // A house packed into the crate is no longer in a yard: its interior sends its occupants to the plot's exit (INT-38).
+    under.insert(homes.begin(), homes.end());
+    emptiedHouses.insert(homes.begin(), homes.end());
     for (uint32 id : under) {
       sendPropertyChanged(id, PropertyChangedPayload{plot.owner_character_id, emptiedHouses.count(id) ? 0 : plot.owner_character_id, 0, 0});
     }
-    sendItemListChanged(plotId, withdrawn);
+    for (const auto &[holderId, records] : withdrawn) {
+      sendItemListChanged(holderId, records);
+    }
   }
 
   namespace {
