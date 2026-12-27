@@ -1041,6 +1041,10 @@ std::unique_ptr<EQ::ItemInstance> GuildBankManager::GetItem(uint32 guild_id, uin
 		return nullptr;
 	}
 
+	if (quantity == 0) {
+		return nullptr;
+	}
+
 	if (inst->IsStackable() && quantity < static_cast<uint32>(inst->GetCharges())) {
 		inst->SetCharges(quantity);
 		ItemLayer::ClearGUID(*inst);
@@ -1216,12 +1220,12 @@ bool GuildBankManager::SplitStack(uint32 guild_id, uint16 slot_id, uint32 quanti
 	}
 
 	auto &source = it->second;
-	if (quantity == 0 || static_cast<int32>(quantity) >= source.quantity) {
+	if (quantity == 0 || source.quantity <= 0 || quantity >= static_cast<uint32>(source.quantity)) {
 		return false;
 	}
 
 	std::unique_ptr<EQ::ItemInstance> source_inst(ItemLayer::LoadOne(database, database, source.guid));
-	if (!source_inst) {
+	if (!source_inst || !source_inst->IsStackable()) {
 		return false;
 	}
 

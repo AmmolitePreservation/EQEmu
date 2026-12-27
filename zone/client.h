@@ -1165,6 +1165,8 @@ public:
 	void SendSlotChange(int16 slot_id, const EQ::ItemInstance *remaining, bool is_deleted, int16 quantity, bool client_update);
 	void MoveItemToPet(const EQ::ItemInstance &inst, NPC *pet);
 	void ReloadAfterFailedSave(const char *act);
+	// What the last pet wore goes with it.
+	void RetirePetItems();
 	bool SaveInventory(int16 slot_id) { return database.SaveInventory(this, slot_id); }
 	bool SaveCursor() { return database.SaveCursor(this); }
 	uint32 CountItem(uint32 item_id);
@@ -1173,6 +1175,7 @@ public:
 	uint32 GetItemCooldown(uint32 item_id);
 	void RemoveItem(uint32 item_id, uint32 quantity = 1);
 	std::vector<std::pair<int16, uint32>> BarterUnits(uint32 item_id, uint32 quantity);
+	static bool HasRoomForParcels(uint32 character_id, size_t parcels);
 	bool HandItemsTo(Client *to, uint32 item_id, uint32 quantity);
 	bool ParcelItemsTo(uint32 to_character_id, uint32 item_id, uint32 quantity, std::vector<int32> &parcel_slots);
 	void RemoveItemBySerialNumber(uint32 serial_number, uint32 quantity, ItemRetirement reason);

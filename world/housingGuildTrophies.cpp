@@ -219,11 +219,16 @@ namespace housing {
       if (!state.trophies.active) {
         continue;
       }
-      if (state.timer.Check()) {
-        charge(guildId, state);
+      try {
+        if (state.timer.Check()) {
+          charge(guildId, state);
+        }
+        else if (saves) {
+          store(guildId, state);
+        }
       }
-      else if (saves) {
-        store(guildId, state);
+      catch (const std::exception &error) {
+        LogError("Housing: guild [{}]'s trophies were not charged or saved: {}", guildId, error.what());
       }
     }
   }

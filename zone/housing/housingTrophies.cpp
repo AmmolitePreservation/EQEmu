@@ -340,8 +340,12 @@ namespace housing {
     if (!state) {
       return;
     }
-    query(database, fmt::format("UPDATE character_data SET trophy_tribute_active = {}, trophy_tribute_time_remaining = {} WHERE id = {}",
+    // Every save of every character comes through here, outside any request: a database out of reach must not take the zone with it.
+    const auto saved = database.QueryDatabase(fmt::format("UPDATE character_data SET trophy_tribute_active = {}, trophy_tribute_time_remaining = {} WHERE id = {}",
       state->active ? 1 : 0, state->active ? state->timer.GetRemainingTime() : 0, client->CharacterID()));
+    if (!saved.Success()) {
+      LogError("Character [{}]'s trophy time was not saved: {}", client->CharacterID(), saved.ErrorMessage());
+    }
   }
 
   // 0x7697 empties the client's trophy slots of their items, so each active tier's item follows it.

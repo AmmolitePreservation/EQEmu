@@ -80,6 +80,10 @@ void GetRandPetName(char *name)
 }
 
 void Mob::MakePet(uint16 spell_id, const char* pettype, const char *petname) {
+	if (IsClient() && !HasPet()) {
+		CastToClient()->RetirePetItems();
+	}
+
 	// petpower of -1 is used to get the petpower based on whichever focus is currently
 	// equipped. This should replicate the old functionality for the most part.
 	MakePoweredPet(spell_id, pettype, -1, petname);

@@ -1636,8 +1636,10 @@ bool Mob::SpellEffect(Mob* caster, uint16 spell_id, float partial, int level_ove
 
 				caster->SetMana(caster->GetMana() + pet_ActSpellCost);
 
-					if(caster->IsClient())
+					if (caster->IsClient()) {
 						caster->CastToClient()->SetPet(0);
+						caster->CastToClient()->RetirePetItems();
+					}
 
 					SetOwnerID(0);	// this will kill the pet
 				}

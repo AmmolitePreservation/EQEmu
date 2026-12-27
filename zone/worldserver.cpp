@@ -3864,8 +3864,9 @@ void WorldServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p)
 					break;
 				}
 				case Barter_FailedTransaction: {
-					auto seller = entity_list.GetClientByID(in->seller_entity_id);
-					auto buyer  = entity_list.GetClientByID(in->buyer_entity_id);
+					// Both zones hear of it, and entity ids are each zone's own.
+					auto seller = entity_list.GetClientByName(in->seller_name);
+					auto buyer  = entity_list.GetClientByName(in->buyer_name);
 
 					BuyerLineSellItem_Struct sell_line{};
 					sell_line.item_id         = in->buy_item_id;
@@ -3980,7 +3981,7 @@ void WorldServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p)
 					break;
 				}
 				case Barter_SellItem: {
-					auto buyer = entity_list.GetClientByID(in->buyer_entity_id);
+					auto buyer = entity_list.GetClientByName(in->buyer_name);
 					if (!buyer) {
 						in->action     = Barter_FailedTransaction;
 						in->sub_action = Barter_BuyerCouldNotBeFound;
@@ -4029,7 +4030,7 @@ void WorldServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p)
 				}
 				case Barter_SellerTransactionComplete: {
 					// The seller's zone has sent the item and paid the seller: the buyer's buy line and windows follow.
-					auto buyer = entity_list.GetClientByID(in->buyer_entity_id);
+					auto buyer = entity_list.GetClientByName(in->buyer_name);
 					if (!buyer) {
 						break;
 					}
@@ -4084,7 +4085,7 @@ void WorldServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p)
 					break;
 				}
 				case Barter_BuyerTransactionComplete: {
-					auto seller = entity_list.GetClientByID(in->seller_entity_id);
+					auto seller = entity_list.GetClientByName(in->seller_name);
 					if (!seller) {
 						in->action     = Barter_FailedTransaction;
 						in->sub_action = Barter_SellerCouldNotBeFound;

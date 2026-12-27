@@ -4973,12 +4973,19 @@ void NPC::MarkHandinItemReturned(const EQ::ItemInstance *inst)
 	}
 }
 
-// A handed-in item the player did not get back was kept by the NPC: consumed.
+// A handed-in item the player did not get back was kept by the NPC: consumed, also while a multi-quest NPC still waits for
+// the rest. One that a script gave back itself has left the trade window's rows.
 void NPC::RetireKeptHandinItems()
 {
 	for (auto &i : m_hand_in.original_items) {
-		if (i.item && i.item->HasGUID() && !i.returned_to_player) {
+		if (!i.item || !i.item->HasGUID() || i.returned_to_player) {
+			continue;
+		}
+
+		const auto row = ItemInstancesRepository::FindOne(database, i.item->GetGUID());
+		if (row && !row->retirement_state && row->location.IsInHolder(ItemHolderType::Trade)) {
 			ItemLayer::Retire(database, *i.item, ItemRetirement::Consumed);
+			ItemLayer::ClearGUID(*i.item);
 		}
 	}
 }
@@ -4988,8 +4995,8 @@ void NPC::ResetHandin()
 	LogNpcHandin("Resetting hand-in bucket for [{}]", GetCleanName());
 	m_has_processed_handin_return = false;
 	m_handin_started              = false;
+	RetireKeptHandinItems();
 	if (!IsMultiQuestEnabled()) {
-		RetireKeptHandinItems();
 		for (auto &i: m_hand_in.original_items) {
 			safe_delete(i.item);
 		}

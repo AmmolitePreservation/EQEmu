@@ -2548,11 +2548,7 @@ bool NPC::Death(Mob* killer_mob, int64 damage, uint16 spell, EQ::skills::SkillTy
 
 	// An owned pet leaves no corpse; what the player gave it goes with it.
 	if (IsPet() && IsPetOwnerClient() && GetOwner() && GetOwner()->IsClient()) {
-		ItemLayer::RetireWhere(
-			database,
-			ItemLayer::HolderFilter(ItemHolderType::Pet, GetOwner()->CastToClient()->CharacterID()),
-			ItemRetirement::PetDonated
-		);
+		GetOwner()->CastToClient()->RetirePetItems();
 	}
 
 	if (GetSwarmOwner()) {

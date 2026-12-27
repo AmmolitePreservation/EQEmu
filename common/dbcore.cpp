@@ -111,8 +111,8 @@ MySQLRequestResult DBcore::QueryDatabase(const char *query, uint32 querylen, boo
 	LockMutex lock(m_mutex);
 
 	if (m_transaction_depth > 0 && m_transaction_lost) {
-		LogError("The connection was lost inside a transaction; not run [{}]", query);
-		return MySQLRequestResult(nullptr, 0, 0, 0, 0, CR_SERVER_LOST, strcpy(new char[64], "the transaction's connection was lost"));
+		LogError("The transaction is lost; not run [{}]", query);
+		return MySQLRequestResult(nullptr, 0, 0, 0, 0, CR_SERVER_LOST, strcpy(new char[64], "the transaction was lost"));
 	}
 
 	// Reconnect if we are not connected before hand.
@@ -152,6 +152,12 @@ MySQLRequestResult DBcore::QueryDatabase(const char *query, uint32 querylen, boo
 			snprintf(errorBuffer, MYSQL_ERRMSG_SIZE, "#%i: %s", mysql_errno(mysql), mysql_error(mysql));
 
 			return MySQLRequestResult(nullptr, 0, 0, 0, 0, (uint32) mysql_errno(mysql), errorBuffer);
+		}
+
+		// A deadlock has rolled the whole transaction back, so what follows would be committed statement by statement; after a
+		// lock wait one statement of the act is missing. Either way the act fails whole.
+		if (m_transaction_depth > 0 && (errorNumber == ER_LOCK_DEADLOCK || errorNumber == ER_LOCK_WAIT_TIMEOUT)) {
+			m_transaction_lost = true;
 		}
 
 		auto errorBuffer = new char[MYSQL_ERRMSG_SIZE];
@@ -243,7 +249,7 @@ MySQLRequestResult DBcore::TransactionCommit()
 	if (m_transaction_failed || m_transaction_lost) {
 		m_commit_failed = true;
 		QueryDatabase("ROLLBACK");
-		return MySQLRequestResult(nullptr, 0, 0, 0, 0, 0, strcpy(new char[64], m_transaction_lost ? "the transaction's connection was lost" : "an inner transaction rolled back"));
+		return MySQLRequestResult(nullptr, 0, 0, 0, 0, 0, strcpy(new char[64], m_transaction_lost ? "the transaction was lost" : "an inner transaction rolled back"));
 	}
 
 	// Not tried again: on a new connection there is nothing left to commit, and it would answer that all is well.

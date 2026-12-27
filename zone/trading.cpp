@@ -706,6 +706,12 @@ void Client::MoveItemToPet(const EQ::ItemInstance &inst, NPC *pet)
 		return;
 	}
 
+	// What the pet wore there is given away with it: the pet no longer wears it and would not keep it.
+	ItemLayer::RetireWhere(
+		database,
+		fmt::format("{} AND slot = {}", ItemLayer::HolderFilter(ItemHolderType::Pet, CharacterID()), slot),
+		ItemRetirement::PetDonated
+	);
 	ItemLayer::MoveRow(database, inst.GetGUID(), ItemLocation::InHolder(ItemHolderType::Pet, CharacterID(), static_cast<uint16>(slot)));
 }
 
@@ -1915,8 +1921,8 @@ void Client::SellToBuyer(const EQApplicationPacket *app)
 			}
 
 			// The sold item reaches a buyer in another zone as a parcel.
-			if (CharacterParcelsRepository::GetNextFreeParcelSlot(database, sell_line.buyer_id, RuleI(Parcel, ParcelMaxItems)) == INVALID_INDEX) {
-				Message(Chat::Red, "The buyer has no room for another parcel.");
+			if (!HasRoomForParcels(sell_line.buyer_id, BarterUnits(sell_line.item_id, sell_line.seller_quantity).size())) {
+				Message(Chat::Red, "The buyer has no room for that many parcels.");
 				SendBarterBuyerClientMessage(
 					sell_line,
 					Barter_SellerTransactionComplete,

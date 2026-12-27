@@ -1067,7 +1067,7 @@ bool Client::Save(uint8 iCommitNow) {
 		m_petinfo.taunting = pet->CastToNPC()->IsTaunting();
 	} else {
 		memset(&m_petinfo, 0, sizeof(struct PetInfo));
-		ItemLayer::RetireWhere(database, ItemLayer::HolderFilter(ItemHolderType::Pet, CharacterID()), ItemRetirement::PetDonated);
+		RetirePetItems();
 	}
 
 	if (m_suspendedminion.SpellID == 0) {
@@ -3348,6 +3348,11 @@ void Client::ReloadAfterFailedSave(const char *act)
 	}
 
 	Kick(fmt::format("{} was not saved", act));
+}
+
+void Client::RetirePetItems()
+{
+	ItemLayer::RetireWhere(database, ItemLayer::HolderFilter(ItemHolderType::Pet, CharacterID()), ItemRetirement::PetDonated);
 }
 
 void Client::WorldKick() {
@@ -6347,6 +6352,7 @@ void Client::SuspendMinion(int value)
 
 			if(value >= 1)
 			{
+				RetirePetItems();
 				ItemLayer::MoveHolder(database, ItemLayer::HolderFilter(ItemHolderType::SuspendedPet, CharacterID()), ItemHolderType::Pet);
 				CurrentPet->SetPetState(m_suspendedminion.Buffs, m_suspendedminion.Items);
 				CurrentPet->SendPetBuffsToClient();
@@ -6424,7 +6430,7 @@ void Client::SuspendMinion(int value)
 				else
 				{
 					strn0cpy(m_suspendedminion.Name, CurrentPet->GetName(), 64); // Name stays even at rank 1
-					ItemLayer::RetireWhere(database, ItemLayer::HolderFilter(ItemHolderType::Pet, CharacterID()), ItemRetirement::PetDonated);
+					RetirePetItems();
 				}
 
 				MessageString(Chat::Magenta, SUSPEND_MINION_SUSPEND, CurrentPet->GetCleanName());
@@ -11009,13 +11015,19 @@ bool Client::HandItemsTo(Client *to, uint32 item_id, uint32 quantity)
 	return true;
 }
 
+bool Client::HasRoomForParcels(uint32 character_id, size_t parcels)
+{
+	const auto held = CharacterParcelsRepository::Count(database, fmt::format("char_id = {}", character_id));
+	return held >= 0 && held + static_cast<int64>(parcels) <= RuleI(Parcel, ParcelMaxItems);
+}
+
 // Hands a quantity of an item to a character in another zone, by parcel. A whole item or stack goes as it is, its row
 // moving to the parcel with all it holds; a part of a stack is split off, issued from this character's counter. The
 // caller's transaction holds the rows; parcel_slots are the parcels made, to announce once it has committed.
 bool Client::ParcelItemsTo(uint32 to_character_id, uint32 item_id, uint32 quantity, std::vector<int32> &parcel_slots)
 {
 	const auto units = BarterUnits(item_id, quantity);
-	if (units.empty()) {
+	if (units.empty() || !HasRoomForParcels(to_character_id, units.size())) {
 		return false;
 	}
 

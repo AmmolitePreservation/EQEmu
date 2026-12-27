@@ -17,6 +17,8 @@
 
 #define CR_SERVER_GONE_ERROR    2006
 #define CR_SERVER_LOST          2013
+#define ER_LOCK_WAIT_TIMEOUT    1205
+#define ER_LOCK_DEADLOCK        1213
 
 namespace mysql { class PreparedStmt; }
 
