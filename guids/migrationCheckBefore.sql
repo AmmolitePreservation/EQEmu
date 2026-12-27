@@ -90,7 +90,7 @@ WHERE ELT(n.socket + 1, p.item_id, p.aug_1, p.aug_2, p.aug_3, p.aug_4, p.aug_5, 
 INSERT INTO tst6.expected
 SELECT IF(n.socket = 0, CONCAT('parcel:', p.char_id, ':', p.slot_id), CONCAT('parcel:', p.char_id, ':', p.slot_id, '/', n.socket - 1)), 'parcel', p.char_id,
   ELT(n.socket + 1, p.item_id, p.aug_slot_1, p.aug_slot_2, p.aug_slot_3, p.aug_slot_4, p.aug_slot_5, p.aug_slot_6),
-  IF(n.socket = 0, p.quantity, 0), 0, 0, '', 0, 0, 0
+  IF(n.socket = 0, IF(p.quantity IN (32767, 65535), -1, p.quantity), 0), 0, 0, '', 0, 0, 0
 FROM peq.character_parcels p JOIN tst6.sockets n
 WHERE p.item_id <> 99990
   AND ELT(n.socket + 1, p.item_id, p.aug_slot_1, p.aug_slot_2, p.aug_slot_3, p.aug_slot_4, p.aug_slot_5, p.aug_slot_6) > 0;
@@ -99,7 +99,7 @@ INSERT INTO tst6.expected
 SELECT IF(n.socket = 0, CONCAT('parcel:', p.char_id, ':', p.slot_id, '/', pc.slot_id), CONCAT('parcel:', p.char_id, ':', p.slot_id, '/', pc.slot_id, '/', n.socket - 1)),
   'parcel content', p.char_id,
   ELT(n.socket + 1, pc.item_id, pc.aug_slot_1, pc.aug_slot_2, pc.aug_slot_3, pc.aug_slot_4, pc.aug_slot_5, pc.aug_slot_6),
-  IF(n.socket = 0, pc.quantity, 0), 0, 0, '', 0, 0, 0
+  IF(n.socket = 0, IF(pc.quantity IN (32767, 65535), -1, pc.quantity), 0), 0, 0, '', 0, 0, 0
 FROM peq.character_parcels_containers pc JOIN peq.character_parcels p ON p.id = pc.parcels_id JOIN tst6.sockets n
 WHERE ELT(n.socket + 1, pc.item_id, pc.aug_slot_1, pc.aug_slot_2, pc.aug_slot_3, pc.aug_slot_4, pc.aug_slot_5, pc.aug_slot_6) > 0;
 
@@ -117,7 +117,7 @@ FROM peq.guild_bank g WHERE g.item_id > 0;
 INSERT INTO tst6.expected
 SELECT IF(n.socket = 0, p.loc_key, CONCAT(p.loc_key, '/', n.socket - 1)), 'guild_bank', NULL,
   ELT(n.socket + 1, p.item_id, p.augment_one_id, p.augment_two_id, p.augment_three_id, p.augment_four_id, p.augment_five_id, p.augment_six_id),
-  IF(n.socket = 0, p.quantity, 0), 0, 0, '', 0, 0, 0
+  IF(n.socket = 0, IF(p.quantity IN (32767, 65535), -1, p.quantity), 0), 0, 0, '', 0, 0, 0
 FROM tst6.guild_bank_place p JOIN tst6.sockets n
 WHERE ELT(n.socket + 1, p.item_id, p.augment_one_id, p.augment_two_id, p.augment_three_id, p.augment_four_id, p.augment_five_id, p.augment_six_id) > 0;
 
