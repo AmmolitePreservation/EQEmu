@@ -2,6 +2,7 @@
 #define EQEMU_COMMON_HOUSING_LEDGER_H
 
 #include "housingUpkeepMath.h"
+#include "item_layer.h"
 #include "item_location.h"
 #include "mysql_request_result.h"
 #include "repositories/real_estate_items_repository.h"
@@ -9,12 +10,19 @@
 
 #include <array>
 #include <map>
+#include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
 class Database;
+class SharedDatabase;
+
+namespace EQ {
+  class ItemInstance;
+}
 
 namespace housing {
   using PropertyRow = RealEstatePropertiesRepository::RealEstateProperties;
@@ -104,6 +112,43 @@ namespace housing {
   void dropPropertyTree(Database &database, uint32 propertyId, ItemRetirement reason);
   // Returns the plot's rows that stood placed, which leave the world.
   std::vector<ItemRow> packPlotInto(Database &database, uint32 plotId, uint32 crateId);
+
+  // A plot's own moving crate: its property, its item's row, and the house on the plot it is in, 0 for the yard.
+  struct PlotCrate {
+    PropertyRow property;
+    ItemRow row;
+    uint32 houseId = 0;
+  };
+  std::optional<PlotCrate> crateOfPlot(Database &database, Database &content, uint32 plotId, bool placedOnly);
+
+  // What the plot's own crate would take in, against its caps. Without a crate only the rows count.
+  struct PackingLoad {
+    size_t rows = 0;
+    bool overItemCap = false;
+    bool overHouseCap = false;
+  };
+  PackingLoad packingLoad(Database &database, Database &content, uint32 plotId, const std::optional<PlotCrate> &crate);
+
+  // The plot's own crate off the plot with all the plot held, the new owner's; its item waits for the place it goes to.
+  struct PackedCrate {
+    PackedCrate();
+    ~PackedCrate();
+    PackedCrate(PackedCrate &&) noexcept;
+
+    std::unique_ptr<EQ::ItemInstance> item;
+    bool carriesProperty = false;
+    std::vector<ItemRow> placed;
+    std::set<uint32> emptiedHouses;
+  };
+  // Item data comes from the items database: a zone and world load it into different ones.
+  PackedCrate packIntoOwnCrate(Database &database, Database &content, SharedDatabase &items, uint32 plotId, const PlotCrate &crate, uint32 ownerId, const std::string &plotName);
+
+  // A new item for a crate's property. It is No Trade and No Drop for as long as it carries the property (Live, STT-6).
+  std::unique_ptr<EQ::ItemInstance> newCrateItem(Database &content, SharedDatabase &items, uint32 definitionId, uint32 crateId);
+  // Issues that item where it goes and names it as the property's own.
+  void issueCrateItem(SharedDatabase &database, EQ::ItemInstance &item, uint32 crateId, const ItemLocation &location, const ItemLayer::Owner &owner);
+  // The parcel of an item whose row already lies in the recipient's parcels.
+  void writeItemParcel(Database &database, uint32 recipientId, int slot, const ItemGUID &guid, const std::string &from, const std::string &note);
   void releasePlot(Database &database, uint32 plotId);
   void writeAccessList(Database &database, uint32 propertyId, const std::array<uint32, 7> &masks, const std::vector<std::pair<std::string, uint8>> &names);
   void writeDefaultAccessList(Database &database, uint32 propertyId, bool guildPlot);

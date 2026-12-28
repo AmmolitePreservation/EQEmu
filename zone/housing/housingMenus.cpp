@@ -593,16 +593,7 @@ namespace housing {
       if (!ItemLayer::MoveRow(database, mailed.guid, ItemLocation::InHolder(ItemHolderType::Parcel, mailed.owner_character_id, static_cast<uint16>(parcelSlot)))) {
         throw std::runtime_error(fmt::format("record [{}] could not be moved to [{}]'s parcels", recordId, ownerName));
       }
-      auto parcel = CharacterParcelsRepository::NewEntity();
-      parcel.char_id = mailed.owner_character_id;
-      CharacterParcelsRepository::SetGUID(parcel, mailed.guid);
-      parcel.slot_id = static_cast<uint32>(parcelSlot);
-      parcel.from_name = sentFrom;
-      parcel.note = fmt::format("Mailed by {}.", client->GetCleanName());
-      parcel.sent_date = std::time(nullptr);
-      if (!CharacterParcelsRepository::InsertOne(database, parcel).id) {
-        throw std::runtime_error(fmt::format("the parcel of record [{}] to [{}] could not be written", recordId, ownerName));
-      }
+      writeItemParcel(database, mailed.owner_character_id, parcelSlot, mailed.guid, sentFrom, fmt::format("Mailed by {}.", client->GetCleanName()));
       queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", recordId));
       bumpRevision(database, propertyId);
       transaction.commit();

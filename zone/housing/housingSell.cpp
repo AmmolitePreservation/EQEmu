@@ -75,29 +75,6 @@ namespace housing {
       return crates;
     }
 
-    uint32 itemOfDefinition(uint32 definitionId) {
-      auto rows = query(content_db, fmt::format("SELECT id FROM items WHERE real_estate_definition_id = {}", definitionId));
-      if (rows.RowCount() != 1) {
-        throw std::runtime_error(fmt::format("[{}] items name real estate definition [{}]; a crate needs exactly one", rows.RowCount(), definitionId));
-      }
-      return Strings::ToUnsignedInt(rows.begin()[0]);
-    }
-
-    // A property-carrying item is No Trade and No Drop per instance for as long as it carries it (Live, STT-6).
-    std::unique_ptr<EQ::ItemInstance> carrierInstance(uint32 itemId, uint32 propertyId) {
-      const EQ::ItemData *item = database.GetItem(itemId);
-      if (!item) {
-        throw std::runtime_error(fmt::format("item [{}] does not exist", itemId));
-      }
-      std::unique_ptr<EQ::ItemInstance> instance(database.CreateBaseItem(item));
-      if (!instance) {
-        throw std::runtime_error(fmt::format("item [{}] could not be created", itemId));
-      }
-      instance->SetRealEstateID(propertyId);
-      instance->SetAttuned(true);
-      return instance;
-    }
-
     struct Payout {
       uint64 copper = 0;
       std::map<uint32, uint32> alternate;
@@ -193,7 +170,7 @@ namespace housing {
       // An evicted plot's crate has no item until its owner has room for one.
       std::unique_ptr<EQ::ItemInstance> instance = crate.container_guid
         ? std::unique_ptr<EQ::ItemInstance>(ItemLayer::LoadOne(database, database, *crate.container_guid))
-        : carrierInstance(itemOfDefinition(crate.definition_id), crate.id);
+        : newCrateItem(content_db, database, crate.definition_id, crate.id);
       if (!instance) {
         throw std::runtime_error(fmt::format("archived crate [{}]'s item did not load", crate.id));
       }
@@ -205,14 +182,7 @@ namespace housing {
       Transaction transaction(database);
       query(database, fmt::format("UPDATE real_estate_properties SET archived = 0, revision = revision + 1 WHERE id = {}", crate.id));
       if (!crate.container_guid) {
-        if (!ItemLayer::Save(database, *instance, ItemLocation::InRealEstate(crate.id), client->ItemOwner())) {
-          throw std::runtime_error(fmt::format("archived crate [{}]'s item could not be issued", crate.id));
-        }
-        const ItemGUID guid = instance->GetGUID();
-        query(database, fmt::format(
-          "UPDATE real_estate_properties SET container_guid_first = {}, container_guid_second = {}, container_guid_third = {} WHERE id = {}",
-          guid.first, guid.second, guid.third, crate.id
-        ));
+        issueCrateItem(database, *instance, crate.id, ItemLocation::InRealEstate(crate.id), client->ItemOwner());
       }
       giveAndCommit(client, transaction, slot, *instance);
       LogHousing("Delivered archived crate [{}] to [{}] in slot [{}]", crate.id, client->GetCleanName(), slot);
@@ -291,101 +261,45 @@ namespace housing {
           throw SellRefusal("the seller lacks House of Thule", needsHouseOfThule);
         }
       }
-      // What stands in an apartment's own home leaves with the seller as what stands in the yard does; the home stays.
       homes = fixedHouses(database, plotId);
       std::set<uint32> emptied(homes);
       emptied.insert(plotId);
       const auto rows = RealEstateItemsRepository::GetWhere(database, fmt::format("property_id IN ({}) ORDER BY id", idList(emptied)));
-      std::map<uint32, PlacedItem> rowCarrying;
-      for (const auto &row : rows) {
-        if (row.carried_property_id) {
-          rowCarrying[row.carried_property_id] = row;
-        }
-      }
-      const PlacedItem *crateRow = nullptr;
-      Property crate;
-      for (const auto &child : propertiesChildOf({plotId})) {
-        if (typeOf(child) == DefinitionType::movingCrate) {
-          auto row = rowCarrying.find(child.id);
-          if (row != rowCarrying.end() && row->second.placed) {
-            crate = child;
-            crateRow = &row->second;
-          }
-        }
-      }
-      // Live's sale takes the plot's placed crate from inside a house on the plot too, and packs that house with the rest (AUD-60).
-      std::optional<PlacedItem> crateRowInHouse;
-      uint32 crateHouseId = 0;
-      if (!crateRow) {
-        for (const auto &house : propertiesChildOf({plotId})) {
-          const DefinitionType houseType = typeOf(house);
-          if (houseType != DefinitionType::playerHouse && houseType != DefinitionType::guildHall) {
-            continue;
-          }
-          for (const auto &row : RealEstateItemsRepository::GetWhere(database, fmt::format("property_id = {} AND placed = 1 AND carried_property_id <> 0 ORDER BY id", house.id))) {
-            const auto carried = propertiesById({row.carried_property_id});
-            if (carried.size() == 1 && typeOf(carried.front()) == DefinitionType::movingCrate) {
-              crate = carried.front();
-              crateRowInHouse = row;
-              crateHouseId = house.id;
-              break;
-            }
-          }
-          if (crateRowInHouse) {
-            crateRow = &*crateRowInHouse;
-            break;
-          }
-        }
-      }
-      const size_t movedRows = rows.size() - (crateRow && (!crateHouseId || homes.count(crateHouseId)) ? 1 : 0);
+      const auto crate = crateOfPlot(database, content_db, plotId, true);
+      const PackingLoad load = packingLoad(database, content_db, plotId, crate);
       // The seller may carry one non-empty crate, so only a sale that hands over another is refused, as the client's gate (0x57ef90 with the plot) lets an empty plot go.
-      if (movedRows > 0 || (crateRow && holdsContents(database, crate.id))) {
+      if (load.rows > 0 || (crate && holdsContents(database, crate->property.id))) {
         for (uint32 carried : carriedCrateIds(client->CharacterID())) {
           if (holdsContents(database, carried)) {
             throw SellRefusal("the seller already carries a non-empty crate", holdsFullCrate);
           }
         }
       }
-      if (movedRows > 0) {
-        if (!crateRow) {
+      if (load.rows > 0) {
+        if (!crate) {
           throw SellRefusal("the plot holds items and no placed crate", noCrateWithRoom);
         }
-        const auto crateItems = RealEstateItemsRepository::GetWhere(database, fmt::format("property_id = {}", crate.id));
-        if (crateItems.size() + movedRows > catalog().definition(crate.definition_id)->row.max_items) {
+        if (load.overItemCap) {
           throw SellRefusal("the placed crate has no room for the plot's items", noCrateWithRoom);
         }
-        uint32 fullHouses = 0;
-        for (const auto &child : propertiesChildOf({plotId, crate.id})) {
-          const DefinitionType childType = typeOf(child);
-          if ((childType != DefinitionType::playerHouse && childType != DefinitionType::guildHall) || homes.count(child.id)) {
-            continue;
-          }
-          // The house the crate leaves holds items only for what else stands in it.
-          const bool holdsOthers = child.id == crateHouseId
-            ? !RealEstateItemsRepository::GetWhere(database, fmt::format("property_id = {} AND id <> {}", child.id, crateRow->id)).empty()
-            : holdsContents(database, child.id);
-          if (holdsOthers) {
-            fullHouses++;
-          }
-        }
-        if (fullHouses > 1) {
+        if (load.overHouseCap) {
           throw SellRefusal("the crate would hold more than one house with items", crateHoldsFullHouse);
         }
       }
-      if (crateRow) {
-        fresh[crate.id] = crate;
-        if (!gm && !permitted(client, Permission::removeCrate, crate, lookup, listOf)) {
+      if (crate) {
+        fresh[crate->property.id] = crate->property;
+        if (!gm && !permitted(client, Permission::removeCrate, crate->property, lookup, listOf)) {
           throw SellRefusal("the seller may not remove the crate", mayNotRemoveCrate);
         }
-        const EQ::ItemData *crateData = database.GetItem(crateRow->item_id);
+        const EQ::ItemData *crateData = database.GetItem(crate->row.item_id);
         if (!crateData) {
-          throw std::runtime_error(fmt::format("the crate is item [{}], which does not exist", crateRow->item_id));
+          throw std::runtime_error(fmt::format("the crate is item [{}], which does not exist", crate->row.item_id));
         }
         // The client's gate (0x5b7fa0) tests the crate as it holds it, where placement's attune makes it No Trade (STT-6's stand-in).
-        if ((!crateData->NoDrop || crateRow->attuned) && crateRow->owner_character_id != client->CharacterID()) {
+        if ((!crateData->NoDrop || crate->row.attuned) && crate->row.owner_character_id != client->CharacterID()) {
           throw SellRefusal("the crate is No Trade and the seller did not place it", crateNoTrade);
         }
-        if (client->HoldsLoreItem(crateData) || loreInRealEstate(client->CharacterID(), crateData, crateRow->id)) {
+        if (client->HoldsLoreItem(crateData) || loreInRealEstate(client->CharacterID(), crateData, crate->row.id)) {
           throw SellRefusal("the crate is Lore and the seller holds one", crateLoreHeld);
         }
       }
@@ -397,58 +311,14 @@ namespace housing {
       if (RuleB(Housing, SellRefundsEscrow)) {
         payout = escrowPayout(plotId);
       }
-      if (crateRow) {
-        crateId = crate.id;
+      if (crate) {
+        crateId = crate->property.id;
         under = descendants(database, plotId);
-        under.erase(crate.id);
-        if (crateHouseId) {
-          query(database, fmt::format("UPDATE real_estate_properties SET parent_id = {}, revision = revision + 1 WHERE id = {}", plotId, crate.id));
-        }
-        packPlotInto(database, plotId, crate.id);
-        // An empty house in the crate holds no real estate (Live, AUD-60, PLC-36).
-        for (const auto &house : propertiesChildOf({crate.id})) {
-          const DefinitionType houseType = typeOf(house);
-          if ((houseType != DefinitionType::playerHouse && houseType != DefinitionType::guildHall) || holdsContents(database, house.id)) {
-            continue;
-          }
-          for (const auto &row : RealEstateItemsRepository::GetWhere(database, fmt::format("property_id = {} AND carried_property_id = {}", crate.id, house.id))) {
-            auto houseItem = itemInstance(row);
-            if (!houseItem) {
-              throw std::runtime_error(fmt::format("house row [{}] holds item [{}], which did not load", row.id, row.item_id));
-            }
-            houseItem->SetRealEstateID(0);
-            houseItem->SetAttuned(false);
-            if (!ItemLayer::Update(database, *houseItem, ItemLocation::InRealEstate(crate.id))) {
-              throw std::runtime_error(fmt::format("house row [{}] could not give up its property [{}]", row.id, house.id));
-            }
-          }
-          for (const char *table : {"real_estate_access_groups", "real_estate_access_names", "real_estate_property_balances"}) {
-            query(database, fmt::format("DELETE FROM {} WHERE property_id = {}", table, house.id));
-          }
-          query(database, fmt::format("DELETE FROM real_estate_properties WHERE id = {}", house.id));
-          emptiedHouses.insert(house.id);
-        }
-        crateCarriesProperty = holdsContents(database, crate.id);
-        crateItem = itemInstance(*crateRow);
-        if (!crateItem) {
-          throw std::runtime_error(fmt::format("crate row [{}] holds item [{}], which did not load", crateRow->id, crateRow->item_id));
-        }
-        queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", crateRow->id));
-        if (crateCarriesProperty) {
-          crateItem->SetAttuned(true);
-          const std::string lastPlace = propertyName(crate.id);
-          query(database, fmt::format(
-            "UPDATE real_estate_properties SET parent_id = 0, owner_character_id = {}, name = '{}', archived = 0, revision = revision + 1 WHERE id = {}",
-            client->CharacterID(), Strings::Escape(lastPlace), crate.id
-          ));
-        }
-        else {
-          crateItem->SetAttuned(false);
-          crateItem->SetRealEstateID(0);
-          query(database, fmt::format("DELETE FROM real_estate_access_groups WHERE property_id = {}", crate.id));
-          query(database, fmt::format("DELETE FROM real_estate_access_names WHERE property_id = {}", crate.id));
-          query(database, fmt::format("DELETE FROM real_estate_properties WHERE id = {}", crate.id));
-        }
+        under.erase(crateId);
+        PackedCrate packed = packIntoOwnCrate(database, content_db, database, plotId, *crate, client->CharacterID(), propertyName(plotId));
+        crateItem = std::move(packed.item);
+        crateCarriesProperty = packed.carriesProperty;
+        emptiedHouses = std::move(packed.emptiedHouses);
       }
       releasePlot(database, plotId);
       leaving = rows;
@@ -562,19 +432,6 @@ namespace housing {
       query(database, fmt::format("DELETE FROM real_estate_properties WHERE id IN ({})", list));
     }
 
-    int writeItemParcel(uint32 recipientId, int slot, const ItemGUID &guid, const std::string &from) {
-      auto parcel = CharacterParcelsRepository::NewEntity();
-      parcel.char_id = recipientId;
-      CharacterParcelsRepository::SetGUID(parcel, guid);
-      parcel.slot_id = static_cast<uint32>(slot);
-      parcel.from_name = from;
-      parcel.note = disbandNote;
-      parcel.sent_date = std::time(nullptr);
-      if (!CharacterParcelsRepository::InsertOne(database, parcel).id) {
-        throw std::runtime_error(fmt::format("a parcel to character [{}] could not be written", recipientId));
-      }
-      return slot;
-    }
   }
 
   // A guild's deletion gives up its guild plots in the same act, as Live's disband does (AUD-62): the escrow to the leader
@@ -706,7 +563,8 @@ namespace housing {
               throw std::runtime_error(fmt::format("record [{}] could not be moved to character [{}]'s parcels", row.id, ownerId));
             }
             queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", row.id));
-            deliveries.push_back(Delivery{owners.at(ownerId).name, writeItemParcel(ownerId, slot, row.guid, standingIn.at(row.property_id))});
+            writeItemParcel(database, ownerId, slot, row.guid, standingIn.at(row.property_id), disbandNote);
+            deliveries.push_back(Delivery{owners.at(ownerId).name, slot});
             continue;
           }
           // Without a free parcel slot the crate waits as a reclaimed plot's does, for a zone-in with room.
@@ -739,16 +597,10 @@ namespace housing {
             LogHousing("Character [{}]'s parcels are full; Crate of Eviction [{}] waits for a zone-in with room", ownerId, crateId);
             continue;
           }
-          const auto crateItem = carrierInstance(itemOfDefinition(crateOfEvictionDefinition), crateId);
-          if (!ItemLayer::Save(database, *crateItem, ItemLocation::InHolder(ItemHolderType::Parcel, ownerId, static_cast<uint16>(slot)), actor->ItemOwner())) {
-            throw std::runtime_error(fmt::format("Crate of Eviction [{}]'s item could not be issued", crateId));
-          }
-          const ItemGUID guid = crateItem->GetGUID();
-          queryOneRow(database, fmt::format(
-            "UPDATE real_estate_properties SET container_guid_first = {}, container_guid_second = {}, container_guid_third = {} WHERE id = {}",
-            guid.first, guid.second, guid.third, crateId
-          ));
-          deliveries.push_back(Delivery{owners.at(ownerId).name, writeItemParcel(ownerId, slot, guid, standingIn.at(plot.id))});
+          const auto crateItem = newCrateItem(content_db, database, crateOfEvictionDefinition, crateId);
+          issueCrateItem(database, *crateItem, crateId, ItemLocation::InHolder(ItemHolderType::Parcel, ownerId, static_cast<uint16>(slot)), actor->ItemOwner());
+          writeItemParcel(database, ownerId, slot, crateItem->GetGUID(), standingIn.at(plot.id), disbandNote);
+          deliveries.push_back(Delivery{owners.at(ownerId).name, slot});
         }
         for (const auto &hall : halls) {
           if (!ItemLayer::RetireRow(database, hall.guid, ItemRetirement::Destroyed)) {

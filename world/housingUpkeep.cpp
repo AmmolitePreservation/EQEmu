@@ -11,6 +11,7 @@
 #include "../common/housingLedger.h"
 #include "../common/item_layer.h"
 #include "../common/random.h"
+#include "../common/repositories/character_parcels_repository.h"
 #include "../common/rulesys.h"
 #include "../common/servertalk.h"
 #include "../common/strings.h"
@@ -178,41 +179,99 @@ namespace housing {
       query(database, fmt::format("DELETE FROM real_estate_properties WHERE id IN ({})", list));
     }
 
-    // A reclaim's Crate of Eviction is named for its recipient, as the one parentless Crate of Eviction read on Live is, a
-    // disband's ('Crate of Eviction, Ashvarin'; AUD-45; RCL-2 reads a reclaim's).
-    std::string reclaimCrateName(const PropertyRow &plot) {
-      auto segment = query(content_db, fmt::format("SELECT name_segment FROM real_estate_definitions WHERE id = {}", crateOfEvictionDefinition));
+    std::string ownerNameOf(const PropertyRow &plot) {
       auto owner = query(database, fmt::format("SELECT name FROM character_data WHERE id = {}", plot.owner_character_id));
-      if (segment.RowCount() != 1 || owner.RowCount() != 1) {
-        throw std::runtime_error(fmt::format("the Crate of Eviction's definition [{}] or plot [{}]'s owner [{}] is missing", crateOfEvictionDefinition, plot.id, plot.owner_character_id));
+      if (owner.RowCount() != 1) {
+        throw std::runtime_error(fmt::format("plot [{}]'s owner [{}] is missing", plot.id, plot.owner_character_id));
       }
-      return fmt::format("{}, {}", segment.begin()[0], owner.begin()[0]);
+      return owner.begin()[0];
     }
 
-    // Reclaim (D7, RCL-1): everything on the plot goes into a Crate of Eviction archived for the owner, filled whatever its caps;
-    // a deleted owner gets none.
-    uint32 reclaim(const PropertyRow &plot, bool itemsLost, ListChanges &changes) {
+    struct Reclaim {
       uint32 crateId = 0;
+      bool ownCrate = false;
+      // Houses that were empty and own crates that end empty give up their property.
+      std::set<uint32> dropped;
+      std::string recipient;
+      int parcelSlot = INVALID_INDEX;
+    };
+
+    // A new Crate of Eviction, filled whatever its caps. Without a free parcel slot it is archived for the owner and has no item yet.
+    uint32 packIntoEvictionCrate(const PropertyRow &plot, const std::string &ownerName, bool archived, ListChanges &changes) {
+      auto segment = query(content_db, fmt::format("SELECT name_segment, type FROM real_estate_definitions WHERE id = {}", crateOfEvictionDefinition));
+      if (segment.RowCount() != 1 || Strings::ToUnsignedInt(segment.begin()[1]) != movingCrateType) {
+        throw std::runtime_error(fmt::format("definition [{}], the Crate of Eviction, is missing or is not a moving crate", crateOfEvictionDefinition));
+      }
+      // Named for its recipient, as Live named a disband's ('Crate of Eviction, Ashvarin'; AUD-45).
+      auto inserted = query(database, fmt::format(
+        "INSERT INTO real_estate_properties (parent_id, definition_id, owner_character_id, name, archived) VALUES (0, {}, {}, '{}', {})",
+        crateOfEvictionDefinition, plot.owner_character_id, Strings::Escape(fmt::format("{}, {}", segment.begin()[0], ownerName)), archived ? 1 : 0
+      ));
+      const uint32 crateId = inserted.LastInsertedID();
+      for (const auto &row : packPlotInto(database, plot.id, crateId)) {
+        withdrawRow(changes, row);
+      }
+      return crateId;
+    }
+
+    // Reclaim (D7, RCL-1): Live packs the plot into its own crate, placed or stored, and sends that crate to the owner as a parcel
+    // from the plot in the same act (2026-12-28, EQPOP-64). A plot without a crate that can take it all gets a Crate of Eviction.
+    // A deleted owner gets nothing.
+    Reclaim reclaim(const PropertyRow &plot, bool itemsLost, ListChanges &changes) {
+      Reclaim done;
       changes[plot.id];
       if (itemsLost) {
         loseContents(plot, changes);
+        releasePlot(database, plot.id);
+        return done;
       }
-      else {
-        if (definitionTypes(content_db, {crateOfEvictionDefinition}).at(crateOfEvictionDefinition) != movingCrateType) {
-          throw std::runtime_error(fmt::format("definition [{}], the Crate of Eviction, is not a moving crate", crateOfEvictionDefinition));
+      const auto crate = crateOfPlot(database, content_db, plot.id, false);
+      const PackingLoad load = packingLoad(database, content_db, plot.id, crate);
+      if (crate || load.rows > 0) {
+        done.recipient = ownerNameOf(plot);
+        done.parcelSlot = CharacterParcelsRepository::GetNextFreeParcelSlot(database, plot.owner_character_id, RuleI(Parcel, ParcelMaxItems));
+        const std::string from = plotName(plot);
+        auto parcel = [&]() { return ItemLocation::InHolder(ItemHolderType::Parcel, plot.owner_character_id, static_cast<uint16>(done.parcelSlot)); };
+        done.ownCrate = crate && !load.overItemCap && !load.overHouseCap && done.parcelSlot != INVALID_INDEX;
+        ItemGUID sent;
+        if (done.ownCrate) {
+          done.crateId = crate->property.id;
+          PackedCrate packed = packIntoOwnCrate(database, content_db, content_db, plot.id, *crate, plot.owner_character_id, from);
+          if (!ItemLayer::Update(database, *packed.item, parcel())) {
+            throw std::runtime_error(fmt::format("crate [{}]'s item could not be moved to character [{}]'s parcels", done.crateId, plot.owner_character_id));
+          }
+          sent = packed.item->GetGUID();
+          changes[crate->row.property_id];
+          if (crate->row.placed) {
+            withdrawRow(changes, crate->row);
+          }
+          for (const auto &row : packed.placed) {
+            withdrawRow(changes, row);
+          }
+          done.dropped = std::move(packed.emptiedHouses);
+          if (!packed.carriesProperty) {
+            done.dropped.insert(done.crateId);
+          }
         }
-        auto inserted = query(database, fmt::format(
-          "INSERT INTO real_estate_properties (parent_id, definition_id, owner_character_id, name, archived) VALUES (0, {}, {}, '{}', 1)",
-          crateOfEvictionDefinition, plot.owner_character_id, Strings::Escape(reclaimCrateName(plot))
-        ));
-        crateId = inserted.LastInsertedID();
-        for (const auto &row : packPlotInto(database, plot.id, crateId)) {
-          withdrawRow(changes, row);
+        else {
+          done.crateId = packIntoEvictionCrate(plot, done.recipient, done.parcelSlot == INVALID_INDEX, changes);
+          if (done.parcelSlot != INVALID_INDEX) {
+            const auto owner = ItemLayer::OwnerOf(database, plot.owner_character_id);
+            if (!owner) {
+              throw std::runtime_error(fmt::format("plot [{}]'s owner [{}] can hold no items", plot.id, plot.owner_character_id));
+            }
+            const auto item = newCrateItem(content_db, content_db, crateOfEvictionDefinition, done.crateId);
+            issueCrateItem(database, *item, done.crateId, parcel(), *owner);
+            sent = item->GetGUID();
+          }
         }
-        changes[crateId];
+        if (done.parcelSlot != INVALID_INDEX) {
+          writeItemParcel(database, plot.owner_character_id, done.parcelSlot, sent, from, fmt::format("Crate - {}", from));
+        }
+        changes[done.crateId];
       }
       releasePlot(database, plot.id);
-      return crateId;
+      return done;
     }
 
     // A charge the escrow cannot cover in full locks what carries upkeep, as Live does (UPK-32): a placed house whose item has an
@@ -284,7 +343,7 @@ namespace housing {
       bool changed = false;
       bool reclaimed = false;
       bool itemsLost = false;
-      uint32 crateId = 0;
+      Reclaim reclaim;
       std::string noticeLine;
       const char *reclaimLine = reclaimNotice;
       std::string ownerName;
@@ -326,11 +385,12 @@ namespace housing {
           else {
             outcome.propertiesUnder = descendants(database, plot.id);
             outcome.homes = fixedHouses(database, plot.id);
-            outcome.crateId = reclaim(plot, deleted, outcome.itemListsChanged);
+            outcome.reclaim = reclaim(plot, deleted, outcome.itemListsChanged);
             outcome.reclaimed = true;
             outcome.itemsLost = deleted;
             transaction.commit();
-            LogHousing("Reclaimed plot [{}] from character [{}]; crate [{}] (0: a deleted owner's items are lost)", plot.id, plot.owner_character_id, outcome.crateId);
+            LogHousing("Reclaimed plot [{}] from character [{}]; {} crate [{}] in parcel slot [{}] (crate 0: nothing to send, or a deleted owner's items are lost; slot -1: it waits for room)",
+              plot.id, plot.owner_character_id, outcome.reclaim.ownCrate ? "its own" : "a new", outcome.reclaim.crateId, outcome.reclaim.parcelSlot);
             return outcome;
           }
         }
@@ -405,12 +465,20 @@ namespace housing {
         if (outcome.reclaimed) {
           ownershipChanged = true;
           sendPropertyChanged(id, PropertyChangedPayload{before.owner_character_id, 0, before.guild_id, 0});
-          if (outcome.crateId) {
-            sendPropertyChanged(outcome.crateId, PropertyChangedPayload{0, before.owner_character_id, 0, 0});
+          if (outcome.reclaim.crateId && !outcome.reclaim.ownCrate) {
+            sendPropertyChanged(outcome.reclaim.crateId, PropertyChangedPayload{0, before.owner_character_id, 0, 0});
           }
           const uint32 ownerAfter = outcome.itemsLost ? 0 : before.owner_character_id;
           for (uint32 under : outcome.propertiesUnder) {
-            sendPropertyChanged(under, PropertyChangedPayload{before.owner_character_id, outcome.homes.count(under) ? 0 : ownerAfter, 0, 0});
+            const bool gone = outcome.homes.count(under) || outcome.reclaim.dropped.count(under);
+            sendPropertyChanged(under, PropertyChangedPayload{before.owner_character_id, gone ? 0 : ownerAfter, 0, 0});
+          }
+          if (outcome.reclaim.parcelSlot != INVALID_INDEX) {
+            auto pack = std::make_unique<ServerPacket>(ServerOP_ParcelDelivery, static_cast<uint32>(sizeof(Parcel_Struct)));
+            auto *delivery = reinterpret_cast<Parcel_Struct *>(pack->pBuffer);
+            delivery->item_slot = static_cast<uint32>(outcome.reclaim.parcelSlot);
+            strn0cpy(delivery->send_to, outcome.reclaim.recipient.c_str(), sizeof(delivery->send_to));
+            ZSList::Instance()->SendPacketToBootedZones(pack.get());
           }
         }
         else {
