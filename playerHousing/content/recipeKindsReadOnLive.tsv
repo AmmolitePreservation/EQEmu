@@ -90,13 +90,17 @@ recipe	name	change	Live 2026-12-28, Pariator in the Plane of Knowledge
 1857	Dwarven Salad	not the oven (15)	not on the Oven's list; its family's others are the Mixing Bowl's
 1859	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
 1860	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
+1861	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
 1862	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
 1863	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
+1864	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
+1865	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
 1866	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
 1867	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
 1868	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
 1869	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
 1870	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
+1871	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
 1873	Elven Salad	not the oven (15)	not on the Oven's list; its family's others are the Mixing Bowl's
 1876	Erudian Salad	not the oven (15)	not on the Oven's list; its family's others are the Mixing Bowl's
 1896	Garlic-buttered Crab Meat	not the oven (15)	not on the Oven's list; its family's others are the Mixing Bowl's
@@ -108,6 +112,9 @@ recipe	name	change	Live 2026-12-28, Pariator in the Plane of Knowledge
 1972	Grilled Hynid Meat	not the oven (15)	not on the Oven's list; its family's others are the Mixing Bowl's
 1981	Grilled Tuna Meat	not the oven (15)	not on the Oven's list; its family's others are the Mixing Bowl's
 2002	Hynid Meat	not the oven (15)	on the Mixing Bowl's list as 64286, not on the Oven's
+2010	Jumjum Salad (dropped)	not the oven (15)	on the Mixing Bowl's list as 18019, 19071, 19074, not on the Oven's
+2011	Jumjum Salad (ground)	not the oven (15)	on the Mixing Bowl's list as 18019, 19071, 19074, not on the Oven's
+2012	Jumjum Salad (vendor)	not the oven (15)	on the Mixing Bowl's list as 18019, 19071, 19074, not on the Oven's
 2016	Large Salad	not the oven (15)	not on the Oven's list; its family's others are the Mixing Bowl's
 2024	Lemon-buttered Crab Meat	not the oven (15)	not on the Oven's list; its family's others are the Mixing Bowl's
 2034	Lemon-buttered Cragbeast Meat	not the oven (15)	not on the Oven's list; its family's others are the Mixing Bowl's
@@ -141,12 +148,13 @@ recipe	name	change	Live 2026-12-28, Pariator in the Plane of Knowledge
 2361	Uncooked Rat Ear Pie	not the oven (15)	on the Mixing Bowl's list as 84, 85, not on the Oven's
 2383	White Chocolate	not the oven (15)	on the Mixing Bowl's list as 906, not on the Oven's
 2389	Winter Chocolate	not the oven (15)	on the Mixing Bowl's list as 900, not on the Oven's
+27944	Egg Batter	not the oven (15)	on the Mixing Bowl's list as 64441, 64437, 64440 and more, not on the Oven's
 7300	Class 7 Steel Silver Tip Arrow (small)	the kind (18), not container 17762 alone	the Planar Fletching Kit's others are on the ordinary Fletching Table's list
 7301	Class 7 Wood Serrated Tip Arrow (large)	the kind (18), not container 17762 alone	the Planar Fletching Kit's others are on the ordinary Fletching Table's list
 7321	Large Butterfly Net	the kind (18), not container 17762 alone	on the ordinary Fletching Table's list as 20126
 7322	Long Net Pole	the kind (18), not container 17762 alone	on the ordinary Fletching Table's list as 20125
 7332	Phase Netting	the kind (18), not container 17762 alone	on the ordinary Fletching Table's list as 20124
-7502	Shaped Sedgewood Compound Bow (linen)	the kind (18), not container 17762 alone	the Planar Fletching Kit's others are on the ordinary Fletching Table's list
+7502	Shaped Sedgewood Compound Bow (linen)	the kind (18), not container 17762 alone	on the ordinary Fletching Table's list as 63641
 7524	Signet Featherwood Bow	the kind (18), not container 17762 alone	the Planar Fletching Kit's others are on the ordinary Fletching Table's list
 2435	Arctic Wyvern Belt	the kind (16), not container 17863 alone	the Coldain Tanners Kit's Arctic Wyvern Mask is on the ordinary Loom's list
 2436	Arctic Wyvern Boots	the kind (16), not container 17863 alone	the Coldain Tanners Kit's Arctic Wyvern Mask is on the ordinary Loom's list
@@ -154,7 +162,7 @@ recipe	name	change	Live 2026-12-28, Pariator in the Plane of Knowledge
 2438	Arctic Wyvern Gloves	the kind (16), not container 17863 alone	the Coldain Tanners Kit's Arctic Wyvern Mask is on the ordinary Loom's list
 2439	Arctic Wyvern Gorget	the kind (16), not container 17863 alone	the Coldain Tanners Kit's Arctic Wyvern Mask is on the ordinary Loom's list
 2440	Arctic Wyvern Leggings	the kind (16), not container 17863 alone	the Coldain Tanners Kit's Arctic Wyvern Mask is on the ordinary Loom's list
-2441	Arctic Wyvern Mask	the kind (16), not container 17863 alone	on the ordinary Loom's list
+2441	Arctic Wyvern Mask	the kind (16), not container 17863 alone	on the ordinary Loom's list as 1782
 2442	Arctic Wyvern Shoulderpads	the kind (16), not container 17863 alone	the Coldain Tanners Kit's Arctic Wyvern Mask is on the ordinary Loom's list
 2443	Arctic Wyvern Skullcap	the kind (16), not container 17863 alone	the Coldain Tanners Kit's Arctic Wyvern Mask is on the ordinary Loom's list
 2444	Arctic Wyvern Sleeves	the kind (16), not container 17863 alone	the Coldain Tanners Kit's Arctic Wyvern Mask is on the ordinary Loom's list
@@ -216,5 +224,5 @@ recipe	name	change	Live 2026-12-28, Pariator in the Plane of Knowledge
 3486	Velium Hound Fur Cap	the kind (16), not container 17863 alone	the Coldain Tanners Kit's Arctic Wyvern Mask is on the ordinary Loom's list
 3487	Velium Hound Fur Cloak	the kind (16), not container 17863 alone	the Coldain Tanners Kit's Arctic Wyvern Mask is on the ordinary Loom's list
 3488	Velium Hound Fur Moccasins	the kind (16), not container 17863 alone	the Coldain Tanners Kit's Arctic Wyvern Mask is on the ordinary Loom's list
-3587	Antonican Needle	the forge (17) too	on the ordinary Forge's list
-5117	Large Brick Of Enchanted Ore	the forge (17) too	on the ordinary Forge's list
+3587	Antonican Needle	the forge (17) too	on the ordinary Forge's list as 40339
+5117	Large Brick Of Enchanted Ore	the forge (17) too	on the ordinary Forge's list as 13460
