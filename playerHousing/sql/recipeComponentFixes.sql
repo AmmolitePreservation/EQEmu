@@ -5,7 +5,7 @@ DELIMITER //
 BEGIN NOT ATOMIC
   DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
   START TRANSACTION;
-  IF (SELECT COUNT(*) FROM items WHERE id IN (13433, 13434, 13435, 16598, 16908, 16920, 16921, 16922, 19158, 19159, 19174, 19184, 21011, 21021, 21023, 21024, 21025, 21032, 21034, 21035, 22101, 22103, 22116, 22117, 22133, 23031, 23034, 23035, 23037, 23039, 23040, 23043, 23320, 23348)) <> 34 THEN
+  IF (SELECT COUNT(*) FROM items WHERE id IN (10426, 10489, 13006, 13433, 13434, 13435, 16502, 16598, 16908, 16920, 16921, 16922, 19158, 19159, 19174, 19184, 21011, 21021, 21023, 21024, 21025, 21032, 21034, 21035, 22040, 22101, 22103, 22116, 22117, 22133, 22340, 23031, 23034, 23035, 23037, 23039, 23040, 23043, 23320, 23348, 58646, 62521, 63286, 63289, 63604)) <> 45 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'an item the recipe fixes name is missing';
   END IF;
   -- 4668: Live 2026-12-14, Brogmaw at the Plane of Knowledge's Forge: Live recipe 8584, trivial 36, Small Fine Plate Boots 21024, Jar of Lacquer 22101, Green Dye 22103 and Jar of Acid 22133 (the candidate kept Fine Plate Boots 21012) (candidate from EQ Traders: Green Dye, not Dark Green)
@@ -189,6 +189,32 @@ BEGIN NOT ATOMIC
     SELECT 6374, 22133, 0, 0, 1, 1 FROM DUAL
     WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 6374 AND item_id = 22133);
   DELETE FROM tradeskill_recipe_entries WHERE recipe_id = 6374 AND successcount = 0 AND failcount = 0 AND componentcount = 0 AND salvagecount = 0;
+  -- 5645: Live 2026-12-28, Pariator at the Plane of Knowledge's Forge: Live recipe 32054, trivial 142, two High Quality Metal Rings 10426, Smithy Hammer 10489, Water Flask 13006, Gold Bar 16502 and Chainmail Sleeve Pattern 22040 (candidate from EQ Traders: a Gold Bar, not Electrum)
+  IF NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 5645 AND item_id = 22340 AND successcount > 0) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'recipe 5645 no longer makes item 22340';
+  END IF;
+  UPDATE tradeskill_recipe_entries SET componentcount = 0, salvagecount = 0 WHERE recipe_id = 5645 AND item_id NOT IN (10426, 10489, 13006, 16502, 22040);
+  UPDATE tradeskill_recipe_entries SET componentcount = 2 WHERE recipe_id = 5645 AND item_id = 10426;
+  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)
+    SELECT 5645, 10426, 0, 0, 2, 2 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 5645 AND item_id = 10426);
+  UPDATE tradeskill_recipe_entries SET componentcount = 1 WHERE recipe_id = 5645 AND item_id = 10489;
+  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)
+    SELECT 5645, 10489, 0, 0, 1, 1 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 5645 AND item_id = 10489);
+  UPDATE tradeskill_recipe_entries SET componentcount = 1 WHERE recipe_id = 5645 AND item_id = 13006;
+  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)
+    SELECT 5645, 13006, 0, 0, 1, 1 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 5645 AND item_id = 13006);
+  UPDATE tradeskill_recipe_entries SET componentcount = 1 WHERE recipe_id = 5645 AND item_id = 16502;
+  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)
+    SELECT 5645, 16502, 0, 0, 1, 1 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 5645 AND item_id = 16502);
+  UPDATE tradeskill_recipe_entries SET componentcount = 1 WHERE recipe_id = 5645 AND item_id = 22040;
+  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)
+    SELECT 5645, 22040, 0, 0, 1, 1 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 5645 AND item_id = 22040);
+  DELETE FROM tradeskill_recipe_entries WHERE recipe_id = 5645 AND successcount = 0 AND failcount = 0 AND componentcount = 0 AND salvagecount = 0;
   -- 7770: Live 2026-12-14, Brogmaw at the Plane of Knowledge's Brewing Barrel: Live recipe 3919, trivial 31, Bottle 16598, Azure Algae 19158, Ochre Algae 19159 and White Algae 19174; the Cask a failure returns is ProjectEQ's row as it was, which EQ Traders also gives (a recipe row does not show returns) (candidate from EQ Traders: the short beer's own algae)
   IF NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 7770 AND item_id = 19184 AND successcount > 0) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'recipe 7770 no longer makes item 19184';
@@ -255,6 +281,28 @@ BEGIN NOT ATOMIC
     WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 9359 AND item_id = 16922);
   DELETE FROM tradeskill_recipe_entries WHERE recipe_id = 9359 AND successcount = 0 AND failcount = 0 AND componentcount = 0 AND salvagecount = 0;
   UPDATE tradeskill_recipe SET trivial = 17 WHERE id = 9359;
+  -- 10455: Live 2026-12-28, Pariator at the Plane of Knowledge's Forge: Live recipe 65345, trivial 192, Sheet of Shimmering Steel 58646, Morningstar Head Mold 62521, Platinum Small Head Kit 63286 and Shimmering Nihilite Small Head Kit 63289 (candidate from EQ Traders: the platinum inlay's components, not the plain head's)
+  IF NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 10455 AND item_id = 63604 AND successcount > 0) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'recipe 10455 no longer makes item 63604';
+  END IF;
+  UPDATE tradeskill_recipe_entries SET componentcount = 0, salvagecount = 0 WHERE recipe_id = 10455 AND item_id NOT IN (58646, 62521, 63286, 63289);
+  UPDATE tradeskill_recipe_entries SET componentcount = 1 WHERE recipe_id = 10455 AND item_id = 58646;
+  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)
+    SELECT 10455, 58646, 0, 0, 1, 1 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 10455 AND item_id = 58646);
+  UPDATE tradeskill_recipe_entries SET componentcount = 1 WHERE recipe_id = 10455 AND item_id = 62521;
+  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)
+    SELECT 10455, 62521, 0, 0, 1, 1 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 10455 AND item_id = 62521);
+  UPDATE tradeskill_recipe_entries SET componentcount = 1 WHERE recipe_id = 10455 AND item_id = 63286;
+  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)
+    SELECT 10455, 63286, 0, 0, 1, 1 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 10455 AND item_id = 63286);
+  UPDATE tradeskill_recipe_entries SET componentcount = 1 WHERE recipe_id = 10455 AND item_id = 63289;
+  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)
+    SELECT 10455, 63289, 0, 0, 1, 1 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 10455 AND item_id = 63289);
+  DELETE FROM tradeskill_recipe_entries WHERE recipe_id = 10455 AND successcount = 0 AND failcount = 0 AND componentcount = 0 AND salvagecount = 0;
   COMMIT;
 END //
 DELIMITER ;
