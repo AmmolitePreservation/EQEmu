@@ -655,6 +655,9 @@ namespace housing {
       queryOneRow(database, fmt::format("UPDATE real_estate_properties SET parent_id = {}, revision = revision + 1 WHERE id = {}", plotId, crateId));
     }
     packed.placed = packPlotInto(database, plotId, crateId);
+    packed.item = load(crate.row);
+    // Before the houses are looked through: one that held nothing but the crate is empty now.
+    queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", crate.row.id));
     // An empty house in the crate holds no real estate (Live, AUD-60, PLC-36).
     for (const auto &house : RealEstatePropertiesRepository::GetWhere(database, fmt::format("parent_id = {}", crateId))) {
       const uint8 type = definitionTypes(content, {house.definition_id}).at(house.definition_id);
@@ -673,9 +676,7 @@ namespace housing {
       packed.emptiedHouses.insert(house.id);
     }
     packed.carriesProperty = holdsContents(database, crateId);
-    packed.item = load(crate.row);
     packed.item->SetAttuned(packed.carriesProperty);
-    queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", crate.row.id));
     if (packed.carriesProperty) {
       auto segment = query(content, fmt::format("SELECT name_segment FROM real_estate_definitions WHERE id = {}", crate.property.definition_id));
       queryOneRow(database, fmt::format(

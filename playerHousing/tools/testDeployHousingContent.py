@@ -57,9 +57,9 @@ check('nineteen content files, the catalog first, the item actions last', (len(d
       (19, 'housingCatalog.sql', 'itemActions.sql'))
 check('the housing doors load after the guild border doors and the Guild Lobby', deploy.contentFiles.index('housingDoors.sql') > deploy.contentFiles.index('guildBorderDoors.sql')
       and deploy.contentFiles.index('housingDoors.sql') > deploy.contentFiles.index('guildLobby.sql'), True)
-check('the unsold houses load after the catalog and the zones, and the marketplace vendor after them and every other seller',
-      [deploy.contentFiles.index(name) for name in ('housingCatalog.sql', 'housingZones.sql', 'unsoldHouses.sql', 'loyaltyMerchant.sql', 'neighborhoodCast.sql', 'marketplaceVendor.sql')],
-      [0, 1, 2, 14, 15, 16])
+check('the unsold houses load after the catalog and the zones' settings, and the marketplace vendor after them and every other seller',
+      [deploy.contentFiles.index(name) for name in ('housingCatalog.sql', 'housingZones.sql', 'housingZoneSettings.sql', 'unsoldHouses.sql', 'loyaltyMerchant.sql', 'neighborhoodCast.sql', 'marketplaceVendor.sql')],
+      [0, 1, 2, 3, 14, 15, 16])
 check('the guild services load after the NPC items', deploy.contentFiles.index('guildServices.sql') > deploy.contentFiles.index('npcItems.sql'), True)
 check('every content file exists in the repository', deploy.contentPaths(os.path.join(here, '..', 'sql')) != [], True)
 
@@ -84,7 +84,7 @@ result, calls = run('--only', 'eqStrings.sql')
 check('one file alone is loaded again', (result.returncode, [c['stdinStart'].split('\n')[0] for c in calls[1:]]), (0, ['-- eqStrings.sql']))
 
 result, calls = run('--from', 'guildLobby.sql')
-check('a resumed deploy loads from the named file on, after the version query', (result.returncode, [c['stdinStart'].split('\n')[0] for c in calls[1:]], 'resuming at guildLobby.sql; housingCatalog.sql, housingZones.sql, unsoldHouses.sql, housingZoneSettings.sql taken as loaded' in result.stdout),
+check('a resumed deploy loads from the named file on, after the version query', (result.returncode, [c['stdinStart'].split('\n')[0] for c in calls[1:]], 'resuming at guildLobby.sql; housingCatalog.sql, housingZones.sql, housingZoneSettings.sql, unsoldHouses.sql taken as loaded' in result.stdout),
       (0, [f'-- {name}' for name in deploy.contentFiles[4:]], True))
 result, calls = run('--from', 'housingCatalog.sql')
 check('resuming at the first file loads everything and says nothing of resuming', (result.returncode, len(calls), 'resuming' in result.stdout), (0, 1 + len(deploy.contentFiles), False))
@@ -95,7 +95,7 @@ with open(os.path.join(sqlFolder, 'guildBorderDoors.sql'), 'w', encoding='utf-8'
   file.write('-- guildBorderDoors.sql\nFAIL;\n')
 result, calls = run()
 check('a failing file stops the deploy there, the files before it loaded', (result.returncode, [c['stdinStart'].split('\n')[0] for c in calls[1:]], 'guildBorderDoors.sql failed' in result.stderr),
-      (1, ['-- housingCatalog.sql', '-- housingZones.sql', '-- unsoldHouses.sql', '-- housingZoneSettings.sql', '-- guildLobby.sql', '-- guildBorderDoors.sql'], True))
+      (1, ['-- housingCatalog.sql', '-- housingZones.sql', '-- housingZoneSettings.sql', '-- unsoldHouses.sql', '-- guildLobby.sql', '-- guildBorderDoors.sql'], True))
 
 os.remove(os.path.join(sqlFolder, 'npcItems.sql'))
 result, calls = run()

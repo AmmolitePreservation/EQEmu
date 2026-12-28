@@ -447,6 +447,17 @@ void Database::RetireCharacterItems(uint32 character_id)
 		housing::dropPropertyTree(*this, property_id, ItemRetirement::CharacterDeleted);
 	}
 
+	// So does a crate on its way to the character: in its parcels, or archived without an item until there is room.
+	auto underway = housing::query(*this, fmt::format(
+		"SELECT p.id FROM real_estate_properties p LEFT JOIN item_instances i ON i.guid_first = p.container_guid_first "
+		"AND i.guid_second = p.container_guid_second AND i.guid_third = p.container_guid_third AND i.retirement_state IS NULL "
+		"WHERE (p.archived = 1 AND p.owner_character_id = {0}) OR (i.holder_type = 'parcel' AND i.holder_id = {0})",
+		character_id
+	));
+	for (auto row : underway) {
+		housing::dropPropertyTree(*this, Strings::ToUnsignedInt(row[0]), ItemRetirement::CharacterDeleted);
+	}
+
 	ItemLayer::RetireWhere(
 		*this,
 		fmt::format("holder_type IN ('inventory', 'cursor', 'bank', 'trade', 'parcel', 'pet', 'suspended_pet', 'open_container') AND holder_id = {}", character_id),
@@ -2291,7 +2302,12 @@ void Database::Decode(std::string &in)
 
 void Database::PurgeCharacterParcels(SharedDatabase &content_db)
 {
-	auto filter  = fmt::format("sent_date < (NOW() - INTERVAL {} DAY)", RuleI(Parcel, ParcelPruneDelay));
+	// A parcel whose item is a house or a crate with a real estate stays: what it holds would be left without an owner.
+	auto filter  = fmt::format(
+		"sent_date < (NOW() - INTERVAL {} DAY) AND NOT EXISTS (SELECT 1 FROM real_estate_properties p WHERE p.container_guid_first = guid_first "
+		"AND p.container_guid_second = guid_second AND p.container_guid_third = guid_third)",
+		RuleI(Parcel, ParcelPruneDelay)
+	);
 	auto results = CharacterParcelsRepository::GetWhere(*this, filter);
 
 	PlayerEvent::ParcelDelete                  pd{};

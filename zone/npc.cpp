@@ -4539,8 +4539,8 @@ bool NPC::CheckHandin(
 		}
 
 		// reset the hand-in items to the state prior to processing the hand-in
-		// if we failed to fulfill the requirement
-		if (!items_met) {
+		// if we failed to fulfill the requirement, the money included: a counted-down stack would come back empty
+		if (!items_met || !money_met) {
 			handin_items = before_handin_state;
 			items_to_remove.clear();
 		}

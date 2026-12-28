@@ -100,8 +100,8 @@ CREATE TABLE IF NOT EXISTS `tradeskill_recipe_exact_containers` (
   CONSTRAINT `tradeskill_recipe_exact_containers_recipe` FOREIGN KEY (`recipe_id`) REFERENCES `tradeskill_recipe` (`id`) ON DELETE CASCADE,
   CONSTRAINT `tradeskill_recipe_exact_containers_item` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-DELETE FROM `tradeskill_recipe_container_kinds`;
-DELETE FROM `tradeskill_recipe_exact_containers`;
+DELETE k FROM `tradeskill_recipe_container_kinds` k WHERE EXISTS (SELECT 1 FROM `tradeskill_recipe_entries` WHERE `iscontainer` = 1);
+DELETE k FROM `tradeskill_recipe_exact_containers` k WHERE EXISTS (SELECT 1 FROM `tradeskill_recipe_entries` WHERE `iscontainer` = 1);
 {drops}
 DROP TABLE IF EXISTS `tradeskill_recipe_container_rulings_scratch`;
 CREATE TABLE `tradeskill_recipe_container_rulings_scratch` (

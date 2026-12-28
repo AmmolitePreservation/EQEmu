@@ -30,6 +30,10 @@ BEGIN NOT ATOMIC
      OR EXISTS (SELECT 1 FROM object WHERE zoneid = 712 AND version = 0 AND objectname NOT IN (SELECT objectname FROM meetingHallObjects)) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'the neighborhood holds neither PEQ''s ten meeting hall objects nor Live''s fourteen';
   END IF;
+  -- A station's contents hang on its row's id, which the new rows do not keep.
+  IF EXISTS (SELECT 1 FROM item_instances i JOIN object o ON o.id = i.holder_id WHERE i.holder_type = 'world_container' AND i.retirement_state IS NULL AND o.zoneid = 712) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'a meeting hall station holds a player''s items';
+  END IF;
   DELETE FROM object WHERE zoneid = 712 AND version = 0;
   INSERT INTO object (zoneid, version, xpos, ypos, zpos, heading, itemid, charges, objectname, type, icon, size, display_name)
     SELECT 712, 0, xpos, ypos, zpos, heading, 0, 0, objectname, type, icon, 100, display_name FROM meetingHallObjects ORDER BY objectname;

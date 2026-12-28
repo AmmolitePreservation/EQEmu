@@ -789,9 +789,9 @@ ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
   CONSTRAINT `tradeskill_recipe_exact_containers_item` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 )"
-			R"(DELETE FROM `tradeskill_recipe_container_kinds`;
+			R"(DELETE k FROM `tradeskill_recipe_container_kinds` k WHERE EXISTS (SELECT 1 FROM `tradeskill_recipe_entries` WHERE `iscontainer` = 1);
 )"
-			R"(DELETE FROM `tradeskill_recipe_exact_containers`;
+			R"(DELETE k FROM `tradeskill_recipe_exact_containers` k WHERE EXISTS (SELECT 1 FROM `tradeskill_recipe_entries` WHERE `iscontainer` = 1);
 )"
 			R"(DELETE FROM `tradeskill_recipe_entries` WHERE `iscontainer` = 1 AND `recipe_id` = 6883 AND `item_id` = 171;
 )"

@@ -232,7 +232,7 @@ namespace housing {
         done.parcelSlot = CharacterParcelsRepository::GetNextFreeParcelSlot(database, plot.owner_character_id, RuleI(Parcel, ParcelMaxItems));
         const std::string from = plotName(plot);
         auto parcel = [&]() { return ItemLocation::InHolder(ItemHolderType::Parcel, plot.owner_character_id, static_cast<uint16>(done.parcelSlot)); };
-        done.ownCrate = crate && !load.overItemCap && !load.overHouseCap && done.parcelSlot != INVALID_INDEX;
+        done.ownCrate = crate && (!load.rows || (!load.overItemCap && !load.overHouseCap)) && done.parcelSlot != INVALID_INDEX;
         ItemGUID sent;
         if (done.ownCrate) {
           done.crateId = crate->property.id;
