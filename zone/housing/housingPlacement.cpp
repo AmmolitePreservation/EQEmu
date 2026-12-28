@@ -1156,7 +1156,7 @@ namespace housing {
     }
 
     // The pick-up rules on fresh rows: throws the refusal, or tells whether the item carries real estate that holds contents.
-    bool checkPickUp(Client *client, const Session &state, const Candidate &candidate, int16 slot) {
+    bool checkPickUp(Client *client, const Session &state, const Candidate &candidate) {
       const PlacedItem &taken = *candidate.row;
       std::set<uint32> focus{taken.property_id};
       if (candidate.carried) {
@@ -1197,7 +1197,6 @@ namespace housing {
       }
       facts.loreHeld = client->HoldsLoreItem(candidate.item) || loreInRealEstate(client->CharacterID(), candidate.item, taken.id);
       facts.takerCarriesSameKindWithItems = takerCarriesSameKind;
-      facts.inventoryRoom = slot != INVALID_INDEX;
       const ItemResult result = pickUpResult(facts);
       if (result != ItemResult::success) {
         throw ItemRefusal(result, fmt::format("record [{}] may not be taken", taken.id));
@@ -1260,7 +1259,24 @@ namespace housing {
     LogHousing("Cancelled [{}]'s placement: {}", client->GetCleanName(), reason);
   }
 
-  void giveAndCommit(Client *client, Transaction &transaction, int16 slot, const EQ::ItemInstance &item) {
+  int16 freeSlotOrCursor(Client *client, const EQ::ItemData *item) {
+    const int16 slot = client->GetInv().FindFirstFreeSlotThatFitsItem(item);
+    return slot == INVALID_INDEX ? static_cast<int16>(EQ::invslot::slotCursor) : slot;
+  }
+
+  void giveAndCommit(Client *client, Transaction &transaction, int16 slot, EQ::ItemInstance &item) {
+    if (slot == EQ::invslot::slotCursor) {
+      // Saved at the queue's end before the commit, so that a failure leaves the cursor in memory as it was.
+      const ItemLocation waiting = ItemLocation::InHolder(ItemHolderType::Cursor, client->CharacterID(), static_cast<uint16>(client->GetInv().CursorSize()));
+      if (!ItemLayer::Save(database, item, waiting, client->ItemOwner())) {
+        throw std::runtime_error(fmt::format("item [{}] could not be saved on [{}]'s cursor", item.GetID(), client->GetCleanName()));
+      }
+      transaction.commit();
+      if (!client->PushItemOnCursor(item, true)) {
+        LogError("Housing: item [{}] is on [{}]'s cursor, and the cursor did not save again", item.GetID(), client->GetCleanName());
+      }
+      return;
+    }
     try {
       if (!client->PutItemInInventory(slot, item, true)) {
         throw std::runtime_error(fmt::format("item [{}] could not be saved in [{}]'s slot [{}]", item.GetID(), client->GetCleanName(), slot));
@@ -1475,8 +1491,7 @@ namespace housing {
     bool wholeRow = true;
     try {
       Candidate candidate = rowCandidate(*state, request);
-      const int16 firstStack = carriedStackWithRoom(client, candidate, movingQuantity(candidate, request, false));
-      checkPickUp(client, *state, candidate, firstStack != INVALID_INDEX ? firstStack : client->GetInv().FindFirstFreeSlotThatFitsItem(candidate.item));
+      checkPickUp(client, *state, candidate);
       // A container gives its contents back to whoever has it open before its item is read for the taker, and they can fill the
       // slot the taker had free, so the slot is chosen after (AUD-13).
       closeContainersOf(candidate.row->id);
@@ -1490,8 +1505,7 @@ namespace housing {
       const uint32 quantity = movingQuantity(candidate, request, false);
       // Live adds a stackable item to a carried stack with room, free slot or none; the stack keeps its GUID (PLC-27).
       const int16 stackSlot = carriedStackWithRoom(client, candidate, quantity);
-      const int16 slot = stackSlot != INVALID_INDEX ? stackSlot : client->GetInv().FindFirstFreeSlotThatFitsItem(candidate.item);
-      const bool carriesItems = checkPickUp(client, *state, candidate, slot);
+      const bool carriesItems = checkPickUp(client, *state, candidate);
       wholeRow = movesWhole(candidate, quantity);
       EQ::ItemInstance &given = *candidate.instance;
       if (wholeRow) {
@@ -1534,7 +1548,7 @@ namespace housing {
         client->SendItemPacket(stackSlot, stack, ItemPacketTrade);
       }
       else {
-        giveAndCommit(client, transaction, slot, given);
+        giveAndCommit(client, transaction, freeSlotOrCursor(client, candidate.item), given);
       }
     }
     catch (const ItemRefusal &refusal) {

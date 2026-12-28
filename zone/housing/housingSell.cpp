@@ -230,7 +230,6 @@ namespace housing {
     Property plot;
     Payout payout;
     std::unique_ptr<EQ::ItemInstance> crateItem;
-    int16 crateSlot = INVALID_INDEX;
     std::string escrowRecipient;
     std::vector<int> escrowParcels;
     uint32 crateId = 0;
@@ -435,7 +434,6 @@ namespace housing {
           throw std::runtime_error(fmt::format("crate row [{}] holds item [{}], which did not load", crateRow->id, crateRow->item_id));
         }
         queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", crateRow->id));
-        crateSlot = client->GetInv().FindFirstFreeSlotThatFitsItem(crateItem->GetItem());
         if (crateCarriesProperty) {
           crateItem->SetAttuned(true);
           const std::string lastPlace = propertyName(crate.id);
@@ -450,14 +448,6 @@ namespace housing {
           query(database, fmt::format("DELETE FROM real_estate_access_groups WHERE property_id = {}", crate.id));
           query(database, fmt::format("DELETE FROM real_estate_access_names WHERE property_id = {}", crate.id));
           query(database, fmt::format("DELETE FROM real_estate_properties WHERE id = {}", crate.id));
-        }
-        if (crateSlot == INVALID_INDEX) {
-          // Without a free slot the crate goes to the cursor, holding items or not, as on Live (STT-12): saved there first, so
-          // the push after the commit changes memory only.
-          const ItemLocation waiting = ItemLocation::InHolder(ItemHolderType::Cursor, client->CharacterID(), static_cast<uint16>(client->GetInv().CursorSize()));
-          if (!ItemLayer::Update(database, *crateItem, waiting)) {
-            throw std::runtime_error(fmt::format("crate row [{}] could not leave property [{}]", crateRow->id, plotId));
-          }
         }
       }
       releasePlot(database, plotId);
@@ -483,8 +473,8 @@ namespace housing {
         escrowRecipient = recipients.at(recipientId).name;
         escrowParcels = sendEscrowParcels(client, recipientId, propertyName(plotId), payout);
       }
-      if (crateItem && crateSlot != INVALID_INDEX) {
-        giveAndCommit(client, transaction, crateSlot, *crateItem);
+      if (crateItem) {
+        giveAndCommit(client, transaction, freeSlotOrCursor(client, crateItem->GetItem()), *crateItem);
       }
       else {
         transaction.commit();
@@ -502,9 +492,6 @@ namespace housing {
       return;
     }
 
-    if (crateItem && crateSlot == INVALID_INDEX && !client->PushItemOnCursor(*crateItem, true)) {
-      LogError("Housing: the crate from property [{}] is on [{}]'s cursor, and the cursor did not save again", plotId, client->GetCleanName());
-    }
     if (!escrowParcels.empty()) {
       for (int slot : escrowParcels) {
         auto pack = std::make_unique<ServerPacket>(ServerOP_ParcelDelivery, static_cast<uint32>(sizeof(Parcel_Struct)));

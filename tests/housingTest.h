@@ -883,14 +883,12 @@ private:
     housing::PickUpFacts placer;
     placer.placedByTaker = true;
     placer.noTrade = true;
-    placer.inventoryRoom = true;
     TEST_ASSERT_EQUALS(code(placer), 0u);
     placer.itemUpkeepExpired = true;
     TEST_ASSERT_EQUALS(code(placer), 25u);
     placer.plotUpkeepExpired = true;
     TEST_ASSERT_EQUALS(code(placer), 24u);
     housing::PickUpFacts other;
-    other.inventoryRoom = true;
     TEST_ASSERT_EQUALS(code(other), 72u);
     other.kind = housing::CarriedKind::house;
     TEST_ASSERT_EQUALS(code(other), 76u);
@@ -910,9 +908,7 @@ private:
     other.takerCarriesSameKindWithItems = true;
     TEST_ASSERT_EQUALS(code(other), 33u);
     other.takerCarriesSameKindWithItems = false;
-    other.inventoryRoom = false;
-    TEST_ASSERT_EQUALS(code(other), 4u);
-    TEST_ASSERT_EQUALS(static_cast<uint32>(housing::pickUpAccessResult(other)), 0u);
+    TEST_ASSERT_EQUALS(code(other), 0u);
   }
 
   void mailToOwnerNeedsMailItemAnotherPlacerAndNoRealEstate() {

@@ -44,9 +44,11 @@ namespace housing {
   // The plot whose region holds the player, else the current property (the client's +0x94).
   uint32 standingProperty(Client *client, const Session &state);
   void cancelPlacement(Client *client, const std::string &reason);
-  // Puts an item in a free inventory slot as the last step of a transaction and commits it. A failed save or commit
-  // takes the item back out of the inventory, so neither side keeps half a hand-over.
-  void giveAndCommit(Client *client, Transaction &transaction, int16 slot, const EQ::ItemInstance &item);
+  // The free slot an item goes to, or the cursor, behind what it holds, when no slot takes it (Live, STT-12 and EQPOP-135).
+  int16 freeSlotOrCursor(Client *client, const EQ::ItemData *item);
+  // Puts an item in a free inventory slot or on the cursor as the last step of a transaction and commits it. After a failed
+  // save or commit the character does not have the item, so neither side keeps half a hand-over.
+  void giveAndCommit(Client *client, Transaction &transaction, int16 slot, EQ::ItemInstance &item);
   // A placed or stored row leaves its place: its world object or spawn goes, an open container closes, editors stop editing it.
   void withdrawRow(const PlacedItem &row);
   // Records another zone placed or withdrew (an item list event): where their property is shown here, a withdrawn record's

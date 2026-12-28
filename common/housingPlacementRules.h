@@ -360,7 +360,6 @@ namespace housing {
     bool loreHeld = false;
     bool carriesItems = false;
     bool takerCarriesSameKindWithItems = false;
-    bool inventoryRoom = false;
     bool guildTrophyLocked = false;
   };
 
@@ -405,9 +404,6 @@ namespace housing {
     }
     if (facts.carriesItems && facts.takerCarriesSameKindWithItems) {
       return ItemResult::pickUpLimit;
-    }
-    if (!facts.inventoryRoom) {
-      return ItemResult::noInventoryRoom;
     }
     return ItemResult::success;
   }
