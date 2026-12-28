@@ -656,7 +656,11 @@ namespace housing {
     }
     packed.placed = packPlotInto(database, plotId, crateId);
     packed.item = load(crate.row);
-    // Before the houses are looked through: one that held nothing but the crate is empty now.
+    // Out of the house it is in, before the houses are looked through: one that held nothing but the crate is empty then, and
+    // whatever still lies in an empty house goes with it.
+    if (!ItemLayer::Update(database, *packed.item, ItemLocation::InRealEstate(plotId))) {
+      throw std::runtime_error(fmt::format("crate row [{}] could not leave property [{}]", crate.row.id, crate.row.property_id));
+    }
     queryOneRow(database, fmt::format("DELETE FROM real_estate_items WHERE id = {}", crate.row.id));
     // An empty house in the crate holds no real estate (Live, AUD-60, PLC-36).
     for (const auto &house : RealEstatePropertiesRepository::GetWhere(database, fmt::format("parent_id = {}", crateId))) {
