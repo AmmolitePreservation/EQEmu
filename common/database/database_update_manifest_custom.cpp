@@ -1050,6 +1050,36 @@ COMMIT;
 )",
 		.content_schema_update = true,
 	},
+	ManifestEntry{
+		.version = 25,
+		.description = "2026_12_28_recipe_trivials_as_live",
+		.check = "SELECT id FROM tradeskill_recipe WHERE id = 2179 AND trivial IN (0, 255)",
+		.condition = "not_empty",
+		.match = "",
+		.sql =
+			R"(START TRANSACTION;
+UPDATE tradeskill_recipe SET trivial = 15 WHERE trivial IN (0, 255) AND id IN (2179, 2180, 10087, 10088, 10312, 10898);
+UPDATE tradeskill_recipe SET trivial = 92 WHERE trivial IN (0, 255) AND id IN (4614, 4615, 4616, 4618, 4619);
+UPDATE tradeskill_recipe SET trivial = 122 WHERE trivial IN (0, 255) AND id IN (4613, 4617, 5679, 5681, 5684, 5685, 5686);
+UPDATE tradeskill_recipe SET trivial = 127 WHERE trivial IN (0, 255) AND id IN (5666, 5668, 5669);
+UPDATE tradeskill_recipe SET trivial = 142 WHERE trivial IN (0, 255) AND id IN (5691, 5693);
+UPDATE tradeskill_recipe SET trivial = 152 WHERE trivial IN (0, 255) AND id IN (4585, 5783, 5787, 5788);
+UPDATE tradeskill_recipe SET trivial = 162 WHERE trivial IN (0, 255) AND id IN (4610, 5677, 5712, 5713, 5716, 6652, 6658);
+UPDATE tradeskill_recipe SET trivial = 172 WHERE trivial IN (0, 255) AND id IN (5781, 5782, 5786);
+UPDATE tradeskill_recipe SET trivial = 182 WHERE trivial IN (0, 255) AND id IN (4611, 5717, 5720, 5722, 5723, 5724, 6600, 6624, 6655, 6656, 6661, 6663, 6665);
+UPDATE tradeskill_recipe SET trivial = 192 WHERE trivial IN (0, 255) AND id IN (6651);
+UPDATE tradeskill_recipe SET trivial = 196 WHERE trivial IN (0, 255) AND id IN (5777);
+UPDATE tradeskill_recipe SET trivial = 202 WHERE trivial IN (0, 255) AND id IN (4612, 5721, 6625, 6626, 6636, 6639, 6662, 6666);
+UPDATE tradeskill_recipe SET trivial = 212 WHERE trivial IN (0, 255) AND id IN (5735, 5736, 5757, 5778, 6654);
+UPDATE tradeskill_recipe SET trivial = 222 WHERE trivial IN (0, 255) AND id IN (6643);
+UPDATE tradeskill_recipe SET trivial = 227 WHERE trivial IN (0, 255) AND id IN (6605, 6609);
+UPDATE tradeskill_recipe SET trivial = 232 WHERE trivial IN (0, 255) AND id IN (5754);
+UPDATE tradeskill_recipe SET trivial = 242 WHERE trivial IN (0, 255) AND id IN (6612, 6616);
+UPDATE tradeskill_recipe SET trivial = 247 WHERE trivial IN (0, 255) AND id IN (6602);
+COMMIT;
+)",
+		.content_schema_update = true,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,
