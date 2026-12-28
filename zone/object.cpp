@@ -470,7 +470,10 @@ void Object::Close() {
 		// put any remaining items from the world container back into the player's inventory to avoid item loss
 		// if they close the container without removing all items
 		auto container = m_inst;
-		if (container) {
+		if (container && HoldsForUser() && !user->MemoryStands()) {
+			// The session's memory no longer counts: the rows stay the user's and come back at the next zone-in.
+			container->Clear();
+		} else if (container) {
 			// Every content's return is one act.
 			DBcore::Transaction returns(database);
 			for (uint8 i = EQ::invbag::SLOT_BEGIN; i <= EQ::invbag::SLOT_END; i++) {
@@ -535,7 +538,9 @@ void Object::ConsumeContents()
 		return;
 	}
 
-	ItemLayer::RetireWhere(database, ItemLayer::HolderFilter(ItemHolderType::OpenContainer, user->CharacterID()), ItemRetirement::Consumed);
+	if (ItemLayer::RetireWhere(database, ItemLayer::HolderFilter(ItemHolderType::OpenContainer, user->CharacterID()), ItemRetirement::Consumed) < 0) {
+		throw std::runtime_error("the contents of the station were not used up");
+	}
 }
 
 void Object::CreateSpawnPacket(EQApplicationPacket* app)

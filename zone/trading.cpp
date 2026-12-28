@@ -121,16 +121,10 @@ void Trade::AddEntity(uint16 trade_slot_id, uint32 stack_size) {
 			return;
 		}
 
-		uint32 _stack_size = 0;
-
-		if ((stack_size + inst2->GetCharges()) > inst2->GetItem()->StackSize) {
-			_stack_size = (stack_size + inst2->GetCharges()) - inst->GetItem()->StackSize;
-			inst2->SetCharges(inst2->GetItem()->StackSize);
-		}
-		else {
-			_stack_size = inst->GetCharges() - stack_size;
-			inst2->SetCharges(stack_size + inst2->GetCharges());
-		}
+		// What the slot cannot take stays on the cursor, with what was not offered.
+		const uint32 added       = std::min<uint32>(stack_size, std::max(0, inst2->GetItem()->StackSize - inst2->GetCharges()));
+		const uint32 _stack_size = inst->GetCharges() - added;
+		inst2->SetCharges(inst2->GetCharges() + added);
 
 		LogTrading("[{}] added partial item [{}] stack (qty: [{}]) to trade slot [{}]", owner->GetName(), inst->GetItem()->Name, stack_size, trade_slot_id);
 
@@ -700,7 +694,9 @@ void Client::FinishTrade(Mob* tradingWith, bool finalizer, void* event_entry, st
 // equip, and any item given to a charmed creature, is given away: whoever loots it from the creature later gets a new one.
 void Client::MoveItemToPet(const EQ::ItemInstance &inst, NPC *pet)
 {
-	const int16 slot = pet->IsCharmedPet() ? EQ::invslot::SLOT_INVALID : pet->AdoptPetItem(inst);
+	// The pet may be another player's: what it wears is kept with its owner.
+	const auto  *owner    = pet->GetOwner() && pet->GetOwner()->IsClient() ? pet->GetOwner()->CastToClient() : nullptr;
+	const int16  slot     = !owner || pet->IsCharmedPet() ? EQ::invslot::SLOT_INVALID : pet->AdoptPetItem(inst);
 	if (slot == EQ::invslot::SLOT_INVALID) {
 		ItemLayer::Retire(database, inst, ItemRetirement::PetDonated);
 		return;
@@ -709,10 +705,10 @@ void Client::MoveItemToPet(const EQ::ItemInstance &inst, NPC *pet)
 	// What the pet wore there is given away with it: the pet no longer wears it and would not keep it.
 	ItemLayer::RetireWhere(
 		database,
-		fmt::format("{} AND slot = {}", ItemLayer::HolderFilter(ItemHolderType::Pet, CharacterID()), slot),
+		fmt::format("{} AND slot = {}", ItemLayer::HolderFilter(ItemHolderType::Pet, owner->CharacterID()), slot),
 		ItemRetirement::PetDonated
 	);
-	ItemLayer::MoveRow(database, inst.GetGUID(), ItemLocation::InHolder(ItemHolderType::Pet, CharacterID(), static_cast<uint16>(slot)));
+	ItemLayer::MoveRow(database, inst.GetGUID(), ItemLocation::InHolder(ItemHolderType::Pet, owner->CharacterID(), static_cast<uint16>(slot)));
 }
 
 bool Client::CheckTradeLoreConflict(Client* other)
@@ -1304,18 +1300,20 @@ static void BazaarAuditTrail(const char *seller, const char *buyer, const char *
 	database.QueryDatabase(query);
 }
 
-// Two zones can sell one listed item at the same moment. The rows, locked until the exchange ends, say whether it is still for sale.
-static bool LockListedItem(Database &db, uint32 trader_character_id, const EQ::ItemInstance &item)
+// Two zones can sell one listed item at the same moment. The rows, locked until the exchange ends, say whether it is still for
+// sale, and at which price.
+static bool LockListedItem(Database &db, uint32 trader_character_id, const EQ::ItemInstance &item, uint32 price)
 {
 	const auto rows = ItemInstancesRepository::GetWhere(db, fmt::format("{} FOR UPDATE", ItemInstancesRepository::KeyFilter(item.GetGUID())));
 	if (rows.size() != 1 || rows.front().retirement_state || !rows.front().location.IsInParent() || rows.front().charges != item.GetCharges()) {
 		return false;
 	}
 
-	return !TraderRepository::GetWhere(
+	const auto listings = TraderRepository::GetWhere(
 		db,
 		fmt::format("`char_id` = {} AND {} FOR UPDATE", trader_character_id, TraderRepository::GUIDFilter(item.GetGUID()))
-	).empty();
+	);
+	return listings.size() == 1 && listings.front().item_cost == price;
 }
 
 void Client::BuyTraderItem(TraderBuy_Struct *tbs, Client *Trader, const EQApplicationPacket *app)
@@ -1406,8 +1404,9 @@ void Client::BuyTraderItem(TraderBuy_Struct *tbs, Client *Trader, const EQApplic
 	outtbs->price = tbs->price;
 
 	// The buyer's coin, the seller's coin, the sold item or piece and its landing with the buyer are one exchange.
-	DBcore::Transaction transaction(database);
-	if (!LockListedItem(database, Trader->CharacterID(), *buy_item)) {
+	OtherPartyOfExchange seller(Trader, "sale");
+	DBcore::Transaction  transaction(database);
+	if (!LockListedItem(database, Trader->CharacterID(), *buy_item, tbs->price)) {
 		LogTrading("Item [{}] on trader [{}] was sold in another zone meanwhile", ItemGUIDText(tbs->item_guid), Trader->GetName());
 		tbs->sub_action = DataOutDated;
 		TradeRequestFailed(app);
@@ -1809,7 +1808,21 @@ void Client::SellToBuyer(const EQApplicationPacket *app)
 
 			BuyerRepository::UpdateTransactionDate(database, sell_line.buyer_id, time(nullptr));
 
-			if (!FindNumberOfFreeInventorySlotsWithSizeCheck(sell_line.trade_items)) {
+			// Everything must have a place before anything changes hands.
+			std::vector<std::pair<uint32, size_t>> compensation;
+			for (const auto &ti : sell_line.trade_items) {
+				compensation.emplace_back(ti.item_id, buyer->BarterUnits(ti.item_id, ti.item_quantity * sell_line.seller_quantity).size());
+			}
+
+			if (!buyer->HasRoomFor({{sell_line.item_id, BarterUnits(sell_line.item_id, sell_line.seller_quantity).size()}})) {
+				LogTradingDetail("Buyer {} has insufficient inventory space for [{}].", buyer->GetCleanName(), sell_line.item_name);
+				buyer->Message(Chat::Red, fmt::format("{} wanted to sell you {} however you have no room for it.", GetCleanName(), sell_line.item_name).c_str());
+				Message(Chat::Red, fmt::format("{} has no room for {}.", buyer->GetCleanName(), sell_line.item_name).c_str());
+				SendBarterBuyerClientMessage(sell_line, Barter_SellerTransactionComplete, Barter_Failure, Barter_Failure);
+				return;
+			}
+
+			if (!HasRoomFor(compensation)) {
 				LogTradingDetail("Seller {} has insufficient inventory space for {} compensation items.",
 								 GetCleanName(),
 								 sell_line.trade_items.size()
@@ -1824,9 +1837,15 @@ void Client::SellToBuyer(const EQApplicationPacket *app)
 				return;
 			}
 
-			// The buyer's trade items, the seller's item and the coin both ways are one exchange; a landing that
-			// fails keeps what was done, as before. Each side's own items change hands, rows and all.
-			DBcore::Transaction transaction(database);
+			// The buyer's trade items, the seller's item and the coin both ways are one exchange. Each side's own items
+			// change hands, rows and all. If one does not land after all, nothing of it was done: both load again.
+			OtherPartyOfExchange buying(buyer, "barter sale");
+			DBcore::Transaction  transaction(database);
+			auto undo = [&]() {
+				transaction.Rollback();
+				buyer->ReloadAfterFailedSave("barter sale");
+				ReloadAfterFailedSave("barter sale");
+			};
 			for (auto const &ti: sell_line.trade_items) {
 				if (!buyer->HandItemsTo(this, ti.item_id, ti.item_quantity * sell_line.seller_quantity)) {
 					Message(Chat::Red, "Error putting item in your inventory.");
@@ -1836,7 +1855,7 @@ void Client::SellToBuyer(const EQApplicationPacket *app)
 						Barter_Failure,
 						Barter_Failure
 					);
-					transaction.Commit();
+					undo();
 					return;
 				}
 			}
@@ -1849,14 +1868,19 @@ void Client::SellToBuyer(const EQApplicationPacket *app)
 					Barter_Failure,
 					Barter_Failure
 				);
-				transaction.Commit();
+				undo();
 				return;
 			}
 
 			uint64 total_cost = (uint64) sell_line.item_cost * (uint64) sell_line.seller_quantity;
 			AddMoneyToPP(total_cost, false);
 			buyer->TakeMoneyFromPP(total_cost, false);
-			transaction.Commit();
+			if (!transaction.Commit()) {
+				buyer->ReloadAfterFailedSave("barter sale");
+				ReloadAfterFailedSave("barter sale");
+				return;
+			}
+
 			if (PlayerEventLogs::Instance()->IsEventEnabled(PlayerEvent::BARTER_TRANSACTION)) {
 				PlayerEvent::BarterTransaction e{};
 				e.status        = "Successful Barter Transaction";
@@ -2709,6 +2733,19 @@ void Client::BuyTraderItemOutsideBazaar(TraderBuy_Struct *tbs, const EQApplicati
 		return;
 	}
 
+	if (!buy_item->IsStackable()) {
+		tbs->quantity = 1;
+	}
+
+	// The listing says the price and how many there are; a search made before the last sale or price change may say otherwise.
+	if (tbs->price != trader_item.item_cost || tbs->quantity < 1 || tbs->quantity > static_cast<uint32>(std::max<int32>(buy_item->GetCharges(), 1))) {
+		LogTrading("Purchase of item [{}] of trader [{}] refused: price [{}] quantity [{}] do not fit the listing", ItemGUIDText(tbs->item_guid), tbs->trader_id, tbs->price, tbs->quantity);
+		in->method     = BazaarByParcel;
+		in->sub_action = DataOutDated;
+		TradeRequestFailed(app);
+		return;
+	}
+
 	if (trader_item.active_transaction) {
 		LogTrading("Attempt to purchase an item outside of the Bazaar trader_id <red>[{}] item "
 				   "<red>[{}] The item is already within an active transaction.",
@@ -2781,7 +2818,7 @@ void Client::BuyTraderItemOutsideBazaar(TraderBuy_Struct *tbs, const EQApplicati
 
 	// The buyer's coin, the row's move or the piece, the parcel and the listing are one exchange.
 	DBcore::Transaction transaction(database);
-	if (!LockListedItem(database, trader_item.char_id, *buy_item)) {
+	if (!LockListedItem(database, trader_item.char_id, *buy_item, trader_item.item_cost)) {
 		LogTrading("Item [{}] of trader [{}] was sold in another zone meanwhile", ItemGUIDText(tbs->item_guid), tbs->trader_id);
 		in->method     = BazaarByParcel;
 		in->sub_action = DataOutDated;
@@ -2880,6 +2917,8 @@ void Client::BuyTraderItemOutsideBazaar(TraderBuy_Struct *tbs, const EQApplicati
 		in->sub_action = Failed;
 		TraderRepository::UpdateActiveTransaction(database, trader_item.id, false);
 		TradeRequestFailed(app);
+		// The price is off the purse in memory only.
+		ReloadAfterFailedSave("parcel purchase");
 		return;
 	}
 
@@ -2934,6 +2973,7 @@ void Client::BuyTraderItemOutsideBazaar(TraderBuy_Struct *tbs, const EQApplicati
 	out_data->item_quantity_available = listed_charges;
 	out_data->id                      = trader_item.id;
 	strn0cpy(out_data->trader_buy_struct.buyer_name, GetCleanName(), sizeof(out_data->trader_buy_struct.buyer_name));
+	strn0cpy(out_data->trader_buy_struct.item_name, buy_item->GetItem()->Name, sizeof(out_data->trader_buy_struct.item_name));
 
 	worldserver.SendPacket(out_server.get());
 

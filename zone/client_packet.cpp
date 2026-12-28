@@ -10809,8 +10809,10 @@ void Client::Handle_OP_MoveCoin(const EQApplicationPacket *app)
 		DumpPacket(app);
 		return;
 	}
+	// The account's shared platinum and the character's coin are one move.
+	DBcore::Transaction transaction(database);
 	OPMoveCoin(app);
-	return;
+	transaction.Commit();
 }
 
 void Client::Handle_OP_MoveItem(const EQApplicationPacket *app)
@@ -15391,7 +15393,8 @@ void Client::Handle_OP_TradeAcceptClick(const EQApplicationPacket *app)
 				other->PlayerTradeEventLog(other->trade, trade);
 
 				// Both halves or neither.
-				DBcore::Transaction transaction(database);
+				OtherPartyOfExchange trading(other, "trade");
+				DBcore::Transaction  transaction(database);
 				FinishTrade(other);
 				other->FinishTrade(this);
 				if (!transaction.Commit()) {

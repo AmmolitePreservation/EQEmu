@@ -4813,46 +4813,42 @@ bool Client::PutItemInInventoryWithStacking(EQ::ItemInstance *inst)
 	return false;
 };
 
-bool Client::FindNumberOfFreeInventorySlotsWithSizeCheck(std::vector<BuyerLineTradeItems_Struct> items)
+// Whether all of these items, each with the number of slots it takes, land in the inventory. Slots only one of the items
+// fits are not shared out, so this may refuse a tight fit, never promise one that fails.
+bool Client::HasRoomFor(const std::vector<std::pair<uint32, size_t>> &landings)
 {
-	uint32 count = 0;
-	for (int16         i = EQ::invslot::GENERAL_BEGIN; i <= EQ::invslot::GENERAL_END; i++) {
-		if ((((uint64) 1 << i) & GetInv().GetLookup()->PossessionsBitmask) == 0) {
-			continue;
+	size_t needed = 0;
+	for (const auto &[item_id, slots] : landings) {
+		needed += slots;
+	}
+
+	for (const auto &[item_id, slots] : landings) {
+		const auto *item = database.GetItem(item_id);
+		if (!item) {
+			return false;
 		}
 
-		EQ::ItemInstance *inv_item = GetInv().GetItem(i);
+		size_t free = 0;
+		for (int16 slot_id = EQ::invslot::GENERAL_BEGIN; slot_id <= EQ::invslot::GENERAL_END; slot_id++) {
+			if ((((uint64) 1 << slot_id) & GetInv().GetLookup()->PossessionsBitmask) == 0) {
+				continue;
+			}
 
-		if (!inv_item) {
-			// Found available slot in personal inventory.  Fits all sizes
-			count++;
-		}
-
-		if (count >= items.size()) {
-			return true;
-		}
-
-		if (inv_item->IsClassBag()) {
-			for (auto const& item:items) {
-				auto item_tmp = database.GetItem(item.item_id);
-				if (EQ::InventoryProfile::CanItemFitInContainer(item_tmp, inv_item->GetItem())) {
-					int16 base_slot_id = EQ::InventoryProfile::CalcSlotId(i, EQ::invbag::SLOT_BEGIN);
-					uint8 bag_size     = inv_item->GetItem()->BagSlots;
-
-					for (uint8 bag_slot = EQ::invbag::SLOT_BEGIN; bag_slot < bag_size; bag_slot++) {
-						auto bag_item = GetInv().GetItem(base_slot_id + bag_slot);
-						if (!bag_item) {
-							// Found a bag slot that fits the item
-							count++;
-						}
-					}
-
-					if (count >= items.size()) {
-						return true;
-					}
+			const auto *held = GetInv().GetItem(slot_id);
+			if (!held) {
+				free++;
+			}
+			else if (held->IsClassBag() && EQ::InventoryProfile::CanItemFitInContainer(item, held->GetItem())) {
+				for (uint8 bag_slot = EQ::invbag::SLOT_BEGIN; bag_slot < held->GetItem()->BagSlots; bag_slot++) {
+					free += held->GetItem(bag_slot) ? 0 : 1;
 				}
 			}
 		}
+
+		if (free < needed) {
+			return false;
+		}
 	}
-	return false;
-};
+
+	return true;
+}

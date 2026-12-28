@@ -610,6 +610,8 @@ int main(int argc, char **argv)
 
 		if (WorldserverProcess.Check()) {
 			worldserver.Process();
+			// What failed there was answered there; it is no player's next request.
+			database.TakeCommitFailure();
 		}
 
 		if (is_zone_loaded) {

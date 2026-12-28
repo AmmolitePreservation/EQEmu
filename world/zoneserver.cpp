@@ -51,6 +51,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 #include "../common/repositories/guild_tributes_repository.h"
 #include "../common/skill_caps.h"
 #include "../common/server_reload_types.h"
+#include "../common/bazaar.h"
 #include "../common/repositories/trader_repository.h"
 #include "../common/repositories/buyer_repository.h"
 
@@ -1690,8 +1691,8 @@ void ZoneServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p) {
 			}
 
 			auto trader = ClientList::Instance()->FindCLEByCharacterID(in->trader_buy_struct.trader_id);
-			if (trader) {
-				ZSList::Instance()->SendPacket(trader->zone(), trader->instance(), pack);
+			if (!trader || !ZSList::Instance()->SendPacket(trader->zone(), trader->instance(), pack)) {
+				Bazaar::ParcelProceeds(database, in->trader_buy_struct);
 			}
 
 			break;

@@ -50,6 +50,7 @@ namespace EQ
 #include "../common/races.h"
 #include "../common/seperator.h"
 #include "../common/inventory_profile.h"
+#include <exception>
 #include "../common/item_layer.h"
 #include "../common/guilds.h"
 //#include "../common/item_data.h"
@@ -1152,7 +1153,7 @@ public:
 	int32 GetAugmentIDAt(int16 slot_id, uint8 augslot);
 	bool PutItemInInventory(int16 slot_id, const EQ::ItemInstance& inst, bool client_update = false);
 	bool PutItemInInventoryWithStacking(EQ::ItemInstance* inst);
-	bool FindNumberOfFreeInventorySlotsWithSizeCheck(std::vector<BuyerLineTradeItems_Struct> items);
+	bool HasRoomFor(const std::vector<std::pair<uint32, size_t>> &landings);
 	bool PushItemOnCursor(const EQ::ItemInstance& inst, bool client_update = false);
 	// The stored copy of the item that just landed, which carries the GUID its save issued; the landing's argument never does.
 	const EQ::ItemInstance* LandedItem(int16 slot_id) const;
@@ -2509,6 +2510,29 @@ private:
 	Client *m_client;
 	bool    m_held;
 	bool    m_refreshed;
+};
+
+/**
+ * The player on the other side of an exchange. An error that leaves the request ends the session of the player who made it
+ * (RunHandler); this ends the other's as well, whose memory holds the same half-done exchange. Made before the transaction,
+ * so that the transaction is rolled back first.
+ */
+class OtherPartyOfExchange {
+public:
+	OtherPartyOfExchange(Client *client, const char *act) : m_client(client), m_act(act), m_exceptions(std::uncaught_exceptions()) {}
+	~OtherPartyOfExchange()
+	{
+		if (std::uncaught_exceptions() > m_exceptions) {
+			m_client->ReloadAfterFailedSave(m_act);
+		}
+	}
+	OtherPartyOfExchange(const OtherPartyOfExchange &) = delete;
+	OtherPartyOfExchange &operator=(const OtherPartyOfExchange &) = delete;
+
+private:
+	Client     *m_client;
+	const char *m_act;
+	int         m_exceptions;
 };
 
 #endif

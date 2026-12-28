@@ -32,6 +32,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 
 #include "../common/eq_packet_structs.h"
 #include "../common/misc_functions.h"
+#include "../common/bazaar.h"
 #include "../common/rulesys.h"
 #include "../common/say_link.h"
 #include "../common/servertalk.h"
@@ -3781,6 +3782,7 @@ void WorldServer::HandleMessage(uint16 opcode, const EQ::Net::Packet &p)
 						   in->trader_buy_struct.trader_id,
 						   zone->GetZoneID()
 				);
+				Bazaar::ParcelProceeds(database, in->trader_buy_struct);
 				return;
 			}
 

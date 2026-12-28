@@ -1,7 +1,9 @@
 #include "bazaar.h"
 
 #include "../../common/item_instance.h"
+#include "repositories/character_parcels_repository.h"
 #include "repositories/trader_repository.h"
+#include "rulesys.h"
 #include <memory>
 
 std::vector<BazaarSearchResultsFromDB_Struct>
@@ -320,4 +322,25 @@ Bazaar::GetSearchResults(
 	LogTrading("Returning [{}] items from search results", all_entries.size());
 
 	return all_entries;
+}
+
+void Bazaar::ParcelProceeds(Database &db, const TraderBuy_Struct &sale)
+{
+	const uint64 proceeds = static_cast<uint64>(sale.price) * sale.quantity;
+	const int    slot     = CharacterParcelsRepository::GetNextFreeParcelSlot(db, sale.trader_id, RuleI(Parcel, ParcelMaxItems));
+
+	auto parcel      = CharacterParcelsRepository::NewEntity();
+	parcel.char_id   = sale.trader_id;
+	parcel.slot_id   = static_cast<uint32>(slot);
+	parcel.from_name = sale.buyer_name;
+	parcel.note      = fmt::format("The price of {} from the Bazaar", sale.item_name);
+	parcel.sent_date = time(nullptr);
+	parcel.money     = static_cast<uint32>(proceeds);
+
+	if (slot == INVALID_INDEX || !CharacterParcelsRepository::InsertOne(db, parcel).id) {
+		LogError("Character [{}] was not paid [{}] copper for [{}], sold to [{}]", sale.trader_id, proceeds, sale.item_name, sale.buyer_name);
+		return;
+	}
+
+	LogTrading("Character [{}] had left: [{}] copper for [{}], sold to [{}], went to the parcels", sale.trader_id, proceeds, sale.item_name, sale.buyer_name);
 }
