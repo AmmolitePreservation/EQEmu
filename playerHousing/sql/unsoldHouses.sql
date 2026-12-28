@@ -2,7 +2,7 @@
 -- a zone template each. Ids are the interior's zone id plus 970000 (deed), 8000 (definition) and 90000 (dz). A house is worth, holds
 -- and costs a day what Live's Domicile of its size does, whose deed and definition it is copied from. Its exterior is the archive
 -- named as the interior's (plhogrexteriors1a1 for plhogrinteriors1a1); the dragon house's is phexterior1d1, by its doors. The client
--- loads them through content/onDemandPeridotModels.txt. Load after housingZones.sql, whose safe points are where a house is entered.
+-- loads them through content/onDemandPeridotModels.txt. Load after housingZoneSettings.sql, whose safe points are where a house is entered.
 DELIMITER //
 BEGIN NOT ATOMIC
   DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
