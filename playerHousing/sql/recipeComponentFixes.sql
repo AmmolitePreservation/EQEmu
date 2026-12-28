@@ -5,7 +5,7 @@ DELIMITER //
 BEGIN NOT ATOMIC
   DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
   START TRANSACTION;
-  IF (SELECT COUNT(*) FROM items WHERE id IN (10426, 10489, 13006, 13433, 13434, 13435, 16502, 16598, 16908, 16920, 16921, 16922, 19158, 19159, 19174, 19184, 21011, 21021, 21023, 21024, 21025, 21032, 21034, 21035, 22040, 22101, 22103, 22116, 22117, 22133, 22340, 23031, 23034, 23035, 23037, 23039, 23040, 23043, 23320, 23348, 58646, 62521, 63286, 63289, 63604)) <> 45 THEN
+  IF (SELECT COUNT(*) FROM items WHERE id IN (10426, 10489, 13006, 13433, 13434, 13435, 16502, 16598, 16908, 16920, 16921, 16922, 19158, 19159, 19174, 19184, 21011, 21021, 21023, 21024, 21025, 21032, 21034, 21035, 22040, 22101, 22103, 22116, 22117, 22133, 22340, 23031, 23034, 23035, 23037, 23039, 23040, 23043, 23320, 23348, 58039, 58135, 58161, 58646, 62521, 63286, 63289, 63604)) <> 48 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'an item the recipe fixes name is missing';
   END IF;
   -- 4668: Live 2026-12-14, Brogmaw at the Plane of Knowledge's Forge: Live recipe 8584, trivial 36, Small Fine Plate Boots 21024, Jar of Lacquer 22101, Green Dye 22103 and Jar of Acid 22133 (the candidate kept Fine Plate Boots 21012) (candidate from EQ Traders: Green Dye, not Dark Green)
@@ -281,6 +281,22 @@ BEGIN NOT ATOMIC
     WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 9359 AND item_id = 16922);
   DELETE FROM tradeskill_recipe_entries WHERE recipe_id = 9359 AND successcount = 0 AND failcount = 0 AND componentcount = 0 AND salvagecount = 0;
   UPDATE tradeskill_recipe SET trivial = 17 WHERE id = 9359;
+  -- 9575: Live 2026-12-28, Pariator at the Plane of Knowledge's Pottery Wheel: Live recipe 63964, trivial 46, components 58039 and 58135 (candidate from EQ Traders: the mug's own recipe, named for what it makes, trivial 46)
+  IF NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 9575 AND item_id = 58161 AND successcount > 0) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'recipe 9575 no longer makes item 58161';
+  END IF;
+  UPDATE tradeskill_recipe_entries SET componentcount = 0, salvagecount = 0 WHERE recipe_id = 9575 AND item_id NOT IN (58039, 58135);
+  UPDATE tradeskill_recipe_entries SET componentcount = 1 WHERE recipe_id = 9575 AND item_id = 58039;
+  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)
+    SELECT 9575, 58039, 0, 0, 1, 1 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 9575 AND item_id = 58039);
+  UPDATE tradeskill_recipe_entries SET componentcount = 1 WHERE recipe_id = 9575 AND item_id = 58135;
+  INSERT INTO tradeskill_recipe_entries (recipe_id, item_id, successcount, failcount, componentcount, salvagecount)
+    SELECT 9575, 58135, 0, 0, 1, 1 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 9575 AND item_id = 58135);
+  DELETE FROM tradeskill_recipe_entries WHERE recipe_id = 9575 AND successcount = 0 AND failcount = 0 AND componentcount = 0 AND salvagecount = 0;
+  UPDATE tradeskill_recipe SET name = 'Unfired Wayfarer Mug' WHERE id = 9575;
+  UPDATE tradeskill_recipe SET trivial = 46 WHERE id = 9575;
   -- 10455: Live 2026-12-28, Pariator at the Plane of Knowledge's Forge: Live recipe 65345, trivial 192, Sheet of Shimmering Steel 58646, Morningstar Head Mold 62521, Platinum Small Head Kit 63286 and Shimmering Nihilite Small Head Kit 63289 (candidate from EQ Traders: the platinum inlay's components, not the plain head's)
   IF NOT EXISTS (SELECT 1 FROM tradeskill_recipe_entries WHERE recipe_id = 10455 AND item_id = 63604 AND successcount > 0) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'recipe 10455 no longer makes item 63604';

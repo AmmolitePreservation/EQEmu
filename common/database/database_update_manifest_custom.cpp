@@ -1022,6 +1022,32 @@ COMMIT;
 )",
 		.content_schema_update = true,
 	},
+	ManifestEntry{
+		.version = 24,
+		.description = "2026_12_28_recipe_containers_as_live",
+		.check = "SELECT id FROM tradeskill_recipe WHERE id = 1859",
+		.condition = "not_empty",
+		.match = "",
+		.sql =
+			R"(START TRANSACTION;
+DELETE FROM tradeskill_recipe_container_kinds WHERE container_kind = 15 AND recipe_id IN (
+  1417, 1418, 1419, 1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1428, 1429, 1430, 1431, 1432, 1433, 1434, 1435, 1436,
+  1437, 1438, 1439, 1440, 1441, 1442, 1443, 1444, 1445, 1446, 1447, 1448, 1449, 1450, 1451, 1452, 1453, 1454, 1455, 1456,
+  1457, 1458, 1459, 1460, 1461, 1462, 1465, 1466, 1467, 1468, 1469, 1470, 1471, 1472, 1473, 1474, 1475, 1476, 1477, 1478,
+  1490, 1500, 1509, 1517, 1549, 1559, 1568, 1576, 1587, 1597, 1606, 1614, 1652, 1655, 1665, 1675, 1683, 1692, 1798, 1831,
+  1837, 1839, 1840, 1843, 1849, 1850, 1851, 1853, 1857, 1859, 1860, 1862, 1863, 1866, 1867, 1868, 1869, 1870, 1873, 1876,
+  1896, 1906, 1915, 1923, 1951, 1961, 1972, 1981, 2002, 2016, 2024, 2034, 2043, 2051, 2062, 2063, 2064, 2069, 2074, 2075,
+  2078, 2129, 2173, 2199, 2204, 2209, 2231, 2234, 2244, 2255, 2265, 2281, 2284, 2293, 2306, 2314, 2356, 2358, 2360, 2361,
+  2383, 2389
+);
+INSERT INTO tradeskill_recipe_container_kinds (recipe_id, container_kind)
+SELECT recipe_id, IF(item_id = 17762, 18, 16) FROM tradeskill_recipe_exact_containers WHERE item_id IN (17762, 17863);
+DELETE FROM tradeskill_recipe_exact_containers WHERE item_id IN (17762, 17863);
+INSERT INTO tradeskill_recipe_container_kinds (recipe_id, container_kind) VALUES (3587, 17), (5117, 17);
+COMMIT;
+)",
+		.content_schema_update = true,
+	},
 // Used for testing
 //	ManifestEntry{
 //		.version = 9229,
