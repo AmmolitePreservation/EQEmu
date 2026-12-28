@@ -23,7 +23,7 @@ item	name	ruling	basis
 17813	Worn Feir`Dal Sewing Kit	exact	cultural tailoring: both sources name the racial kit, with its worn twin where there is one, and no general kit
 17812	Worn Vale Sewing Kit	exact	cultural tailoring: both sources name the racial kit, with its worn twin where there is one, and no general kit
 98307	Crystalwing Sewing Kit	exact	cultural tailoring: both sources name the racial kit, with its worn twin where there is one, and no general kit
-62480	Reinforced Jeweler's Kit	unsettled	80 recipes name it alone; EQ Traders the same for 54, more containers for 5, 21 absent
+62480	Reinforced Jeweler's Kit	unsettled	80 recipes name it alone; EQ Traders the same for 54, more containers for 5, 21 absent; the ordinary Jewelry Making Table refuses Prismatic Palladium Bar and Platinum Small Hilt Kit on Live, and an ordinary Jeweler's Kit the bar (2026-12-28), so the recipes that name it alone stay exact, as unsettled keeps them
 17863	Coldain Tanners Kit	unsettled	68 recipes name it alone; EQ Traders adds the Deluxe Sewing Kit and the looms, not the 8-slot kits; the ordinary Loom lists one on Live (2026-12-28), so custom version 24 makes them general
 17762	Planar Fletching Kit	unsettled	7 recipes name it alone; EQ Traders the same for 3, 4 absent; the ordinary Fletching Table lists three on Live (2026-12-28), so custom version 24 makes them general
 17880	Large Sewing Kit	unsettled	3 recipes name it alone; EQ Traders the same
