@@ -16,7 +16,6 @@ namespace housing {
   enum class ItemResult : uint32 {
     success = 0,
     failed = 1,
-    noInventoryRoom = 4,
     notFound = 9,
     full = 10,
     nothingToTransfer = 11,
