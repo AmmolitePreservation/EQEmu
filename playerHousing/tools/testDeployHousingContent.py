@@ -57,7 +57,7 @@ check('nineteen content files, the catalog first, the item actions last', (len(d
       (19, 'housingCatalog.sql', 'itemActions.sql'))
 check('the housing doors load after the guild border doors and the Guild Lobby', deploy.contentFiles.index('housingDoors.sql') > deploy.contentFiles.index('guildBorderDoors.sql')
       and deploy.contentFiles.index('housingDoors.sql') > deploy.contentFiles.index('guildLobby.sql'), True)
-check('the unsold houses load after the catalog and the zones' settings, and the marketplace vendor after them and every other seller',
+check('the unsold houses load after the settings of the zones, and the marketplace vendor after them and every other seller',
       [deploy.contentFiles.index(name) for name in ('housingCatalog.sql', 'housingZones.sql', 'housingZoneSettings.sql', 'unsoldHouses.sql', 'loyaltyMerchant.sql', 'neighborhoodCast.sql', 'marketplaceVendor.sql')],
       [0, 1, 2, 3, 14, 15, 16])
 check('the guild services load after the NPC items', deploy.contentFiles.index('guildServices.sql') > deploy.contentFiles.index('npcItems.sql'), True)
