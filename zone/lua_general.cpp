@@ -289,9 +289,14 @@ Lua_Mob lua_spawn2(int npc_type, int grid, int unused, double x, double y, doubl
 	return Lua_Mob(quest_manager.spawn2(npc_type, grid, unused, position));
 }
 
-Lua_Mob lua_unique_spawn(int npc_type, int grid, int unused, double x, double y, double z, double heading = 0.0) {
+Lua_Mob lua_unique_spawn(int npc_type, int grid, int unused, double x, double y, double z, double heading) {
 	auto position = glm::vec4(x, y, z, heading);
 	return Lua_Mob(quest_manager.unique_spawn(npc_type, grid, unused, position));
+}
+
+// luabind calls the function it is given: a default argument would be left to chance.
+Lua_Mob lua_unique_spawn(int npc_type, int grid, int unused, double x, double y, double z) {
+	return lua_unique_spawn(npc_type, grid, unused, x, y, z, 0.0);
 }
 
 Lua_Mob lua_spawn_from_spawn2(uint32 spawn2_id) {
